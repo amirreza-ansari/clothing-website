@@ -29,11 +29,12 @@ npm run lint
 npm run typecheck
 npm test
 npm run db:check
+npm run db:seed:landing
 npm run build
 npm run test:ui
 ```
 
-`db:check` loads `.env.local`, opens the shared connection, issues a read-only `ping`, and closes it. `test:ui` expects `npm run dev` on `http://127.0.0.1:3000` and uses the system Chromium at `/usr/bin/chromium` because the Playwright browser CDN is not reachable from this network.
+`db:check` loads `.env.local`, opens the shared connection, issues a read-only `ping`, and closes it. `db:seed:landing` deletes existing categories/products and inserts the Persian demo dataset for the landing page. `test:ui` expects `npm run dev` on `http://127.0.0.1:3000` and uses the system Chromium at `/usr/bin/chromium` because the Playwright browser CDN is not reachable from this network.
 `dev` and `build` use Webpack because Turbopack workers cannot bind ports in this sandbox; remove the flags on unrestricted machines if preferred.
 
 ## RTL and Design Conventions

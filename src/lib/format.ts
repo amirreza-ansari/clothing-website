@@ -1,11 +1,21 @@
-const numberFormatter = new Intl.NumberFormat("fa-IR");
-
-export function formatNumber(value: number): string {
-  if (!Number.isFinite(value)) throw new RangeError("A finite number is required.");
-  return numberFormatter.format(value);
+export function formatToman(amount: number): string {
+  const formatted = new Intl.NumberFormat('fa-IR').format(amount);
+  return `${formatted} تومان`;
 }
 
-/** Values are already in Tomans; this does not convert from Rials. */
-export function formatToman(value: number): string {
-  return `${formatNumber(value)} تومان`;
+export function formatNumber(num: number): string {
+  return new Intl.NumberFormat('fa-IR').format(num);
+}
+
+export function formatPrice(price: number, discountPercent: number = 0): {
+  original: string;
+  final: string;
+  discount: string;
+} {
+  const finalPrice = Math.round(price * (1 - discountPercent / 100));
+  return {
+    original: formatToman(price),
+    final: formatToman(finalPrice),
+    discount: formatNumber(discountPercent),
+  };
 }

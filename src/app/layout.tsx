@@ -8,9 +8,21 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const themeInitScript = `
+    (function () {
+      try {
+        var stored = localStorage.getItem("lamerd-theme");
+        var systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var isDark = stored ? stored === "dark" : systemDark;
+        if (isDark) document.documentElement.classList.add("dark");
+      } catch (e) {}
+    })();
+  `;
+
   return (
-    <html lang="fa-IR" dir="rtl" className="min-h-full antialiased">
+    <html lang="fa-IR" dir="rtl" className="min-h-full antialiased" suppressHydrationWarning>
       <body className="min-h-screen">
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <DirectionProvider>{children}</DirectionProvider>
       </body>
     </html>
