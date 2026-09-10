@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DirectionProvider } from "@/components/direction-provider";
+import { ThemeInitScript } from "@/components/theme-init-script";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fa-IR" dir="rtl" className="min-h-full antialiased" suppressHydrationWarning>
       <body className="min-h-screen">
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <ThemeInitScript html={themeInitScript} />
         <DirectionProvider>{children}</DirectionProvider>
       </body>
     </html>

@@ -28,6 +28,8 @@ const productSchema = new Schema(
     stock: { type: Number, default: 0, min: 0 },
     /** Image URLs; the first entry is the primary image. */
     images: { type: [String], default: [] },
+    /** Color slugs or hex values, e.g. ["#1F2937", "silver"]. */
+    colors: { type: [String], default: [] },
     categoryId: { type: Schema.Types.ObjectId, ref: "Category", required: true },
     specs: { type: specsSchema, required: true },
     /** Warranty description, e.g. «۱۸ ماه گارانتی سازگار ارقام». */

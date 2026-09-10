@@ -54,6 +54,8 @@ export interface Product {
   stock: number;
   /** Image URLs; the first entry is the primary image. */
   images: string[];
+  /** Color slugs or hex values, e.g. ["#1F2937", "silver"]. */
+  colors: string[];
   categoryId: string;
   specs: ProductSpecs;
   /** Warranty description, e.g. «۱۸ ماه گارانتی سازگار ارقام». */
