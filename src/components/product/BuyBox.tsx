@@ -70,7 +70,7 @@ export default function BuyBox({ product }: BuyBoxProps) {
         </div>
 
         <div className="mt-5">
-          <AddToCartButton className="h-12 text-base" />
+          <AddToCartButton product={product} className="h-12 text-base" />
         </div>
 
         <ul className="mt-5 space-y-2.5 border-t border-border pt-5">

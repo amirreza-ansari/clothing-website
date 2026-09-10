@@ -1,9 +1,12 @@
 "use client";
 
-import { Heart, ShoppingCart } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Heart, ShoppingCart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatToman, formatNumber } from "@/lib/format";
+import { toCartProductInputFromProduct } from "@/lib/cart";
+import { formatNumber, formatToman } from "@/lib/format";
+import { useCartStore } from "@/store/useCartStore";
 
 interface ProductCardProps {
   product: {
@@ -18,6 +21,7 @@ interface ProductCardProps {
     images: string[];
     specs: {
       cpu: string;
+      gpu?: string;
       ram: number;
       storage: string;
       screenSize: number;
@@ -29,7 +33,21 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
+  const [added, setAdded] = useState(false);
+  const addItem = useCartStore((state) => state.addItem);
   const hasDiscount = product.discountPercent > 0;
+
+  useEffect(() => {
+    if (!added) return;
+
+    const timer = window.setTimeout(() => setAdded(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [added]);
+
+  const handleAddToCart = () => {
+    addItem(toCartProductInputFromProduct(product));
+    setAdded(true);
+  };
 
   return (
     <div className="group relative overflow-hidden rounded-xl border border-border bg-card transition-all hover:shadow-card">
@@ -46,7 +64,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       </button>
 
       <a href={`/product/${product.slug}`} className="block">
-        <div className="relative aspect-square overflow-hidden bg-muted">
+        <div className="relative aspect-[16/10] overflow-hidden bg-muted">
           <div className="flex h-full items-center justify-center p-6">
             <div className="text-center text-muted-foreground">
               <div className="text-sm">تصویر محصول</div>
@@ -55,8 +73,8 @@ export default function ProductCard({ product }: ProductCardProps) {
           </div>
         </div>
 
-        <div className="p-4">
-          <div className="mb-2 flex items-center gap-2">
+        <div className="p-3.5">
+          <div className="mb-1.5 flex items-center gap-2">
             <span className="text-xs font-medium text-muted-foreground">{product.brand}</span>
             <div className="flex items-center gap-1">
               {product.badges.slice(0, 1).map((badge, idx) => (
@@ -67,11 +85,11 @@ export default function ProductCard({ product }: ProductCardProps) {
             </div>
           </div>
 
-          <h3 className="mb-3 line-clamp-2 min-h-[3rem] text-sm font-bold leading-relaxed text-foreground">
+          <h3 className="mb-2 line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-6 text-foreground">
             {product.name}
           </h3>
 
-          <div className="mb-3 space-y-1 text-xs text-muted-foreground">
+          <div className="mb-2 space-y-1 text-xs text-muted-foreground">
             <div className="flex items-center justify-between">
               <span>پردازنده:</span>
               <span className="truncate mr-2">{product.specs.cpu.split(" ").slice(0, 3).join(" ")}</span>
@@ -80,13 +98,9 @@ export default function ProductCard({ product }: ProductCardProps) {
               <span>رم:</span>
               <span>{formatNumber(product.specs.ram)} گیگابایت</span>
             </div>
-            <div className="flex items-center justify-between">
-              <span>صفحه:</span>
-              <span>{formatNumber(product.specs.screenSize)} اینچ</span>
-            </div>
           </div>
 
-          <div className="mb-3 border-t border-border pt-3">
+          <div className="mb-2 border-t border-border pt-2.5">
             {hasDiscount && (
               <div className="mb-1 text-xs text-muted-foreground line-through">
                 {formatToman(product.price)}
@@ -99,10 +113,16 @@ export default function ProductCard({ product }: ProductCardProps) {
         </div>
       </a>
 
-      <div className="border-t border-border p-3">
-        <Button size="sm" className="w-full gap-2" variant="default">
-          <ShoppingCart className="size-4" />
-          افزودن به سبد
+      <div className="border-t border-border p-2.5">
+        <Button
+          size="sm"
+          className="w-full gap-2"
+          variant="default"
+          onClick={handleAddToCart}
+          aria-live="polite"
+        >
+          {added ? <Check className="size-4" /> : <ShoppingCart className="size-4" />}
+          {added ? "به سبد اضافه شد" : "افزودن به سبد"}
         </Button>
       </div>
     </div>

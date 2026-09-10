@@ -1,11 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Laptop, ShoppingCart, Star } from "lucide-react";
+import { Check, Laptop, ShoppingCart, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatNumber, formatToman } from "@/lib/format";
+import { toCartProductInputFromProduct } from "@/lib/cart";
+import { useCartStore } from "@/store/useCartStore";
 import type { Product } from "@/types/product";
 
 interface ProductCardProps {
@@ -13,6 +16,8 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
+  const [added, setAdded] = useState(false);
+  const addItem = useCartStore((state) => state.addItem);
   const hasDiscount = product.discountPercent > 0;
   const specBadges = [
     product.specs.cpu,
@@ -20,6 +25,18 @@ export default function ProductCard({ product }: ProductCardProps) {
     product.specs.storage,
     product.specs.gpu,
   ].filter(Boolean);
+
+  useEffect(() => {
+    if (!added) return;
+
+    const timer = window.setTimeout(() => setAdded(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [added]);
+
+  const handleAddToCart = () => {
+    addItem(toCartProductInputFromProduct(product));
+    setAdded(true);
+  };
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:border-primary/40 hover:shadow-card">
@@ -33,7 +50,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         ) : null}
 
         <Link href={`/product/${product.slug}`} className="block">
-          <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+          <div className="relative aspect-[16/10] overflow-hidden bg-muted">
             {product.images?.[0] ? (
               <Image
                 src={product.images[0]}
@@ -51,8 +68,8 @@ export default function ProductCard({ product }: ProductCardProps) {
         </Link>
       </div>
 
-      <div className="flex flex-1 flex-col p-4">
-        <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="flex flex-1 flex-col p-3.5">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
           <span className="text-xs font-bold text-muted-foreground" dir="ltr">
             {product.brand}
           </span>
@@ -64,13 +81,13 @@ export default function ProductCard({ product }: ProductCardProps) {
         </div>
 
         <Link href={`/product/${product.slug}`} className="block">
-          <h3 className="line-clamp-2 min-h-[3rem] text-sm font-extrabold leading-relaxed text-foreground transition-colors group-hover:text-primary">
+          <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-extrabold leading-6 text-foreground transition-colors group-hover:text-primary">
             {product.name}
           </h3>
         </Link>
 
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {specBadges.slice(0, 4).map((badge) => (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {specBadges.slice(0, 2).map((badge) => (
             <span
               key={badge}
               className="max-w-full truncate rounded-lg bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground"
@@ -81,7 +98,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           ))}
         </div>
 
-        <div className="mt-4 flex items-center gap-1.5">
+        <div className="mt-3 flex items-center gap-1.5">
           <div className="flex items-center gap-0.5 text-amber-400">
             {Array.from({ length: 5 }).map((_, index) => (
               <Star
@@ -96,7 +113,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           </span>
         </div>
 
-        <div className="mt-4 border-t border-border pt-4">
+        <div className="mt-3 border-t border-border pt-3">
           {hasDiscount ? (
             <div className="mb-1 text-xs text-muted-foreground line-through">
               {formatToman(product.price)}
@@ -108,10 +125,16 @@ export default function ProductCard({ product }: ProductCardProps) {
         </div>
       </div>
 
-      <div className="border-t border-border p-3">
-        <Button variant="accent" size="sm" className="w-full gap-2">
-          <ShoppingCart className="size-4" />
-          افزودن به سبد خرید
+      <div className="border-t border-border p-2.5">
+        <Button
+          variant="accent"
+          size="sm"
+          className="w-full gap-2"
+          onClick={handleAddToCart}
+          aria-live="polite"
+        >
+          {added ? <Check className="size-4" /> : <ShoppingCart className="size-4" />}
+          {added ? "به سبد اضافه شد" : "افزودن به سبد خرید"}
         </Button>
       </div>
     </article>

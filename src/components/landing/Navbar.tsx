@@ -1,16 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Search, ShoppingCart, User, Heart, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatNumber } from "@/lib/format";
+import { useCartStore } from "@/store/useCartStore";
 import MegaMenu from "./MegaMenu";
 import ThemeToggle from "./ThemeToggle";
 
 export default function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [cartItemsCount, setCartItemsCount] = useState(0);
+
+  useEffect(() => {
+    const syncCartCount = () => {
+      setCartItemsCount(useCartStore.getState().totalItemsCount());
+    };
+
+    syncCartCount();
+    return useCartStore.subscribe(syncCartCount);
+  }, []);
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
@@ -64,11 +76,13 @@ export default function Navbar() {
               </span>
             </Button>
 
-            <Button variant="ghost" size="icon" className="relative">
-              <ShoppingCart className="size-5" />
-              <span className="absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
-                2
-              </span>
+            <Button asChild variant="ghost" size="icon" className="relative">
+              <Link href="/cart" aria-label={`سبد خرید (${formatNumber(cartItemsCount)} کالا)`}>
+                <ShoppingCart className="size-5" />
+                <span className="absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+                  {formatNumber(cartItemsCount)}
+                </span>
+              </Link>
             </Button>
 
             <div className="h-6 w-px bg-border mx-2 hidden sm:block" />

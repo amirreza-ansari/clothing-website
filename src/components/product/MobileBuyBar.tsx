@@ -19,7 +19,7 @@ export default function MobileBuyBar({ product }: MobileBuyBarProps) {
             <span className="text-[10px] font-bold text-muted-foreground">تومان</span>
           </div>
         </div>
-        <AddToCartButton className="h-11 max-w-52" />
+        <AddToCartButton product={product} className="h-11 max-w-52" />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DirectionProvider } from "@/components/direction-provider";
 import { ThemeInitScript } from "@/components/theme-init-script";
+import CartStoreHydrator from "@/components/cart/CartStoreHydrator";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,7 +25,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="fa-IR" dir="rtl" className="min-h-full antialiased" suppressHydrationWarning>
       <body className="min-h-screen">
         <ThemeInitScript html={themeInitScript} />
-        <DirectionProvider>{children}</DirectionProvider>
+        <DirectionProvider>
+          <CartStoreHydrator />
+          {children}
+        </DirectionProvider>
       </body>
     </html>
   );
