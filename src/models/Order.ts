@@ -1,0 +1,72 @@
+import "server-only";
+import mongoose, { Schema, type InferSchemaType, type Model, type Types } from "mongoose";
+import { ORDER_STATUSES, PAYMENT_STATUSES, SHIPPING_METHODS } from "@/types/order";
+import { IRANIAN_MOBILE_REGEX } from "./User";
+
+const orderItemSchema = new Schema(
+  {
+    productId: { type: Schema.Types.ObjectId, ref: "Product", required: true },
+    /** Farsi product name at purchase time. */
+    name: { type: String, required: true, trim: true },
+    /** Unit price in Tomans at purchase time (after discount). */
+    price: { type: Number, required: true, min: 0 },
+    qty: { type: Number, required: true, min: 1 },
+    /** Warranty description at purchase time. */
+    warranty: { type: String, required: true, trim: true },
+  },
+  { _id: false },
+);
+
+/** Shipping address snapshot; copied from the user profile at checkout. */
+const orderAddressSchema = new Schema(
+  {
+    postalCode: { type: String, required: true, trim: true, match: /^\d{10}$/ },
+    address: { type: String, required: true, trim: true },
+    city: { type: String, required: true, trim: true },
+    receiverName: { type: String, required: true, trim: true },
+    receiverPhone: { type: String, required: true, trim: true, match: IRANIAN_MOBILE_REGEX },
+  },
+  { _id: false },
+);
+
+const orderSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    items: {
+      type: [orderItemSchema],
+      required: true,
+      validate: {
+        validator: (items: unknown[]) => items.length > 0,
+        message: "An order must contain at least one item.",
+      },
+    },
+    shippingMethod: { type: String, required: true, enum: SHIPPING_METHODS },
+    /** Shipping cost in Tomans. */
+    shippingCost: { type: Number, required: true, min: 0 },
+    /** Selected delivery slot. */
+    deliveryDate: { type: Date, required: true },
+    address: { type: orderAddressSchema, required: true },
+    discountCode: { type: String, default: null, trim: true },
+    paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: "pending" },
+    /** ZarinPal payment request authority (set when redirecting to the gateway). */
+    zarinpalAuthority: { type: String, default: null },
+    /** ZarinPal reference id (set after successful verification). */
+    zarinpalRefId: { type: String, default: null },
+    status: { type: String, enum: ORDER_STATUSES, default: "processing" },
+  },
+  { timestamps: true },
+);
+
+orderSchema.index({ userId: 1, createdAt: -1 });
+orderSchema.index(
+  { zarinpalAuthority: 1 },
+  { unique: true, partialFilterExpression: { zarinpalAuthority: { $type: "string" } } },
+);
+orderSchema.index({ paymentStatus: 1, status: 1 });
+
+export type OrderDocument = InferSchemaType<typeof orderSchema> & {
+  _id: Types.ObjectId;
+};
+
+export const OrderModel: Model<OrderDocument> =
+  mongoose.models.Order ?? mongoose.model<OrderDocument>("Order", orderSchema);
