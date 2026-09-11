@@ -46,8 +46,12 @@ export interface Order {
   shippingMethod: ShippingMethod;
   /** Shipping cost in Tomans. */
   shippingCost: number;
+  /** Final amount charged by ZarinPal in Tomans. */
+  totalAmount: number;
   /** Selected delivery slot. */
   deliveryDate: string;
+  /** Selected delivery time slot, e.g. «15-16». */
+  deliverySlot: string;
   address: OrderAddress;
   discountCode: string | null;
   paymentStatus: PaymentStatus;

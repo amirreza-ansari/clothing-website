@@ -2,14 +2,14 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/models/Order";
-import { registerPostpaidTipaxOrder } from "@/lib/services/tipax";
+import { markOrderPaidAfterZarinPal } from "@/lib/checkout";
+import { verifyZarinPalPayment } from "@/lib/zarinpal";
 
 export const dynamic = "force-dynamic";
 
 type VerifyRequestBody = {
   orderId?: string;
   authority?: string;
-  refId?: string;
 };
 
 export async function POST(request: Request) {
@@ -42,61 +42,45 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    if (order.paymentStatus === "paid") {
-      return NextResponse.json({
-        ok: true,
-        alreadyPaid: true,
-        orderId: order._id.toString(),
-        shippingPaymentStatus: order.shippingPaymentStatus,
-        trackingCode: order.trackingCode,
-        tipaxOrderId: order.tipaxOrderId,
-      });
+    if (!order.zarinpalAuthority) {
+      return NextResponse.json(
+        { error: "This order has no active ZarinPal authority." },
+        { status: 400 },
+      );
     }
 
-    const update: Record<string, unknown> = {
-      paymentStatus: "paid",
-    };
+    const verification = await verifyZarinPalPayment({
+      amount: order.totalAmount,
+      authority: order.zarinpalAuthority,
+    });
 
-    if (body.refId?.trim()) update.zarinpalRefId = body.refId.trim();
-    if (authority && !order.zarinpalAuthority) update.zarinpalAuthority = authority;
-
-    if (order.shippingMethod === "tipax") {
-      try {
-        const tipaxResult = await registerPostpaidTipaxOrder({
-          orderId: order._id.toString(),
-          receiverName: order.address.receiverName,
-          receiverPhone: order.address.receiverPhone,
-          address: order.address.address,
-          postalCode: order.address.postalCode,
-          city: order.address.city,
-          items: order.items.map((item) => ({
-            name: item.name,
-            qty: item.qty,
-          })),
-        });
-
-        update.tipaxOrderId = tipaxResult.tipaxOrderId;
-        update.trackingCode = tipaxResult.trackingCode;
-        update.shippingPaymentStatus = "POST_PAID_ON_DELIVERY";
-      } catch (error) {
-        console.error("Tipax order booking failed after payment", {
-          orderId: order._id.toString(),
-          error,
-        });
-        update.shippingPaymentStatus = "NEEDS_MANUAL_TIPAX_BOOKING";
-      }
+    if (!verification.ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          gatewayCode: verification.code,
+          message: verification.message,
+        },
+        { status: 402 },
+      );
     }
 
-    await OrderModel.updateOne({ _id: order._id }, { $set: update });
+    const paid = await markOrderPaidAfterZarinPal({
+      orderId: order._id.toString(),
+      authority: order.zarinpalAuthority,
+      refId: verification.refId,
+    });
 
     return NextResponse.json({
       ok: true,
-      orderId: order._id.toString(),
+      alreadyPaid: paid.alreadyPaid,
+      orderId: paid.orderId,
       paymentStatus: "paid",
-      shippingPaymentStatus: update.shippingPaymentStatus ?? order.shippingPaymentStatus ?? null,
-      trackingCode: update.trackingCode ?? order.trackingCode ?? null,
-      tipaxOrderId: update.tipaxOrderId ?? order.tipaxOrderId ?? null,
-      needsManualTipaxBooking: update.shippingPaymentStatus === "NEEDS_MANUAL_TIPAX_BOOKING",
+      shippingPaymentStatus: paid.shippingPaymentStatus,
+      trackingCode: paid.trackingCode,
+      tipaxOrderId: paid.tipaxOrderId,
+      needsManualTipaxBooking: paid.needsManualTipaxBooking,
+      refId: verification.refId,
     });
   } catch (error) {
     console.error("Checkout verification error:", error);

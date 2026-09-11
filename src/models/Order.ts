@@ -10,7 +10,7 @@ import { IRANIAN_MOBILE_REGEX } from "./User";
 
 const orderItemSchema = new Schema(
   {
-    productId: { type: Schema.Types.ObjectId, ref: "Product", required: true },
+    productId: { type: String, required: true, trim: true },
     /** Farsi product name at purchase time. */
     name: { type: String, required: true, trim: true },
     /** Unit price in Tomans at purchase time (after discount). */
@@ -48,8 +48,12 @@ const orderSchema = new Schema(
     shippingMethod: { type: String, required: true, enum: SHIPPING_METHODS },
     /** Shipping cost in Tomans. */
     shippingCost: { type: Number, required: true, min: 0 },
-    /** Selected delivery slot. */
-    deliveryDate: { type: Date, required: true },
+    /** Final amount charged by ZarinPal in Tomans. */
+    totalAmount: { type: Number, required: true, min: 0 },
+    /** Selected Jalali delivery date, e.g. «1404/06/20». */
+    deliveryDate: { type: String, required: true, trim: true },
+    /** Selected delivery time slot, e.g. «15-16». */
+    deliverySlot: { type: String, required: true, trim: true },
     address: { type: orderAddressSchema, required: true },
     discountCode: { type: String, default: null, trim: true },
     paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: "pending" },
