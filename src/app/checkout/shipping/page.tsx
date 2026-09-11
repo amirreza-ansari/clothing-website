@@ -1,0 +1,11 @@
+import type { Metadata } from "next";
+import ShippingPage from "@/components/checkout/ShippingPage";
+
+export const metadata: Metadata = {
+  title: "شیوه و زمان ارسال | لامرد لپ‌تاپ",
+  description: "انتخاب شیوه و زمان ارسال سفارش لامرد لپ‌تاپ.",
+};
+
+export default function Page() {
+  return <ShippingPage />;
+}
