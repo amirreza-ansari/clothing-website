@@ -81,5 +81,14 @@ export type ProductDocument = InferSchemaType<typeof productSchema> & {
   finalPrice: number;
 };
 
+const cachedProductModel = mongoose.models.Product as Model<ProductDocument> | undefined;
+
+if (cachedProductModel && !cachedProductModel.schema.path("pricing")) {
+  // A dev-server hot reload can leave the pre-dynamic-pricing Product model
+  // registered. Reusing it would silently discard the new `pricing` field.
+  mongoose.deleteModel("Product");
+}
+
 export const ProductModel: Model<ProductDocument> =
-  mongoose.models.Product ?? mongoose.model<ProductDocument>("Product", productSchema);
+  (mongoose.models.Product as Model<ProductDocument> | undefined) ??
+  mongoose.model<ProductDocument>("Product", productSchema);
