@@ -2,6 +2,24 @@ import "server-only";
 import mongoose, { Schema, type InferSchemaType, type Model, type Types } from "mongoose";
 import { PRODUCT_BADGES, PRODUCT_BRANDS } from "@/types/product";
 
+const pricingSchema = new Schema(
+  {
+    /** `fixed` uses the entered Toman price; `dynamic` recalculates it from FX. */
+    mode: { type: String, enum: ["fixed", "dynamic"], default: "fixed" },
+    /** Source currency for dynamic pricing. */
+    currency: { type: String, enum: ["USD", "AED"], default: null },
+    /** Admin-entered product price in the selected foreign currency. */
+    foreignPrice: { type: Number, default: 0, min: 0 },
+    /** Percentage markup applied on top of the FX conversion. */
+    markupPercent: { type: Number, default: 0, min: 0 },
+    /** Last FX rate used to calculate the Toman price. */
+    fxRate: { type: Number, default: null },
+    /** Last time the dynamic Toman price was recalculated. */
+    fxUpdatedAt: { type: Date, default: null },
+  },
+  { _id: false },
+);
+
 const specsSchema = new Schema(
   {
     cpu: { type: String, required: true, trim: true },
@@ -24,6 +42,8 @@ const productSchema = new Schema(
     brand: { type: String, required: true, enum: PRODUCT_BRANDS },
     /** Base price in Tomans. */
     price: { type: Number, required: true, min: 0 },
+    /** Pricing mode and, for dynamic products, FX source metadata. */
+    pricing: { type: pricingSchema, default: () => ({}) },
     discountPercent: { type: Number, default: 0, min: 0, max: 100 },
     stock: { type: Number, default: 0, min: 0 },
     /** Image URLs; the first entry is the primary image. */
@@ -53,6 +73,7 @@ productSchema.index({ slug: 1 }, { unique: true });
 productSchema.index({ categoryId: 1 });
 productSchema.index({ brand: 1 });
 productSchema.index({ createdAt: -1 });
+productSchema.index({ "pricing.mode": 1, "pricing.fxUpdatedAt": 1 });
 
 export type ProductDocument = InferSchemaType<typeof productSchema> & {
   _id: Types.ObjectId;

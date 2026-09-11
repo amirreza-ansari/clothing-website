@@ -1,0 +1,73 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Types } from "mongoose";
+import { connectDB } from "@/lib/db";
+import { ProductModel } from "@/models/Product";
+import { getAdminCategoryOptions } from "@/lib/admin-categories";
+import { serializePricing } from "@/lib/pricing";
+import { ProductForm } from "@/components/admin/ProductForm";
+import { Button } from "@/components/ui/button";
+import type { AdminProductFormInitial } from "@/types/admin";
+import type { ProductBadge, ProductBrand } from "@/types/product";
+
+export const dynamic = "force-dynamic";
+
+interface EditProductPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default async function EditProductPage({ params }: EditProductPageProps) {
+  const { id } = await params;
+  if (!Types.ObjectId.isValid(id)) notFound();
+
+  const [categories, product] = await Promise.all([
+    getAdminCategoryOptions(),
+    connectDB().then(() => ProductModel.findById(id).lean()),
+  ]);
+
+  if (!product) notFound();
+
+  const pricing = serializePricing(product.pricing);
+  const initial: AdminProductFormInitial = {
+    _id: product._id.toString(),
+    name: product.name,
+    slug: product.slug,
+    brand: product.brand as ProductBrand,
+    categoryId: product.categoryId.toString(),
+    pricingMode: pricing.mode,
+    fixedPrice: pricing.mode === "fixed" ? Number(product.price ?? 0) : 0,
+    currency: pricing.currency,
+    foreignPrice: pricing.foreignPrice,
+    markupPercent: pricing.markupPercent,
+    discountPercent: Number(product.discountPercent ?? 0),
+    stock: Number(product.stock ?? 0),
+    images: (product.images ?? []).map(String),
+    colors: (product.colors ?? []).map(String),
+    specs: {
+      cpu: product.specs.cpu,
+      gpu: product.specs.gpu,
+      ram: Number(product.specs.ram ?? 0),
+      storage: product.specs.storage,
+      screenSize: Number(product.specs.screenSize ?? 0),
+    },
+    warranty: product.warranty,
+    badges: (product.badges ?? []) as ProductBadge[],
+    rating: Number(product.rating ?? 0),
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-black text-foreground">ویرایش محصول</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{product.name}</p>
+        </div>
+        <Button asChild variant="outline">
+          <Link href="/admin/products">بازگشت به محصولات</Link>
+        </Button>
+      </div>
+
+      <ProductForm categories={categories} initial={initial} />
+    </div>
+  );
+}

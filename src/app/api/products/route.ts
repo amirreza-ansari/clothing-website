@@ -4,6 +4,7 @@ import type { QueryFilter, Types } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { CategoryModel } from "@/models/Category";
 import { ProductModel, type ProductDocument } from "@/models/Product";
+import { ensureFreshDynamicProductPrices, serializePricing } from "@/lib/pricing";
 import type { Product } from "@/types/product";
 
 export const dynamic = "force-dynamic";
@@ -261,6 +262,7 @@ function serializeProduct(product: ProductDocument): Product {
     warranty: product.warranty,
     badges: product.badges ?? [],
     rating: product.rating,
+    pricing: serializePricing(product.pricing),
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
   };
@@ -269,6 +271,7 @@ function serializeProduct(product: ProductDocument): Product {
 export async function GET(request: Request) {
   try {
     await connectDB();
+    await ensureFreshDynamicProductPrices();
 
     const { searchParams } = new URL(request.url);
     const { categorySlug, ...parsedFilters } = parseSearchParams(searchParams);

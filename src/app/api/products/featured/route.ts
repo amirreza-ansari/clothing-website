@@ -2,12 +2,14 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { ProductModel } from "@/models/Product";
+import { ensureFreshDynamicProductPrices, serializePricing } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
     await connectDB();
+    await ensureFreshDynamicProductPrices();
 
     const { searchParams } = new URL(request.url);
     const section = searchParams.get("section") || "popular";
@@ -53,6 +55,7 @@ export async function GET(request: Request) {
       warranty: p.warranty,
       badges: p.badges,
       rating: p.rating,
+      pricing: serializePricing(p.pricing),
       category: p.categoryId,
     }));
 

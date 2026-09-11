@@ -26,6 +26,28 @@ export const PRODUCT_BADGES = [
 
 export type ProductBadge = (typeof PRODUCT_BADGES)[number];
 
+export const PRODUCT_PRICING_MODES = ["fixed", "dynamic"] as const;
+export type ProductPricingMode = (typeof PRODUCT_PRICING_MODES)[number];
+
+export const PRODUCT_PRICING_CURRENCIES = ["USD", "AED"] as const;
+export type ProductPricingCurrency = (typeof PRODUCT_PRICING_CURRENCIES)[number];
+
+/** Pricing source and FX metadata stored alongside a product. */
+export interface ProductPricing {
+  /** `fixed` keeps the entered Toman price; `dynamic` recalculates `price` from FX. */
+  mode: ProductPricingMode;
+  /** Source currency for dynamic pricing. */
+  currency: ProductPricingCurrency | null;
+  /** Admin-entered product price in the selected foreign currency. */
+  foreignPrice: number;
+  /** Percentage markup applied on top of the FX conversion. */
+  markupPercent: number;
+  /** Last FX rate used to calculate the Toman price. */
+  fxRate: number | null;
+  /** Last time the dynamic Toman price was recalculated. */
+  fxUpdatedAt: string | null;
+}
+
 /** Hardware specifications shown in the PDP specs table and sidebar filters. */
 export interface ProductSpecs {
   cpu: string;
@@ -63,6 +85,8 @@ export interface Product {
   badges: ProductBadge[];
   /** Average rating, 0–5. */
   rating: number;
+  /** Pricing mode and, for dynamic products, FX source metadata. */
+  pricing: ProductPricing;
   createdAt: string;
   updatedAt: string;
 }

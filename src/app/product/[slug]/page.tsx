@@ -13,6 +13,7 @@ import MobileBuyBar from "@/components/product/MobileBuyBar";
 import { connectDB } from "@/lib/db";
 import { CategoryModel } from "@/models/Category";
 import { ProductModel } from "@/models/Product";
+import { ensureFreshDynamicProductPrices } from "@/lib/pricing";
 import { demoFaqs, demoProduct, demoReviews } from "@/data/product-demo";
 import type {
   BreadcrumbItem,
@@ -161,6 +162,7 @@ function mapProduct(
 async function getProductDetail(slug: string): Promise<ProductDetail> {
   try {
     await connectDB();
+    await ensureFreshDynamicProductPrices();
     const product = await ProductModel.findOne({ slug }).lean();
 
     if (!product) return getDemoProduct(slug);
