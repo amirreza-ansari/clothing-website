@@ -39,9 +39,14 @@ export default function ProductCarousel({ title, section, limit = 12 }: ProductC
 
   useEffect(() => {
     fetch(`/api/products/featured?section=${section}&limit=${limit}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`Featured products request failed with status ${res.status}`);
+        }
+        return res.json();
+      })
       .then((data) => {
-        setProducts(data);
+        setProducts(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch((err) => {

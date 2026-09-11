@@ -151,11 +151,15 @@ export async function refreshDynamicProductPrices(
 export async function ensureFreshDynamicProductPrices(): Promise<void> {
   await connectDB();
 
-  const hasDynamicProducts = await ProductModel.exists({ "pricing.mode": "dynamic" });
-  if (!hasDynamicProducts) return;
+  try {
+    const hasDynamicProducts = await ProductModel.exists({ "pricing.mode": "dynamic" });
+    if (!hasDynamicProducts) return;
 
-  const { fromCache } = await getCurrencyRates();
-  if (fromCache) return;
+    const { fromCache } = await getCurrencyRates();
+    if (fromCache) return;
 
-  await refreshDynamicProductPrices();
+    await refreshDynamicProductPrices();
+  } catch (error) {
+    console.warn("Dynamic pricing refresh skipped; serving stored prices.", error);
+  }
 }

@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ProductImageManager } from "@/components/admin/ProductImageManager";
 
 interface ProductFormState {
   name: string;
@@ -40,7 +41,7 @@ interface ProductFormState {
   ram: string;
   storage: string;
   screenSize: string;
-  images: string;
+  images: string[];
   colors: string;
   badges: ProductBadge[];
 }
@@ -64,7 +65,7 @@ const EMPTY_STATE: ProductFormState = {
   ram: "",
   storage: "",
   screenSize: "",
-  images: "",
+  images: [],
   colors: "",
   badges: [],
 };
@@ -91,7 +92,7 @@ function toFormState(initial?: AdminProductFormInitial): ProductFormState {
     ram: initial.specs.ram ? String(initial.specs.ram) : "",
     storage: initial.specs.storage,
     screenSize: initial.specs.screenSize ? String(initial.specs.screenSize) : "",
-    images: initial.images.join("\n"),
+    images: initial.images,
     colors: initial.colors.join("\n"),
     badges: initial.badges,
   };
@@ -174,10 +175,7 @@ export function ProductForm({
         state.pricingMode === "dynamic" ? parseNumber(state.markupPercent) : 0,
       discountPercent: parseNumber(state.discountPercent),
       stock: parseNumber(state.stock),
-      images: state.images
-        .split(/\r?\n|,/)
-        .map((item) => item.trim())
-        .filter(Boolean),
+      images: state.images,
       colors: state.colors
         .split(/\r?\n|,/)
         .map((item) => item.trim())
@@ -562,34 +560,36 @@ export function ProductForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>تصاویر، رنگ‌ها و نشان‌ها</CardTitle>
-          <CardDescription>هر تصویر یا رنگ را در یک خط وارد کنید.</CardDescription>
+          <CardTitle>تصاویر محصول</CardTitle>
+          <CardDescription>
+            تصاویر را در Liara Object Storage آپلود کنید. اولین تصویر، تصویر اصلی محصول است.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <ProductImageManager
+            images={state.images}
+            onChange={(images) => updateField("images", images)}
+            disabled={submitting}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>رنگ‌ها و نشان‌ها</CardTitle>
+          <CardDescription>هر رنگ را در یک خط وارد کنید.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="images">آدرس تصاویر</Label>
-              <textarea
-                id="images"
-                dir="ltr"
-                className="min-h-28 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm"
-                value={state.images}
-                onChange={(event) => updateField("images", event.target.value)}
-                placeholder={"https://example.com/1.jpg\nhttps://example.com/2.jpg"}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="colors">رنگ‌ها</Label>
-              <textarea
-                id="colors"
-                dir="ltr"
-                className="min-h-28 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm"
-                value={state.colors}
-                onChange={(event) => updateField("colors", event.target.value)}
-                placeholder={"#1F2937\nsilver"}
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="colors">رنگ‌ها</Label>
+            <textarea
+              id="colors"
+              dir="ltr"
+              className="min-h-28 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm"
+              value={state.colors}
+              onChange={(event) => updateField("colors", event.target.value)}
+              placeholder={"#1F2937\nsilver"}
+            />
           </div>
 
           <div className="space-y-2">

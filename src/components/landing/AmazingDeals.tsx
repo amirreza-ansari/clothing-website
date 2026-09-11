@@ -38,8 +38,13 @@ export default function AmazingDeals() {
 
   useEffect(() => {
     fetch("/api/products/featured?section=deals&limit=4")
-      .then((res) => res.json())
-      .then(setProducts)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`Deals request failed with status ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => setProducts(Array.isArray(data) ? data : []))
       .catch(console.error);
   }, []);
 
