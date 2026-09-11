@@ -1,6 +1,11 @@
 import "server-only";
 import mongoose, { Schema, type InferSchemaType, type Model, type Types } from "mongoose";
-import { ORDER_STATUSES, PAYMENT_STATUSES, SHIPPING_METHODS } from "@/types/order";
+import {
+  ORDER_STATUSES,
+  PAYMENT_STATUSES,
+  SHIPPING_METHODS,
+  SHIPPING_PAYMENT_STATUSES,
+} from "@/types/order";
 import { IRANIAN_MOBILE_REGEX } from "./User";
 
 const orderItemSchema = new Schema(
@@ -52,6 +57,10 @@ const orderSchema = new Schema(
     zarinpalAuthority: { type: String, default: null },
     /** ZarinPal reference id (set after successful verification). */
     zarinpalRefId: { type: String, default: null },
+    /** Post-paid courier status, used for Tipax bookings after payment. */
+    shippingPaymentStatus: { type: String, enum: SHIPPING_PAYMENT_STATUSES, default: null },
+    tipaxOrderId: { type: String, default: null },
+    trackingCode: { type: String, default: null },
     status: { type: String, enum: ORDER_STATUSES, default: "processing" },
   },
   { timestamps: true },

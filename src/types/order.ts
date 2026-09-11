@@ -10,6 +10,13 @@ export const ORDER_STATUSES = ["processing", "shipped", "delivered", "canceled"]
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+export const SHIPPING_PAYMENT_STATUSES = [
+  "POST_PAID_ON_DELIVERY",
+  "NEEDS_MANUAL_TIPAX_BOOKING",
+] as const;
+
+export type ShippingPaymentStatus = (typeof SHIPPING_PAYMENT_STATUSES)[number];
+
 /** Order line item; name/price/warranty are snapshots taken at purchase time. */
 export interface OrderItem {
   productId: string;
@@ -48,6 +55,10 @@ export interface Order {
   zarinpalAuthority: string | null;
   /** ZarinPal reference id (set after successful verification). */
   zarinpalRefId: string | null;
+  /** Post-paid courier status, used for Tipax bookings after payment. */
+  shippingPaymentStatus: ShippingPaymentStatus | null;
+  tipaxOrderId: string | null;
+  trackingCode: string | null;
   status: OrderStatus;
   createdAt: string;
   updatedAt: string;
