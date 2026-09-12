@@ -113,6 +113,7 @@ export function ProductForm({
   const router = useRouter();
   const [state, setState] = useState<ProductFormState>(() => toFormState(initial));
   const [submitting, setSubmitting] = useState(false);
+  const [imagesUploading, setImagesUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fxStatus, setFxStatus] = useState<AdminPricingStatus | null>(null);
   const [fxError, setFxError] = useState<string | null>(null);
@@ -570,6 +571,7 @@ export function ProductForm({
             images={state.images}
             onChange={(images) => updateField("images", images)}
             disabled={submitting}
+            onUploadingChange={setImagesUploading}
           />
         </CardContent>
       </Card>
@@ -623,8 +625,14 @@ export function ProductForm({
         >
           انصراف
         </Button>
-        <Button type="submit" disabled={submitting}>
-          {submitting ? "در حال ذخیره..." : initial?._id ? "به‌روزرسانی محصول" : "ایجاد محصول"}
+        <Button type="submit" disabled={submitting || imagesUploading}>
+          {submitting
+            ? "در حال ذخیره..."
+            : imagesUploading
+              ? "در حال آپلود تصاویر..."
+              : initial?._id
+                ? "به‌روزرسانی محصول"
+                : "ایجاد محصول"}
         </Button>
       </div>
     </form>

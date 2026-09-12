@@ -24,6 +24,7 @@ type ProductImageManagerProps = {
   images: string[];
   onChange: (images: string[]) => void;
   disabled?: boolean;
+  onUploadingChange?: (uploading: boolean) => void;
 };
 
 type StatusMessage = {
@@ -35,6 +36,7 @@ export function ProductImageManager({
   images,
   onChange,
   disabled = false,
+  onUploadingChange,
 }: ProductImageManagerProps) {
   const [dragging, setDragging] = useState(false);
   const [manualUrl, setManualUrl] = useState("");
@@ -52,6 +54,10 @@ export function ProductImageManager({
   useEffect(() => {
     imagesRef.current = images;
   }, [images]);
+
+  useEffect(() => {
+    onUploadingChange?.(uploadingCount > 0);
+  }, [onUploadingChange, uploadingCount]);
 
   useEffect(() => {
     if (!status) return;

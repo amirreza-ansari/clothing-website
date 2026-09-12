@@ -7,6 +7,7 @@ import { normalizeLiaraEndpoint } from "@/lib/storage-config";
 type StorageConfig = {
   endpoint: string;
   bucket: string;
+  publicBaseUrl?: string;
 };
 
 export type UploadedProductImage = {
@@ -34,6 +35,9 @@ export class ProductImageError extends Error {
 function getStorageConfig(): StorageConfig {
   const endpoint = normalizeLiaraEndpoint(process.env.LIARA_ENDPOINT);
   const bucket = process.env.LIARA_BUCKET_NAME;
+  const publicBaseUrl = normalizeLiaraEndpoint(
+    process.env.LIARA_PUBLIC_BASE_URL,
+  );
   const accessKey = process.env.LIARA_ACCESS_KEY;
   const secretKey = process.env.LIARA_SECRET_KEY;
 
@@ -43,11 +47,40 @@ function getStorageConfig(): StorageConfig {
     );
   }
 
-  return { endpoint, bucket };
+  return { endpoint, bucket, publicBaseUrl };
 }
 
-function getPublicBaseUrl(endpoint: string): string {
-  return endpoint.endsWith("/") ? endpoint : `${endpoint}/`;
+function withTrailingSlash(value: string): string {
+  return value.endsWith("/") ? value : `${value}/`;
+}
+
+function getProductImageBaseUrl({
+  endpoint,
+  bucket,
+  publicBaseUrl,
+}: StorageConfig): string {
+  if (publicBaseUrl) {
+    return withTrailingSlash(publicBaseUrl);
+  }
+
+  return new URL(`${bucket}/`, withTrailingSlash(endpoint)).toString();
+}
+
+function getProductImageBaseUrls(): URL[] {
+  const config = getStorageConfig();
+  const bases = [new URL(getProductImageBaseUrl(config))];
+
+  if (config.publicBaseUrl) {
+    bases.push(
+      new URL(`${config.bucket}/`, withTrailingSlash(config.endpoint)),
+    );
+  }
+
+  return bases.filter(
+    (base, index, all) =>
+      all.findIndex((candidate) => candidate.toString() === base.toString()) ===
+      index,
+  );
 }
 
 function getSafeExtension(fileName: string): string {
@@ -61,9 +94,11 @@ function createProductImageKey(fileName: string): string {
 }
 
 export function getProductImageUrl(key: string): string {
-  const { endpoint, bucket } = getStorageConfig();
   const normalizedKey = key.replace(/^\/+/, "");
-  return new URL(`${bucket}/${normalizedKey}`, getPublicBaseUrl(endpoint)).toString();
+  return new URL(
+    normalizedKey,
+    getProductImageBaseUrl(getStorageConfig()),
+  ).toString();
 }
 
 export function validateProductImageFile(file: File): void {
@@ -91,16 +126,19 @@ export function validateProductImageFile(file: File): void {
 
 export function getProductImageKeyFromUrl(url: string): string | null {
   try {
-    const { endpoint, bucket } = getStorageConfig();
-    const publicBaseUrl = new URL(getPublicBaseUrl(endpoint));
-    const parsedUrl = new URL(url, publicBaseUrl);
-    const bucketPath = new URL(`${bucket}/`, publicBaseUrl).pathname;
-    const path = parsedUrl.pathname;
+    const parsedUrl = new URL(url);
 
-    if (!path.startsWith(bucketPath)) return null;
+    for (const baseUrl of getProductImageBaseUrls()) {
+      if (parsedUrl.origin !== baseUrl.origin) continue;
 
-    const key = path.slice(bucketPath.length);
-    return key || null;
+      const basePath = withTrailingSlash(baseUrl.pathname);
+      if (!parsedUrl.pathname.startsWith(basePath)) continue;
+
+      const key = parsedUrl.pathname.slice(basePath.length).replace(/^\/+/, "");
+      if (key) return key;
+    }
+
+    return null;
   } catch {
     return null;
   }
