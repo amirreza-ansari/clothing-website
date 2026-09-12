@@ -9,7 +9,7 @@ import {
 import { cookies } from "next/headers";
 import { connectDB } from "@/lib/db";
 import { UserModel } from "@/models/User";
-import type { AuthUser } from "@/types/user";
+import type { AuthUser, UserAddress } from "@/types/user";
 
 export const USER_SESSION_COOKIE = "lamerd_user_session";
 
@@ -114,7 +114,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     await connectDB();
 
     const user = await UserModel.findById(userId)
-      .select("name mobileNumber favoriteProductIds")
+      .select("name mobileNumber favoriteProductIds addresses")
       .lean();
 
     if (!user) return null;
@@ -126,6 +126,16 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       favoriteCount: Array.isArray(user.favoriteProductIds)
         ? user.favoriteProductIds.length
         : 0,
+      addresses: Array.isArray(user.addresses)
+        ? user.addresses.map((address): UserAddress => ({
+            _id: String(address._id),
+            postalCode: String(address.postalCode),
+            address: String(address.address),
+            city: String(address.city),
+            receiverName: String(address.receiverName),
+            receiverPhone: String(address.receiverPhone),
+          }))
+        : [],
     };
   } catch {
     return null;

@@ -11,7 +11,6 @@ import {
   Clock,
   Info,
   Laptop,
-  MapPin,
   ShieldCheck,
   Truck,
   Zap,
@@ -19,6 +18,7 @@ import {
 import NavbarClient from "@/components/landing/NavbarClient";
 import Footer from "@/components/landing/Footer";
 import ShippingBreadcrumb from "./ShippingBreadcrumb";
+import AddressStep from "./AddressStep";
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -196,7 +196,7 @@ function OrderSummary() {
           className="mt-5 h-12 w-full bg-blue-600 text-base hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500"
         >
           <ArrowLeft className="size-4" />
-          شیوه و زمان ارسال خود را انتخاب کنید
+          آدرس و شیوه و زمان ارسال را انتخاب کنید
         </Button>
       )}
     </div>
@@ -235,7 +235,7 @@ function MobileCheckoutBar() {
             className="h-11 bg-blue-600 text-xs hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500"
           >
             <ArrowLeft className="size-4" />
-            انتخاب شیوه و زمان ارسال
+            انتخاب آدرس، شیوه و زمان ارسال
           </Button>
         )}
       </div>
@@ -717,34 +717,15 @@ export default function ShippingPage({ user }: { user: AuthUser | null }) {
         <ShippingBreadcrumb />
 
         <h1 className="mt-5 text-2xl font-black text-foreground sm:text-3xl">
-          شیوه و زمان ارسال
+          اطلاعات ارسال
         </h1>
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
           <div className="space-y-6">
-            <section className="rounded-2xl border border-blue-600/40 bg-card p-5 shadow-card">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 size-5 shrink-0 text-blue-600" />
-                  <div>
-                    <h2 className="font-black text-foreground">
-                      ارسال به آدرس انتخاب شده
-                    </h2>
-                    <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                      تهران، پوست‌آباد، خیابان شهیدی، پلاک ۱۲، طبقه ۳، واحد ۸
-                    </p>
-                  </div>
-                </div>
-
-                <Link
-                  href="/checkout/address"
-                  className="flex shrink-0 items-center gap-1 text-sm font-bold text-blue-600 hover:text-blue-700"
-                >
-                  تغییر آدرس
-                  <ArrowLeft className="size-4" />
-                </Link>
-              </div>
-            </section>
+            <AddressStep
+              user={user}
+              initialAddresses={user?.addresses ?? []}
+            />
 
             <ShippingMethodCard />
             <DeliveryDatePicker dates={dates} isLoading={isLoadingDates} />

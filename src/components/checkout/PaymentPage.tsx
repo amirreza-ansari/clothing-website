@@ -28,17 +28,10 @@ import { formatNumber, formatToman } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/store/useCartStore";
 import { useCheckoutStore } from "@/store/useCheckoutStore";
+import { formatPostalCode, isValidAddress } from "@/lib/address";
 import type { AuthUser } from "@/types/user";
 
 const PACKAGING_FEE = 99_000;
-
-const DEMO_ADDRESS = {
-  postalCode: "1234567890",
-  address: "تهران، پوست‌آباد، خیابان شهیدی، پلاک ۱۲، طبقه ۳، واحد ۸",
-  city: "تهران",
-  receiverName: "کاربر مهمان",
-  receiverPhone: "09123456789",
-};
 
 const SLOT_LABELS: Record<string, string> = {
   "15-16": "۱۵ تا ۱۶",
@@ -106,6 +99,7 @@ export default function PaymentPage({ user }: { user: AuthUser | null }) {
   const selectedSlot = useCheckoutStore((state) => state.selectedSlot);
   const serviceType = useCheckoutStore((state) => state.serviceType);
   const isLegalOrder = useCheckoutStore((state) => state.isLegalOrder);
+  const selectedAddress = useCheckoutStore((state) => state.selectedAddress);
 
   const [paymentMethod, setPaymentMethod] = useState<"zarinpal" | "snapppay">(
     "zarinpal",
@@ -114,17 +108,40 @@ export default function PaymentPage({ user }: { user: AuthUser | null }) {
   const [error, setError] = useState<string | null>(null);
 
   const canProceed =
-    isClientReady && items.length > 0 && selectedDate !== null && selectedSlot !== null;
+    isClientReady &&
+    items.length > 0 &&
+    selectedDate !== null &&
+    selectedSlot !== null &&
+    isValidAddress(selectedAddress);
   const payableTotal = cartFinalPrice + PACKAGING_FEE;
 
   useEffect(() => {
-    if (isClientReady && (!items.length || !selectedDate || !selectedSlot)) {
+    if (
+      isClientReady &&
+      (!items.length ||
+        !selectedDate ||
+        !selectedSlot ||
+        !isValidAddress(selectedAddress))
+    ) {
       router.replace("/checkout/shipping");
     }
-  }, [isClientReady, items.length, router, selectedDate, selectedSlot]);
+  }, [
+    isClientReady,
+    items.length,
+    router,
+    selectedAddress,
+    selectedDate,
+    selectedSlot,
+  ]);
 
   async function handlePay() {
-    if (!canProceed || isPaying || !selectedDate || !selectedSlot) {
+    if (
+      !canProceed ||
+      isPaying ||
+      !selectedDate ||
+      !selectedSlot ||
+      !isValidAddress(selectedAddress)
+    ) {
       return;
     }
 
@@ -145,7 +162,13 @@ export default function PaymentPage({ user }: { user: AuthUser | null }) {
             price: item.finalPrice,
             quantity: item.quantity,
           })),
-          address: DEMO_ADDRESS,
+          address: {
+            postalCode: selectedAddress.postalCode,
+            address: selectedAddress.address,
+            city: selectedAddress.city,
+            receiverName: selectedAddress.receiverName,
+            receiverPhone: selectedAddress.receiverPhone,
+          },
           shippingMethod: "tipax_cod",
           deliveryDate: selectedDate.fullDate,
           selectedSlot,
@@ -258,13 +281,23 @@ export default function PaymentPage({ user }: { user: AuthUser | null }) {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="font-black text-foreground">
-                      {DEMO_ADDRESS.receiverName}
+                      {selectedAddress?.receiverName ?? "انتخاب نشده"}
                     </div>
                     <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                      {DEMO_ADDRESS.address}
+                      {selectedAddress?.address ?? "آدرس ارسال هنوز انتخاب نشده است."}
                     </p>
-                    <div className="mt-2 text-xs font-bold text-muted-foreground">
-                      کد پستی: {formatNumber(Number(DEMO_ADDRESS.postalCode))}
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-muted-foreground">
+                      {selectedAddress ? (
+                        <>
+                          <span>{selectedAddress.city}</span>
+                          <span dir="ltr">
+                            کد پستی: {formatPostalCode(selectedAddress.postalCode)}
+                          </span>
+                          <span dir="ltr">
+                            {formatPostalCode(selectedAddress.receiverPhone)}
+                          </span>
+                        </>
+                      ) : null}
                     </div>
                   </div>
                   <Link

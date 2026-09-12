@@ -5,6 +5,7 @@ import { OrderModel } from "@/models/Order";
 import { ProductModel } from "@/models/Product";
 import { UserModel, IRANIAN_MOBILE_REGEX } from "@/models/User";
 import { registerPostpaidTipaxOrder } from "@/lib/services/tipax";
+import { getSessionUserId } from "@/lib/auth";
 import type { ShippingMethod } from "@/types/order";
 
 export const PACKAGING_FEE = 99_000;
@@ -145,7 +146,8 @@ export async function createPendingOrder(input: CreatePendingOrderInput) {
   const items = await Promise.all(input.items.map(resolveCheckoutItem));
   const shippingCost = PACKAGING_FEE;
   const totalAmount = calculateOrderTotal(items, shippingCost);
-  const userId = await findOrCreateGuestUser(address);
+  const authenticatedUserId = await getSessionUserId();
+  const userId = authenticatedUserId ?? (await findOrCreateGuestUser(address));
 
   const order = await OrderModel.create({
     userId,

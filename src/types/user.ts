@@ -36,4 +36,5 @@ export interface User {
 /** Public user fields safe to render in navigation and client components. */
 export type AuthUser = Pick<User, "_id" | "name" | "mobileNumber"> & {
   favoriteCount: number;
+  addresses: UserAddress[];
 };

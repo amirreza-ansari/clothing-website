@@ -3,8 +3,8 @@ import ShippingPage from "@/components/checkout/ShippingPage";
 import { getCurrentUser } from "@/lib/auth";
 
 export const metadata: Metadata = {
-  title: "شیوه و زمان ارسال | لامرد لپ‌تاپ",
-  description: "انتخاب شیوه و زمان ارسال سفارش لامرد لپ‌تاپ.",
+  title: "اطلاعات ارسال | لامرد لپ‌تاپ",
+  description: "انتخاب آدرس، شیوه و زمان ارسال سفارش لامرد لپ‌تاپ.",
 };
 
 export default async function Page() {

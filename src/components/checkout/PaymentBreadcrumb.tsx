@@ -23,7 +23,7 @@ export default function PaymentBreadcrumb() {
         href="/checkout/shipping"
         className="font-medium text-muted-foreground transition-colors hover:text-primary"
       >
-        شیوه و زمان ارسال
+        اطلاعات ارسال
       </Link>
       <ChevronLeft className="size-4 shrink-0 text-muted-foreground/60" />
       <span className="font-bold text-foreground">پرداخت</span>

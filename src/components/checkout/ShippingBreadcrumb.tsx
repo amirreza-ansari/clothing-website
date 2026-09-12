@@ -19,7 +19,7 @@ export default function ShippingBreadcrumb() {
         تسویه حساب
       </Link>
       <ChevronLeft className="size-4 shrink-0 text-muted-foreground/60" />
-      <span className="font-bold text-foreground">شیوه و زمان ارسال</span>
+      <span className="font-bold text-foreground">اطلاعات ارسال</span>
     </nav>
   );
 }
