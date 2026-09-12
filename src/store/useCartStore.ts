@@ -2,7 +2,6 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { demoCartItems } from "@/data/cart-demo";
 import type { CartItem, CartProductInput } from "@/types/cart";
 
 interface CartState {
@@ -43,7 +42,7 @@ const clampQuantity = (quantity: number, stock: number) => {
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
-      items: demoCartItems,
+      items: [],
 
       addItem: (product, quantity = 1, options = {}) =>
         set((state) => {

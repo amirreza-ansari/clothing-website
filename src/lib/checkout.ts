@@ -13,9 +13,6 @@ const VALID_SHIPPING_METHODS: ShippingMethod[] = ["pishtaz", "tipax", "express"]
 
 export type CheckoutItemInput = {
   productId: string;
-  name?: string;
-  warranty?: string;
-  price?: number;
   quantity: number;
 };
 
@@ -77,7 +74,7 @@ function validateAddress(input: CheckoutAddressInput): CheckoutAddressInput {
   return address;
 }
 
-async function resolveCheckoutItem(input: CheckoutItemInput) {
+export async function resolveCheckoutItem(input: CheckoutItemInput) {
   const productId = assertNonEmptyString(input.productId, "productId");
   const quantity = Number(input.quantity);
 
@@ -90,37 +87,20 @@ async function resolveCheckoutItem(input: CheckoutItemInput) {
     : { slug: productId };
   const product = await ProductModel.findOne(productQuery);
 
-  if (product) {
-    const finalPrice = Math.round(product.price * (1 - product.discountPercent / 100));
-
-    return {
-      productId: product._id.toString(),
-      name: product.name,
-      price: finalPrice,
-      qty: quantity,
-      warranty: product.warranty,
-    };
-  }
-
-  const isDemoProduct = productId.startsWith("demo-");
-  const snapshotPrice = Number(input.price);
-
-  if (
-    !isDemoProduct ||
-    !Number.isFinite(snapshotPrice) ||
-    snapshotPrice < 0 ||
-    !input.name?.trim() ||
-    !input.warranty?.trim()
-  ) {
+  if (!product) {
     throw new Error(`Product not found: ${productId}`);
   }
 
+  const finalPrice = Math.round(
+    product.price * (1 - product.discountPercent / 100),
+  );
+
   return {
-    productId,
-    name: input.name.trim(),
-    price: Math.round(snapshotPrice),
+    productId: product._id.toString(),
+    name: product.name,
+    price: finalPrice,
     qty: quantity,
-    warranty: input.warranty.trim(),
+    warranty: product.warranty,
   };
 }
 
