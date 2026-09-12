@@ -65,8 +65,10 @@ export default function Navbar() {
               <Search className="size-5" />
             </Button>
 
-            <Button variant="ghost" size="icon" className="hidden sm:inline-flex">
-              <User className="size-5" />
+            <Button asChild variant="ghost" size="icon" className="hidden sm:inline-flex">
+              <Link href="/login" aria-label="حساب کاربری">
+                <User className="size-5" />
+              </Link>
             </Button>
 
             <Button variant="ghost" size="icon" className="relative hidden sm:inline-flex">
@@ -89,8 +91,8 @@ export default function Navbar() {
 
             <ThemeToggle />
 
-            <Button variant="outline" size="sm" className="hidden sm:inline-flex">
-              ورود / ثبت نام
+            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
+              <Link href="/login">ورود / ثبت نام</Link>
             </Button>
 
             <Button
