@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { Types } from "mongoose";
 import { getSessionUserId } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { UserModel } from "@/models/User";
@@ -16,6 +17,10 @@ import type { UserAddress } from "@/types/user";
 
 export type SaveAddressActionState = {
   address?: UserAddress;
+  error?: string;
+};
+
+export type DeleteAddressActionState = {
   error?: string;
 };
 
@@ -62,6 +67,30 @@ function parseAddressInput(input: AddressDraft): {
   };
 }
 
+function serializeAddress(address: unknown): UserAddress | null {
+  if (!address || typeof address !== "object") return null;
+
+  const savedAddress = address as {
+    _id?: unknown;
+    postalCode?: unknown;
+    address?: unknown;
+    city?: unknown;
+    receiverName?: unknown;
+    receiverPhone?: unknown;
+  };
+
+  if (!savedAddress._id) return null;
+
+  return {
+    _id: String(savedAddress._id),
+    postalCode: String(savedAddress.postalCode),
+    address: String(savedAddress.address),
+    city: String(savedAddress.city),
+    receiverName: String(savedAddress.receiverName),
+    receiverPhone: String(savedAddress.receiverPhone),
+  };
+}
+
 export async function saveAddressAction(
   input: AddressDraft,
 ): Promise<SaveAddressActionState> {
@@ -92,14 +121,11 @@ export async function saveAddressAction(
       return { error: "ذخیره آدرس انجام نشد. لطفاً دوباره تلاش کنید." };
     }
 
-    const address: UserAddress = {
-      _id: String(savedAddress._id),
-      postalCode: String(savedAddress.postalCode),
-      address: String(savedAddress.address),
-      city: String(savedAddress.city),
-      receiverName: String(savedAddress.receiverName),
-      receiverPhone: String(savedAddress.receiverPhone),
-    };
+    const address = serializeAddress(savedAddress);
+
+    if (!address) {
+      return { error: "ذخیره آدرس انجام نشد. لطفاً دوباره تلاش کنید." };
+    }
 
     revalidatePath("/checkout/shipping");
 
@@ -107,5 +133,100 @@ export async function saveAddressAction(
   } catch (error) {
     console.error("Saving checkout address failed", error);
     return { error: "ذخیره آدرس انجام نشد. لطفاً دوباره تلاش کنید." };
+  }
+}
+
+export async function updateAddressAction(
+  addressId: string,
+  input: AddressDraft,
+): Promise<SaveAddressActionState> {
+  const userId = await getSessionUserId();
+
+  if (!userId) {
+    redirect("/login");
+  }
+
+  if (!addressId || !Types.ObjectId.isValid(addressId)) {
+    return { error: "شناسه آدرس نامعتبر است." };
+  }
+
+  const parsed = parseAddressInput(input);
+
+  if (!parsed.address) {
+    return { error: parsed.error };
+  }
+
+  try {
+    await connectDB();
+
+    const addressObjectId = new Types.ObjectId(addressId);
+    const user = await UserModel.findOneAndUpdate(
+      { _id: userId, "addresses._id": addressObjectId },
+      {
+        $set: {
+          "addresses.$.receiverName": parsed.address.receiverName,
+          "addresses.$.receiverPhone": parsed.address.receiverPhone,
+          "addresses.$.city": parsed.address.city,
+          "addresses.$.postalCode": parsed.address.postalCode,
+          "addresses.$.address": parsed.address.address,
+        },
+      },
+      { new: true, select: "addresses" },
+    ).lean();
+
+    if (!user) {
+      return { error: "آدرس موردنظر یافت نشد." };
+    }
+
+    const savedAddress = user.addresses?.find(
+      (address) => String(address._id) === addressId,
+    );
+    const address = serializeAddress(savedAddress);
+
+    if (!address) {
+      return { error: "به‌روزرسانی آدرس انجام نشد. لطفاً دوباره تلاش کنید." };
+    }
+
+    revalidatePath("/checkout/shipping");
+
+    return { address };
+  } catch (error) {
+    console.error("Updating checkout address failed", error);
+    return { error: "به‌روزرسانی آدرس انجام نشد. لطفاً دوباره تلاش کنید." };
+  }
+}
+
+export async function deleteAddressAction(
+  addressId: string,
+): Promise<DeleteAddressActionState> {
+  const userId = await getSessionUserId();
+
+  if (!userId) {
+    redirect("/login");
+  }
+
+  if (!addressId || !Types.ObjectId.isValid(addressId)) {
+    return { error: "شناسه آدرس نامعتبر است." };
+  }
+
+  try {
+    await connectDB();
+
+    const addressObjectId = new Types.ObjectId(addressId);
+    const result = await UserModel.updateOne(
+      { _id: userId, "addresses._id": addressObjectId },
+      { $pull: { addresses: { _id: addressObjectId } } },
+    );
+
+    if (!result.modifiedCount) {
+      return { error: "آدرس موردنظر یافت نشد یا حذف نشد." };
+    }
+
+    revalidatePath("/checkout/shipping");
+
+    return {};
+  } catch (error) {
+    console.error("Deleting checkout address failed", error);
+    return { error: "حذف آدرس انجام نشد. لطفاً دوباره تلاش کنید." };
   }
 }

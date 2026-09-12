@@ -7,9 +7,14 @@ import {
   LoaderCircle,
   MapPin,
   PencilLine,
+  Trash2,
   UserRound,
 } from "lucide-react";
-import { saveAddressAction } from "@/app/checkout/actions";
+import {
+  deleteAddressAction,
+  saveAddressAction,
+  updateAddressAction,
+} from "@/app/checkout/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,51 +42,91 @@ function AddressCard({
   address,
   isSelected,
   onSelect,
+  onEdit,
+  onDelete,
+  isDeleting,
 }: {
   address: UserAddress;
   isSelected: boolean;
   onSelect: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  isDeleting: boolean;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={isSelected}
+    <div
       className={cn(
-        "relative flex w-full items-start gap-3 rounded-2xl border p-4 text-right transition-colors",
+        "relative overflow-hidden rounded-2xl border transition-colors",
         isSelected
           ? "border-blue-600 bg-blue-50"
           : "border-border bg-card hover:border-blue-300",
       )}
     >
-      <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-xl",
-          isSelected ? "bg-blue-600 text-white" : "bg-muted text-blue-600",
-        )}
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={isSelected}
+        className="flex w-full items-start gap-3 p-4 text-right"
       >
-        <MapPin className="size-5" />
-      </span>
+        <span
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center rounded-xl",
+            isSelected ? "bg-blue-600 text-white" : "bg-muted text-blue-600",
+          )}
+        >
+          <MapPin className="size-5" />
+        </span>
 
-      <span className="min-w-0 flex-1">
-        <span className="flex items-start justify-between gap-3">
-          <span className="font-black text-foreground">{address.receiverName}</span>
-          {isSelected ? (
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
-              <Check className="size-3.5" />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start justify-between gap-3">
+            <span className="font-black text-foreground">
+              {address.receiverName}
             </span>
-          ) : null}
+            {isSelected ? (
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
+                <Check className="size-3.5" />
+              </span>
+            ) : null}
+          </span>
+          <span className="mt-2 block text-sm leading-7 text-muted-foreground">
+            {address.address}
+          </span>
+          <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-muted-foreground">
+            <span>{address.city}</span>
+            <span dir="ltr">{formatPostalCode(address.postalCode)}</span>
+            <span dir="ltr">{formatPostalCode(address.receiverPhone)}</span>
+          </span>
         </span>
-        <span className="mt-2 block text-sm leading-7 text-muted-foreground">
-          {address.address}
-        </span>
-        <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-muted-foreground">
-          <span>{address.city}</span>
-          <span dir="ltr">{formatPostalCode(address.postalCode)}</span>
-          <span dir="ltr">{formatPostalCode(address.receiverPhone)}</span>
-        </span>
-      </span>
-    </button>
+      </button>
+
+      <div className="flex items-center justify-end gap-1 border-t border-border/70 bg-muted/30 px-3 py-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-9 px-3 text-xs font-bold text-foreground hover:bg-muted"
+          onClick={onEdit}
+        >
+          <PencilLine className="size-3.5" />
+          ویرایش
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-9 px-3 text-xs font-bold text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-500/10"
+          onClick={onDelete}
+          disabled={isDeleting}
+        >
+          {isDeleting ? (
+            <LoaderCircle className="size-3.5 animate-spin" />
+          ) : (
+            <Trash2 className="size-3.5" />
+          )}
+          حذف
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -89,15 +134,19 @@ function AddressForm({
   pending,
   error,
   canCancel,
+  initialAddress,
   onSubmit,
   onCancel,
 }: {
   pending: boolean;
   error: string | null;
   canCancel: boolean;
+  initialAddress: UserAddress | null;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
   onCancel: () => void;
 }) {
+  const isEditing = initialAddress !== null;
+
   return (
     <form
       onSubmit={onSubmit}
@@ -105,7 +154,9 @@ function AddressForm({
     >
       <div className="flex items-center gap-2">
         <UserRound className="size-5 text-blue-600" />
-        <h3 className="font-black text-foreground">افزودن آدرس جدید</h3>
+        <h3 className="font-black text-foreground">
+          {isEditing ? "ویرایش آدرس" : "افزودن آدرس جدید"}
+        </h3>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -119,6 +170,7 @@ function AddressForm({
             placeholder="مثلاً امیر انصاری"
             minLength={2}
             maxLength={50}
+            defaultValue={initialAddress?.receiverName}
             className="rounded-xl"
             required
           />
@@ -135,6 +187,7 @@ function AddressForm({
             dir="ltr"
             placeholder="۰۹۱۲۳۴۵۶۷۸۹"
             maxLength={14}
+            defaultValue={initialAddress?.receiverPhone}
             className="rounded-xl text-left"
             required
           />
@@ -148,6 +201,7 @@ function AddressForm({
             type="text"
             autoComplete="address-level2"
             placeholder="مثلاً تهران"
+            defaultValue={initialAddress?.city}
             className="rounded-xl"
             required
           />
@@ -163,6 +217,7 @@ function AddressForm({
             dir="ltr"
             placeholder="۱۲۳۴۵۶۷۸۹۰"
             maxLength={10}
+            defaultValue={initialAddress?.postalCode}
             className="rounded-xl text-left"
             required
           />
@@ -177,6 +232,7 @@ function AddressForm({
           rows={3}
           minLength={10}
           placeholder="استان، شهر، خیابان، کوچه، پلاک و واحد"
+          defaultValue={initialAddress?.address}
           className="w-full min-w-0 resize-none rounded-xl border border-input bg-card px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive"
           required
         />
@@ -199,10 +255,18 @@ function AddressForm({
         >
           {pending ? (
             <LoaderCircle className="size-4 animate-spin" />
+          ) : isEditing ? (
+            <PencilLine className="size-4" />
           ) : (
             <CirclePlus className="size-4" />
           )}
-          {pending ? "در حال ذخیره..." : "ذخیره آدرس"}
+          {pending
+            ? isEditing
+              ? "در حال به‌روزرسانی..."
+              : "در حال ذخیره..."
+            : isEditing
+              ? "به‌روزرسانی آدرس"
+              : "ذخیره آدرس"}
         </Button>
 
         {canCancel ? (
@@ -235,24 +299,49 @@ export default function AddressStep({
   );
   const [addresses, setAddresses] = useState<UserAddress[]>(initialAddresses);
   const [isAdding, setIsAdding] = useState(initialAddresses.length === 0);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(
+    null,
+  );
+  const [deletingAddressId, setDeletingAddressId] = useState<string | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const selectedAddress = isClientReady ? persistedAddress : null;
+  const editingAddress = editingAddressId
+    ? (addresses.find((address) => address._id === editingAddressId) ?? null)
+    : null;
+  const showForm = isAdding || editingAddressId !== null || addresses.length === 0;
 
   function chooseAddress(address: UserAddress) {
     setSelectedAddress(address);
     setIsAdding(false);
+    setEditingAddressId(null);
+    setError(null);
   }
 
-  function addAddress(address: UserAddress) {
+  function applyAddress(address: UserAddress) {
     setAddresses((current) =>
       current.some((item) => item._id === address._id)
-        ? current
+        ? current.map((item) => (item._id === address._id ? address : item))
         : [...current, address],
     );
     setSelectedAddress(address);
     setIsAdding(false);
+    setEditingAddressId(null);
+  }
+
+  function removeAddress(addressId: string) {
+    setAddresses((current) =>
+      current.filter((address) => address._id !== addressId),
+    );
+    setDeletingAddressId(null);
+    setEditingAddressId((current) => (current === addressId ? null : current));
+
+    if (useCheckoutStore.getState().selectedAddress?._id === addressId) {
+      setSelectedAddress(null);
+    }
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -260,6 +349,7 @@ export default function AddressStep({
 
     if (pending) return;
 
+    const editingId = editingAddressId;
     setError(null);
 
     const form = event.currentTarget;
@@ -307,24 +397,61 @@ export default function AddressStep({
 
     if (user) {
       startTransition(async () => {
-        const result = await saveAddressAction(draft);
+        const result = editingId
+          ? await updateAddressAction(editingId, draft)
+          : await saveAddressAction(draft);
 
         if (result.error || !result.address) {
-          setError(result.error ?? "ذخیره آدرس انجام نشد. لطفاً دوباره تلاش کنید.");
+          setError(
+            result.error ??
+              (editingId
+                ? "به‌روزرسانی آدرس انجام نشد. لطفاً دوباره تلاش کنید."
+                : "ذخیره آدرس انجام نشد. لطفاً دوباره تلاش کنید."),
+          );
           return;
         }
 
         form.reset();
-        addAddress(result.address);
+        applyAddress(result.address);
       });
       return;
     }
 
-    addAddress({
-      _id: `guest-${Date.now()}`,
+    applyAddress({
+      _id: editingId ?? `guest-${Date.now()}`,
       ...draft,
     });
     form.reset();
+  }
+
+  function handleDelete(address: UserAddress) {
+    if (deletingAddressId || pending) return;
+
+    const shouldDelete = window.confirm(
+      "آیا از حذف این آدرس مطمئن هستید؟",
+    );
+
+    if (!shouldDelete) return;
+
+    setError(null);
+    setDeletingAddressId(address._id);
+
+    if (!user || address._id.startsWith("guest-")) {
+      removeAddress(address._id);
+      return;
+    }
+
+    startTransition(async () => {
+      const result = await deleteAddressAction(address._id);
+
+      if (result.error) {
+        setError(result.error);
+        setDeletingAddressId(null);
+        return;
+      }
+
+      removeAddress(address._id);
+    });
   }
 
   return (
@@ -342,13 +469,14 @@ export default function AddressStep({
           </div>
         </div>
 
-        {!isAdding && addresses.length > 0 ? (
+        {!showForm && addresses.length > 0 ? (
           <Button
             type="button"
             variant="ghost"
             className="shrink-0 text-sm font-bold text-blue-600 hover:bg-blue-50 hover:text-blue-700"
             onClick={() => {
               setError(null);
+              setEditingAddressId(null);
               setIsAdding(true);
             }}
           >
@@ -365,26 +493,45 @@ export default function AddressStep({
             address={address}
             isSelected={selectedAddress?._id === address._id}
             onSelect={() => chooseAddress(address)}
+            onEdit={() => {
+              setError(null);
+              setIsAdding(false);
+              setEditingAddressId(address._id);
+            }}
+            onDelete={() => handleDelete(address)}
+            isDeleting={deletingAddressId === address._id}
           />
         ))}
       </div>
 
-      {isAdding || addresses.length === 0 ? (
+      {error && !showForm ? (
+        <p
+          role="alert"
+          className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold leading-6 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
+        >
+          {error}
+        </p>
+      ) : null}
+
+      {showForm ? (
         <div className="mt-4">
           <AddressForm
+            key={editingAddressId ?? "new-address"}
             pending={pending}
             error={error}
             canCancel={addresses.length > 0}
+            initialAddress={editingAddress}
             onSubmit={handleSubmit}
             onCancel={() => {
               setError(null);
               setIsAdding(false);
+              setEditingAddressId(null);
             }}
           />
         </div>
       ) : null}
 
-      {!isAdding && addresses.length > 0 && !selectedAddress ? (
+      {!showForm && addresses.length > 0 && !selectedAddress ? (
         <p className="mt-3 text-xs font-bold leading-6 text-muted-foreground">
           برای ادامه، یکی از آدرس‌های بالا را انتخاب کنید.
         </p>
