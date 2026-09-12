@@ -2,8 +2,10 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  BadgePercent,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -12,6 +14,7 @@ import {
   Info,
   Laptop,
   ShieldCheck,
+  ShoppingCart,
   Truck,
   Zap,
 } from "lucide-react";
@@ -20,7 +23,7 @@ import Footer from "@/components/landing/Footer";
 import ShippingBreadcrumb from "./ShippingBreadcrumb";
 import AddressStep from "./AddressStep";
 import { Button } from "@/components/ui/button";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatToman } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   getFallbackDeliveryDates,
@@ -28,29 +31,12 @@ import {
   type ShippingDeliveryDate,
   type ShippingTimeSlot,
 } from "@/lib/shipping-options";
+import { useCartStore } from "@/store/useCartStore";
 import { useCheckoutStore } from "@/store/useCheckoutStore";
+import type { CartItem } from "@/types/cart";
 import type { AuthUser } from "@/types/user";
 
 const PACKAGING_FEE = 99_000;
-const PRODUCTS_TOTAL = 266_823_300;
-const PAYABLE_TOTAL = PRODUCTS_TOTAL + PACKAGING_FEE;
-
-const ORDER_ITEMS = [
-  {
-    id: "asus-vivobook",
-    name: "لپ‌تاپ ۱۵ اینچی ایسوس",
-    specs: "Vivobook | i7 | ۱۶GB | ۹۱۲GB",
-    price: 142_900_000,
-    imageClass: "from-blue-600/20 to-blue-600/5",
-  },
-  {
-    id: "lenovo-thinkpad",
-    name: "لپ‌تاپ ۱۴ اینچی لنوو",
-    specs: "ThinkPad | i5 | ۸GB | ۲۵۶GB",
-    price: 124_900_000,
-    imageClass: "from-slate-500/20 to-slate-500/5",
-  },
-];
 
 const SERVICE_OPTIONS = [
   {
@@ -67,15 +53,51 @@ const SERVICE_OPTIONS = [
   },
 ] as const;
 
-function formatPricePrefix(amount: number): string {
-  return `تومان ${formatNumber(amount)}`;
-}
-
 function useClientReady(): boolean {
   return useSyncExternalStore(
     () => () => undefined,
     () => true,
     () => false,
+  );
+}
+
+function useCartSummary() {
+  const isClientReady = useClientReady();
+  const items = useCartStore((state) => state.items);
+  const totalItemsCount = useCartStore((state) => state.totalItemsCount());
+  const subtotalPrice = useCartStore((state) => state.subtotalPrice());
+  const totalDiscount = useCartStore((state) => state.totalDiscount());
+  const cartFinalPrice = useCartStore((state) => state.finalPrice());
+  const checkoutCanProceed = useCheckoutStore((state) =>
+    state.canProceedToPayment(),
+  );
+
+  return {
+    isClientReady,
+    items,
+    totalItemsCount,
+    subtotalPrice,
+    totalDiscount,
+    payableTotal: cartFinalPrice + PACKAGING_FEE,
+    canProceed: isClientReady && items.length > 0 && checkoutCanProceed,
+  };
+}
+
+function ItemImage({ item }: { item: CartItem }) {
+  return (
+    <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-blue-600">
+      {item.image ? (
+        // The demo cart can contain generated data-URI images, so Next Image is not suitable here.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={item.image}
+          alt={item.name}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <Laptop className="size-8" />
+      )}
+    </div>
   );
 }
 
@@ -118,68 +140,115 @@ function SlotSkeleton() {
   );
 }
 
-function OrderSummary() {
-  const isClientReady = useClientReady();
-  const checkoutCanProceed = useCheckoutStore((state) =>
-    state.canProceedToPayment(),
+function SummarySkeleton() {
+  return (
+    <div className="space-y-4">
+      {[0, 1].map((item) => (
+        <div key={item} className="h-20 animate-pulse rounded-xl bg-muted" />
+      ))}
+    </div>
   );
-  const canProceed = isClientReady && checkoutCanProceed;
+}
+
+function OrderSummary() {
+  const {
+    isClientReady,
+    items,
+    totalItemsCount,
+    subtotalPrice,
+    totalDiscount,
+    payableTotal,
+    canProceed,
+  } = useCartSummary();
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
-      <h2 className="text-lg font-black text-foreground">خلاصه سفارش</h2>
+      <div className="flex items-center gap-2">
+        <ShoppingCart className="size-5 text-blue-600" />
+        <h2 className="text-lg font-black text-foreground">خلاصه سفارش</h2>
+      </div>
 
-      <div className="mt-5 space-y-4">
-        {ORDER_ITEMS.map((item) => (
-          <div key={item.id}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="text-sm font-black leading-7 text-foreground">
-                  {item.name}
-                </h3>
-                <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                  {item.specs}
-                </p>
-              </div>
-
-              <div className="shrink-0 text-center">
-                <div
-                  className={cn(
-                    "flex size-16 items-center justify-center rounded-xl bg-gradient-to-br text-blue-600",
-                    item.imageClass,
-                  )}
-                >
-                  <Laptop className="size-8" />
+      <div className="mt-5">
+        {!isClientReady ? (
+          <SummarySkeleton />
+        ) : (
+          <div className="space-y-4">
+            {items.map((item) => (
+              <div
+                key={item.productId}
+                className="flex items-start justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <h3 className="text-sm font-black leading-7 text-foreground">
+                    {item.name}
+                  </h3>
+                  <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                    {item.specs.cpu} | {item.specs.ram} | {item.specs.storage}
+                  </p>
+                  <div className="mt-2 text-sm font-bold text-foreground">
+                    {formatToman(item.finalPrice)}
+                  </div>
+                  {item.discountPercent > 0 ? (
+                    <div className="mt-0.5 text-xs text-muted-foreground line-through">
+                      {formatToman(item.originalPrice)}
+                    </div>
+                  ) : null}
                 </div>
-                <span className="mt-1 block text-[11px] font-bold text-muted-foreground">
-                  x ۱
-                </span>
-              </div>
-            </div>
 
-            <div className="mt-2 text-right text-sm font-bold text-foreground">
-              {formatPricePrefix(item.price)}
-            </div>
+                <div className="shrink-0 text-center">
+                  <ItemImage item={item} />
+                  <span className="mt-1 block text-[11px] font-bold text-muted-foreground">
+                    × {formatNumber(item.quantity)}
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
 
       <div className="my-5 h-px bg-border" />
 
-      <div className="flex items-center justify-between gap-4 text-sm">
-        <span className="flex items-center gap-2 font-semibold text-muted-foreground">
-          <Truck className="size-4 text-blue-600" />
-          هزینه بسته‌بندی و ارسال
-        </span>
-        <span className="font-bold text-foreground">
-          {formatPricePrefix(PACKAGING_FEE)}
-        </span>
-      </div>
+      <dl className="space-y-3 text-sm">
+        <div className="flex items-center justify-between gap-4">
+          <dt className="text-muted-foreground">تعداد کالاها</dt>
+          <dd className="font-bold text-foreground">
+            {isClientReady ? `${formatNumber(totalItemsCount)} کالا` : "—"}
+          </dd>
+        </div>
+
+        <div className="flex items-center justify-between gap-4">
+          <dt className="text-muted-foreground">جمع کالاها</dt>
+          <dd className="font-bold text-foreground">
+            {isClientReady ? formatToman(subtotalPrice) : "—"}
+          </dd>
+        </div>
+
+        <div className="flex items-center justify-between gap-4">
+          <dt className="flex items-center gap-1.5 text-muted-foreground">
+            <BadgePercent className="size-4 text-accent" />
+            تخفیف‌ها
+          </dt>
+          <dd className="font-black text-accent">
+            {isClientReady ? `-${formatToman(totalDiscount)}` : "—"}
+          </dd>
+        </div>
+
+        <div className="flex items-center justify-between gap-4">
+          <dt className="flex items-center gap-1.5 text-muted-foreground">
+            <Truck className="size-4 text-blue-600" />
+            هزینه بسته‌بندی و ارسال
+          </dt>
+          <dd className="font-bold text-foreground">
+            {formatToman(PACKAGING_FEE)}
+          </dd>
+        </div>
+      </dl>
 
       <div className="mt-5 flex items-center justify-between gap-4">
         <span className="font-black text-foreground">مبلغ قابل پرداخت</span>
         <span className="text-xl font-black leading-none text-blue-600">
-          {formatPricePrefix(PAYABLE_TOTAL)}
+          {isClientReady ? formatToman(payableTotal) : "—"}
         </span>
       </div>
 
@@ -204,11 +273,7 @@ function OrderSummary() {
 }
 
 function MobileCheckoutBar() {
-  const isClientReady = useClientReady();
-  const checkoutCanProceed = useCheckoutStore((state) =>
-    state.canProceedToPayment(),
-  );
-  const canProceed = isClientReady && checkoutCanProceed;
+  const { isClientReady, payableTotal, canProceed } = useCartSummary();
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 backdrop-blur lg:hidden">
@@ -218,7 +283,7 @@ function MobileCheckoutBar() {
             مبلغ قابل پرداخت
           </div>
           <div className="mt-1 text-lg font-black leading-none text-blue-600">
-            {formatPricePrefix(PAYABLE_TOTAL)}
+            {isClientReady ? formatToman(payableTotal) : "—"}
           </div>
         </div>
 
@@ -538,6 +603,9 @@ function LegalOrderCard() {
 }
 
 export default function ShippingPage({ user }: { user: AuthUser | null }) {
+  const router = useRouter();
+  const isClientReady = useClientReady();
+  const cartIsEmpty = useCartStore((state) => state.items.length === 0);
   const [dates, setDates] = useState<ShippingDeliveryDate[]>([]);
   const [slots, setSlots] = useState<ShippingTimeSlot[]>([]);
   const [isLoadingDates, setIsLoadingDates] = useState(true);
@@ -545,6 +613,12 @@ export default function ShippingPage({ user }: { user: AuthUser | null }) {
   const [toast, setToast] = useState<string | null>(null);
 
   const selectedDate = useCheckoutStore((state) => state.selectedDate);
+
+  useEffect(() => {
+    if (isClientReady && cartIsEmpty) {
+      router.replace("/cart");
+    }
+  }, [cartIsEmpty, isClientReady, router]);
 
   useEffect(() => {
     if (!toast) return;
