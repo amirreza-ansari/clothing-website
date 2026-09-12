@@ -1,7 +1,9 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
+import { getSessionUserId } from "@/lib/auth";
 import { ProductModel } from "@/models/Product";
+import { UserModel } from "@/models/User";
 import { ensureFreshDynamicProductPrices, serializePricing } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +14,15 @@ export async function GET(request: Request) {
     await ensureFreshDynamicProductPrices();
 
     const { searchParams } = new URL(request.url);
+    const userId = await getSessionUserId();
+    const user = userId
+      ? await UserModel.findById(userId)
+          .select("favoriteProductIds")
+          .lean()
+      : null;
+    const favoriteProductIds = new Set(
+      (user?.favoriteProductIds ?? []).map((productId) => String(productId)),
+    );
     const section = searchParams.get("section") || "popular";
     const limit = parseInt(searchParams.get("limit") || "12", 10);
 
@@ -55,6 +66,7 @@ export async function GET(request: Request) {
       warranty: p.warranty,
       badges: p.badges,
       rating: p.rating,
+      isFavorite: favoriteProductIds.has(p._id.toString()),
       pricing: serializePricing(p.pricing),
       category: p.categoryId,
     }));

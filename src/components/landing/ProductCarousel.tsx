@@ -24,6 +24,7 @@ interface Product {
   warranty: string;
   badges: string[];
   rating: number;
+  isFavorite?: boolean;
 }
 
 interface ProductCarouselProps {

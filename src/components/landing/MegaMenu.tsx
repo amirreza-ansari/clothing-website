@@ -1,9 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, ChevronLeft, Laptop, Cable, Monitor, Headphones, Mouse, Gamepad2, Briefcase, Sparkles } from "lucide-react";
+import Link from "next/link";
+import {
+  Cable,
+  ChevronDown,
+  ChevronLeft,
+  Gamepad2,
+  Headphones,
+  Heart,
+  Laptop,
+  LogOut,
+  Monitor,
+  Mouse,
+  Sparkles,
+  Briefcase,
+  User,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { logoutUser } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
+import type { AuthUser } from "@/types/user";
 
 interface Category {
   _id: string;
@@ -26,9 +43,13 @@ const iconMap: Record<string, LucideIcon> = {
 
 interface MegaMenuProps {
   isMobileMenuOpen: boolean;
+  user?: AuthUser | null;
 }
 
-export default function MegaMenu({ isMobileMenuOpen }: MegaMenuProps) {
+export default function MegaMenu({
+  isMobileMenuOpen,
+  user = null,
+}: MegaMenuProps) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
@@ -144,11 +165,44 @@ export default function MegaMenu({ isMobileMenuOpen }: MegaMenuProps) {
                 {item.icon && <item.icon className="size-4" />}
               </a>
             ))}
-            <div className="pt-4 border-t border-border mt-4">
-              <Button variant="outline" className="w-full">
-                ورود / ثبت نام
-              </Button>
-            </div>
+            {user ? (
+              <div className="pt-4 border-t border-border mt-4">
+                <div className="mb-3 flex items-center gap-3 rounded-xl bg-muted p-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <User className="size-5" />
+                  </span>
+                  <div className="min-w-0 text-right">
+                    <p className="truncate text-sm font-black text-foreground">
+                      {user.name}
+                    </p>
+                    <p
+                      className="mt-1 truncate text-xs text-muted-foreground"
+                      dir="ltr"
+                    >
+                      {user.mobileNumber}
+                    </p>
+                  </div>
+                </div>
+                <Button asChild variant="ghost" className="mb-2 w-full justify-start">
+                  <Link href="/favorites">
+                    <Heart className="size-4" />
+                    علاقه‌مندی‌های من
+                  </Link>
+                </Button>
+                <form action={logoutUser}>
+                  <Button type="submit" variant="outline" className="w-full">
+                    <LogOut className="size-4" />
+                    خروج از حساب
+                  </Button>
+                </form>
+              </div>
+            ) : (
+              <div className="pt-4 border-t border-border mt-4">
+                <Button asChild variant="outline" className="w-full">
+                  <Link href="/login">ورود / ثبت نام</Link>
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       )}

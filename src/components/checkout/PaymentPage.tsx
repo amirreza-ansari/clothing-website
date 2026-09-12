@@ -20,7 +20,7 @@ import {
   Truck,
   WalletCards,
 } from "lucide-react";
-import Navbar from "@/components/landing/Navbar";
+import NavbarClient from "@/components/landing/NavbarClient";
 import Footer from "@/components/landing/Footer";
 import PaymentBreadcrumb from "./PaymentBreadcrumb";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import { formatNumber, formatToman } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/store/useCartStore";
 import { useCheckoutStore } from "@/store/useCheckoutStore";
+import type { AuthUser } from "@/types/user";
 
 const PACKAGING_FEE = 99_000;
 
@@ -92,7 +93,7 @@ function ItemImage({ item }: { item: ReturnType<typeof useCartStore.getState>["i
   );
 }
 
-export default function PaymentPage() {
+export default function PaymentPage({ user }: { user: AuthUser | null }) {
   const router = useRouter();
   const isClientReady = useClientReady();
   const items = useCartStore((state) => state.items);
@@ -181,7 +182,7 @@ export default function PaymentPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
+      <NavbarClient user={user} />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-6">
         <PaymentBreadcrumb />

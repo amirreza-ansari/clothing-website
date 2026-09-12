@@ -16,7 +16,7 @@ import {
   Truck,
   Zap,
 } from "lucide-react";
-import Navbar from "@/components/landing/Navbar";
+import NavbarClient from "@/components/landing/NavbarClient";
 import Footer from "@/components/landing/Footer";
 import ShippingBreadcrumb from "./ShippingBreadcrumb";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ import {
   type ShippingTimeSlot,
 } from "@/lib/shipping-options";
 import { useCheckoutStore } from "@/store/useCheckoutStore";
+import type { AuthUser } from "@/types/user";
 
 const PACKAGING_FEE = 99_000;
 const PRODUCTS_TOTAL = 266_823_300;
@@ -536,7 +537,7 @@ function LegalOrderCard() {
   );
 }
 
-export default function ShippingPage() {
+export default function ShippingPage({ user }: { user: AuthUser | null }) {
   const [dates, setDates] = useState<ShippingDeliveryDate[]>([]);
   const [slots, setSlots] = useState<ShippingTimeSlot[]>([]);
   const [isLoadingDates, setIsLoadingDates] = useState(true);
@@ -710,7 +711,7 @@ export default function ShippingPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
+      <NavbarClient user={user} />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-6">
         <ShippingBreadcrumb />

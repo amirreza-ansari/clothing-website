@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import {
   createUserSession,
+  destroyUserSession,
   hashPassword,
   verifyPassword,
 } from "@/lib/auth";
@@ -126,5 +127,10 @@ export async function loginUser(
     return { error: "ورود انجام نشد. لطفاً دوباره تلاش کنید." };
   }
 
+  redirect("/");
+}
+
+export async function logoutUser(): Promise<void> {
+  await destroyUserSession();
   redirect("/");
 }

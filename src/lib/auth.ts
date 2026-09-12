@@ -7,6 +7,9 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { cookies } from "next/headers";
+import { connectDB } from "@/lib/db";
+import { UserModel } from "@/models/User";
+import type { AuthUser } from "@/types/user";
 
 export const USER_SESSION_COOKIE = "lamerd_user_session";
 
@@ -100,4 +103,31 @@ export async function getSessionUserId(): Promise<string | null> {
 export async function destroyUserSession(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(USER_SESSION_COOKIE);
+}
+
+export async function getCurrentUser(): Promise<AuthUser | null> {
+  const userId = await getSessionUserId();
+
+  if (!userId) return null;
+
+  try {
+    await connectDB();
+
+    const user = await UserModel.findById(userId)
+      .select("name mobileNumber favoriteProductIds")
+      .lean();
+
+    if (!user) return null;
+
+    return {
+      _id: String(user._id),
+      name: String(user.name),
+      mobileNumber: String(user.mobileNumber),
+      favoriteCount: Array.isArray(user.favoriteProductIds)
+        ? user.favoriteProductIds.length
+        : 0,
+    };
+  } catch {
+    return null;
+  }
 }

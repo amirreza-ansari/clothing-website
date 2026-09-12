@@ -25,6 +25,7 @@ interface Product {
   warranty: string;
   badges: string[];
   rating: number;
+  isFavorite?: boolean;
 }
 
 export default function AmazingDeals() {

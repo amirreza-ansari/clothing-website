@@ -2,8 +2,10 @@ import "server-only";
 import { NextResponse } from "next/server";
 import type { QueryFilter, Types } from "mongoose";
 import { connectDB } from "@/lib/db";
+import { getSessionUserId } from "@/lib/auth";
 import { CategoryModel } from "@/models/Category";
 import { ProductModel, type ProductDocument } from "@/models/Product";
+import { UserModel } from "@/models/User";
 import { ensureFreshDynamicProductPrices, serializePricing } from "@/lib/pricing";
 import type { Product } from "@/types/product";
 
@@ -245,7 +247,23 @@ function buildPriceMatch(filters: ProductFilters): Record<string, unknown> {
   return match;
 }
 
-function serializeProduct(product: ProductDocument): Product {
+async function getFavoriteProductIds(): Promise<Set<string>> {
+  const userId = await getSessionUserId();
+  if (!userId) return new Set();
+
+  const user = await UserModel.findById(userId)
+    .select("favoriteProductIds")
+    .lean();
+
+  return new Set(
+    (user?.favoriteProductIds ?? []).map((productId) => String(productId)),
+  );
+}
+
+function serializeProduct(
+  product: ProductDocument,
+  favoriteProductIds: Set<string>,
+): Product {
   return {
     _id: product._id.toString(),
     name: product.name,
@@ -262,6 +280,7 @@ function serializeProduct(product: ProductDocument): Product {
     warranty: product.warranty,
     badges: product.badges ?? [],
     rating: product.rating,
+    isFavorite: favoriteProductIds.has(product._id.toString()),
     pricing: serializePricing(product.pricing),
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
@@ -274,6 +293,7 @@ export async function GET(request: Request) {
     await ensureFreshDynamicProductPrices();
 
     const { searchParams } = new URL(request.url);
+    const favoriteProductIds = await getFavoriteProductIds();
     const { categorySlug, ...parsedFilters } = parseSearchParams(searchParams);
     const filters: ProductFilters = {
       ...parsedFilters,
@@ -338,7 +358,9 @@ export async function GET(request: Request) {
     const priceBounds = priceMeta[0] ?? { minAvailablePrice: 0, maxAvailablePrice: 0 };
 
     return NextResponse.json({
-      products: products.map(serializeProduct),
+      products: products.map((product) =>
+        serializeProduct(product, favoriteProductIds),
+      ),
       totalCount,
       totalPages: Math.ceil(totalCount / filters.limit),
       currentPage: filters.page,

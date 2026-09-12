@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Check, Laptop, ShoppingCart, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import FavoriteButton from "@/components/favorites/FavoriteButton";
 import { formatNumber, formatToman } from "@/lib/format";
 import { toCartProductInputFromProduct } from "@/lib/cart";
 import { useCartStore } from "@/store/useCartStore";
@@ -13,9 +14,13 @@ import type { Product } from "@/types/product";
 
 interface ProductCardProps {
   product: Product;
+  onFavoriteChange?: (productId: string, isFavorite: boolean) => void;
 }
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({
+  product,
+  onFavoriteChange,
+}: ProductCardProps) {
   const [added, setAdded] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
   const hasDiscount = product.discountPercent > 0;
@@ -48,6 +53,13 @@ export default function ProductCard({ product }: ProductCardProps) {
             </Badge>
           </div>
         ) : null}
+
+        <FavoriteButton
+          productId={product._id}
+          isFavorite={product.isFavorite}
+          className="absolute left-3 top-3 z-10 bg-card/80 backdrop-blur-sm hover:bg-card hover:text-destructive"
+          onFavoriteChange={onFavoriteChange}
+        />
 
         <Link href={`/product/${product.slug}`} className="block">
           <div className="relative aspect-[16/10] overflow-hidden bg-muted">

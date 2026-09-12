@@ -1,20 +1,21 @@
 "use client";
 
-import Navbar from "@/components/landing/Navbar";
+import NavbarClient from "@/components/landing/NavbarClient";
 import Footer from "@/components/landing/Footer";
 import CartBreadcrumb from "./CartBreadcrumb";
 import CartItemList from "./CartItemList";
 import CartMobileCheckoutBar from "./CartMobileCheckoutBar";
 import CartSummary from "./CartSummary";
 import EmptyCart from "./EmptyCart";
+import type { AuthUser } from "@/types/user";
 import { useCartStore } from "@/store/useCartStore";
 
-export default function CartPage() {
+export default function CartPage({ user }: { user: AuthUser | null }) {
   const hasItems = useCartStore((state) => state.items.length > 0);
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
+      <NavbarClient user={user} />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-6">
         <CartBreadcrumb />

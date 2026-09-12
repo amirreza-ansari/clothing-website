@@ -11,6 +11,8 @@ import FaqAccordion from "@/components/product/FaqAccordion";
 import ReviewSection from "@/components/product/ReviewSection";
 import MobileBuyBar from "@/components/product/MobileBuyBar";
 import { connectDB } from "@/lib/db";
+import { getSessionUserId } from "@/lib/auth";
+import { isProductFavorite } from "@/lib/favorites";
 import { CategoryModel } from "@/models/Category";
 import { ProductModel } from "@/models/Product";
 import { ensureFreshDynamicProductPrices } from "@/lib/pricing";
@@ -181,6 +183,16 @@ async function getProductDetail(slug: string): Promise<ProductDetail> {
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
   const product = await getProductDetail(slug);
+  const userId = await getSessionUserId();
+  let isFavorite = false;
+
+  if (userId) {
+    try {
+      isFavorite = await isProductFavorite(userId, product._id);
+    } catch {
+      isFavorite = false;
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -256,7 +268,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </div>
 
           <div className="order-3">
-            <BuyBox product={product} />
+            <BuyBox product={product} isFavorite={isFavorite} />
           </div>
         </section>
 
@@ -272,7 +284,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       </main>
 
       <Footer />
-      <MobileBuyBar product={product} />
+      <MobileBuyBar product={product} isFavorite={isFavorite} />
     </div>
   );
 }

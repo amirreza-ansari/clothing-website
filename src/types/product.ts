@@ -85,6 +85,8 @@ export interface Product {
   badges: ProductBadge[];
   /** Average rating, 0–5. */
   rating: number;
+  /** Whether the current authenticated user has saved this product. */
+  isFavorite?: boolean;
   /** Pricing mode and, for dynamic products, FX source metadata. */
   pricing: ProductPricing;
   createdAt: string;

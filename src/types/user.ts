@@ -27,6 +27,13 @@ export interface User {
   email: string | null;
   role: UserRole;
   addresses: UserAddress[];
+  /** Products the user has saved to their favorites. */
+  favoriteProductIds: string[];
   createdAt: string;
   updatedAt: string;
 }
+
+/** Public user fields safe to render in navigation and client components. */
+export type AuthUser = Pick<User, "_id" | "name" | "mobileNumber"> & {
+  favoriteCount: number;
+};

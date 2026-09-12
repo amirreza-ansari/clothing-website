@@ -1,10 +1,12 @@
 import { BadgeCheck, LockKeyhole, ShieldCheck, Store, Truck } from "lucide-react";
 import { formatNumber } from "@/lib/format";
 import AddToCartButton from "./AddToCartButton";
+import FavoriteButton from "@/components/favorites/FavoriteButton";
 import type { ProductDetail } from "@/types/product-detail";
 
 interface BuyBoxProps {
   product: ProductDetail;
+  isFavorite?: boolean;
 }
 
 const trustItems = [
@@ -13,7 +15,7 @@ const trustItems = [
   { icon: Truck, label: "ارسال سریع" },
 ];
 
-export default function BuyBox({ product }: BuyBoxProps) {
+export default function BuyBox({ product, isFavorite = false }: BuyBoxProps) {
   const hasDiscount = product.discountPercent > 0 && product.finalPrice < product.price;
 
   return (
@@ -69,8 +71,13 @@ export default function BuyBox({ product }: BuyBoxProps) {
           </div>
         </div>
 
-        <div className="mt-5">
+        <div className="mt-5 grid grid-cols-[minmax(0,1fr)_3.25rem] gap-2">
           <AddToCartButton product={product} className="h-12 text-base" />
+          <FavoriteButton
+            productId={product._id}
+            isFavorite={isFavorite}
+            className="h-12 w-12"
+          />
         </div>
 
         <ul className="mt-5 space-y-2.5 border-t border-border pt-5">

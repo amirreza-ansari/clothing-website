@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Heart, ShoppingCart } from "lucide-react";
+import { Check, ShoppingCart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import FavoriteButton from "@/components/favorites/FavoriteButton";
 import { toCartProductInputFromProduct } from "@/lib/cart";
 import { formatNumber, formatToman } from "@/lib/format";
 import { useCartStore } from "@/store/useCartStore";
@@ -29,6 +30,7 @@ interface ProductCardProps {
     warranty: string;
     badges: string[];
     rating: number;
+    isFavorite?: boolean;
   };
 }
 
@@ -59,9 +61,11 @@ export default function ProductCard({ product }: ProductCardProps) {
         </div>
       )}
 
-      <button className="absolute left-3 top-3 z-10 flex size-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground backdrop-blur-sm transition-colors hover:bg-card hover:text-destructive">
-        <Heart className="size-5" />
-      </button>
+      <FavoriteButton
+        productId={product._id}
+        isFavorite={product.isFavorite}
+        className="absolute left-3 top-3 z-10 bg-card/80 backdrop-blur-sm hover:bg-card hover:text-destructive"
+      />
 
       <a href={`/product/${product.slug}`} className="block">
         <div className="relative aspect-[16/10] overflow-hidden bg-muted">

@@ -24,6 +24,11 @@ const userSchema = new Schema(
     email: { type: String, default: null, trim: true, lowercase: true },
     role: { type: String, enum: ["user", "admin"], default: "user" },
     addresses: { type: [addressSchema], default: [] },
+    /** Products the user has saved to their favorites. */
+    favoriteProductIds: {
+      type: [{ type: Schema.Types.ObjectId, ref: "Product" }],
+      default: [],
+    },
     /** Hashed one-time code for mobile OTP login; never expose to clients. */
     otpCode: { type: String, default: null, select: false },
     otpExpiresAt: { type: Date, default: null, select: false },
@@ -39,5 +44,14 @@ export type UserDocument = InferSchemaType<typeof userSchema> & {
   _id: Types.ObjectId;
 };
 
+const cachedUserModel = mongoose.models.User as Model<UserDocument> | undefined;
+
+if (cachedUserModel && !cachedUserModel.schema.path("favoriteProductIds")) {
+  // A dev-server hot reload can leave the pre-favorites User model registered.
+  // Reusing it would silently discard favorite updates.
+  mongoose.deleteModel("User");
+}
+
 export const UserModel: Model<UserDocument> =
-  mongoose.models.User ?? mongoose.model<UserDocument>("User", userSchema);
+  (mongoose.models.User as Model<UserDocument> | undefined) ??
+  mongoose.model<UserDocument>("User", userSchema);
