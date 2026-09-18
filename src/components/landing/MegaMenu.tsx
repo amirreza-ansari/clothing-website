@@ -34,9 +34,18 @@ interface Category {
 }
 
 function isCategories(value: unknown): value is Category[] {
-  return Array.isArray(value) && value.every((item) => item && typeof item === "object"
-    && typeof item._id === "string" && typeof item.name === "string" && typeof item.slug === "string"
-    && (item.children === undefined || isCategories(item.children)));
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        item &&
+        typeof item === "object" &&
+        typeof item._id === "string" &&
+        typeof item.name === "string" &&
+        typeof item.slug === "string" &&
+        (item.children === undefined || isCategories(item.children)),
+    )
+  );
 }
 
 const iconMap: Record<string, LucideIcon> = {
@@ -51,43 +60,65 @@ const iconMap: Record<string, LucideIcon> = {
 };
 
 interface MegaMenuProps {
+  navigation: { label: string; href: string }[];
   isMobileMenuOpen: boolean;
   user?: AuthUser | null;
 }
 
 export default function MegaMenu({
+  navigation,
   isMobileMenuOpen,
   user = null,
 }: MegaMenuProps) {
-  const { data, loading, error, retry } = useResource("/api/categories/tree", isCategories);
+  const { data, loading, error, retry } = useResource(
+    "/api/categories/tree",
+    isCategories,
+  );
   const categories = data ?? [];
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const menuItems = [
-    { label: "صفحه اصلی", href: "/", icon: null },
     { label: "دسته‌بندی‌ها", href: "#", icon: ChevronDown, hasDropdown: true },
-    { label: "پیشنهاد شگفت‌انگیز", href: "/deals", icon: null },
-    { label: "برندها", href: "/brands", icon: null },
-    { label: "مجله لامرد", href: "/blog", icon: null },
-    { label: "پشتیبانی", href: "/support", icon: null },
+    ...navigation.map((item) => ({ ...item, icon: null, hasDropdown: false })),
   ];
 
   return (
     <>
-      <nav className="hidden border-t border-border bg-card lg:block">
+      <nav
+        aria-label="پیوندهای فروشگاه"
+        className="hidden border-t border-border bg-card lg:block"
+        onMouseLeave={() => setActiveCategory(null)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setActiveCategory(null);
+        }}
+      >
         <div className="mx-auto max-w-7xl px-4">
           <ul className="flex items-center gap-1">
             {menuItems.map((item, idx) => (
               <li key={idx} className="relative group">
-                <a
-                  href={item.href}
-                  className="flex items-center gap-1 px-4 py-3 text-sm font-medium transition-colors hover:text-primary"
-                  onMouseEnter={() => item.hasDropdown && setActiveCategory("open")}
-                  onMouseLeave={() => item.hasDropdown && setActiveCategory(null)}
-                >
-                  {item.label}
-                  {item.icon && <item.icon className="size-4" />}
-                </a>
+                {item.hasDropdown ? (
+                  <button
+                    type="button"
+                    aria-expanded={Boolean(activeCategory)}
+                    aria-controls="store-category-menu"
+                    className="flex items-center gap-1 px-4 py-3 text-sm font-medium hover:text-primary"
+                    onMouseEnter={() => setActiveCategory("open")}
+                    onClick={() =>
+                      setActiveCategory(activeCategory ? null : "open")
+                    }
+                  >
+                    {item.label}
+                    <ChevronDown className="size-4" />
+                  </button>
+                ) : (
+                  <Link
+                    href={item.href}
+                    onMouseEnter={() => setActiveCategory(null)}
+                    className="block px-4 py-3 text-sm font-medium hover:text-primary"
+                  >
+                    {item.label}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -95,14 +126,21 @@ export default function MegaMenu({
 
         {activeCategory && (
           <div
-            className="absolute left-0 right-0 border-t border-border bg-card shadow-lg"
+            id="store-category-menu"
+            className="absolute left-0 right-0 max-h-[70vh] overflow-y-auto border-t border-border bg-card shadow-lg"
             onMouseEnter={() => setActiveCategory("open")}
             onMouseLeave={() => setActiveCategory(null)}
           >
             <div className="mx-auto max-w-7xl px-4 py-6">
-              {loading && <LoadingStatus label="در حال بارگذاری دسته‌بندی‌ها" />}
+              {loading && (
+                <LoadingStatus label="در حال بارگذاری دسته‌بندی‌ها" />
+              )}
               {error && <RequestError message={error} onRetry={retry} />}
-              {!loading && !error && !categories.length && <p className="text-sm text-muted-foreground">هنوز دسته‌بندی‌ای ثبت نشده است.</p>}
+              {!loading && !error && !categories.length && (
+                <p className="text-sm text-muted-foreground">
+                  هنوز دسته‌بندی‌ای ثبت نشده است.
+                </p>
+              )}
               <div className="grid grid-cols-3 gap-8">
                 {categories.map((cat) => {
                   const Icon = cat.icon ? iconMap[cat.icon] : Laptop;
@@ -110,13 +148,18 @@ export default function MegaMenu({
                     <div key={cat._id}>
                       <div className="mb-4 flex items-center gap-2 text-sm font-bold text-primary">
                         {Icon && <Icon className="size-5" />}
-                        <a href={`/category/${cat.slug}`} className="hover:underline">
+                        <a
+                          href={`/category/${cat.slug}`}
+                          className="hover:underline"
+                        >
                           {cat.name}
                         </a>
                       </div>
                       <ul className="space-y-2">
                         {cat.children?.map((child) => {
-                          const ChildIcon = child.icon ? iconMap[child.icon] : null;
+                          const ChildIcon = child.icon
+                            ? iconMap[child.icon]
+                            : null;
                           return (
                             <li key={child._id}>
                               <a
@@ -159,17 +202,27 @@ export default function MegaMenu({
           <div className="space-y-1 px-4 py-4">
             {loading && <LoadingStatus label="در حال بارگذاری دسته‌بندی‌ها" />}
             {error && <RequestError message={error} onRetry={retry} />}
-            {categories.map((category) => <Link key={category._id} href={`/category/${category.slug}`} className="block rounded-lg px-4 py-2 text-sm font-bold">{category.name}</Link>)}
-            {menuItems.map((item, idx) => (
-              <a
-                key={idx}
-                href={item.href}
-                className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
+            {categories.map((category) => (
+              <Link
+                key={category._id}
+                href={`/category/${category.slug}`}
+                className="block rounded-lg px-4 py-2 text-sm font-bold"
               >
-                <span>{item.label}</span>
-                {item.icon && <item.icon className="size-4" />}
-              </a>
+                {category.name}
+              </Link>
             ))}
+            {menuItems
+              .filter((item) => !item.hasDropdown)
+              .map((item, idx) => (
+                <a
+                  key={idx}
+                  href={item.href}
+                  className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
+                >
+                  <span>{item.label}</span>
+                  {item.icon && <item.icon className="size-4" />}
+                </a>
+              ))}
             {user ? (
               <div className="pt-4 border-t border-border mt-4">
                 <div className="mb-3 flex items-center gap-3 rounded-xl bg-muted p-3">
@@ -188,7 +241,11 @@ export default function MegaMenu({
                     </p>
                   </div>
                 </div>
-                <Button asChild variant="ghost" className="mb-2 w-full justify-start">
+                <Button
+                  asChild
+                  variant="ghost"
+                  className="mb-2 w-full justify-start"
+                >
                   <Link href="/favorites">
                     <Heart className="size-4" />
                     علاقه‌مندی‌های من

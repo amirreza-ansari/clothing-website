@@ -1,5 +1,6 @@
 import {
   CategoryModel,
+  SiteContentModel,
   OrderModel,
   ProductModel,
   ReviewModel,
@@ -8,7 +9,7 @@ import {
 
 /** connectDB disables autoIndex, so call this after any schema/index change. */
 export async function syncAllIndexes(): Promise<void> {
-  const models = [CategoryModel, ProductModel, UserModel, OrderModel, ReviewModel] as const;
+  const models = [SiteContentModel, CategoryModel, ProductModel, UserModel, OrderModel, ReviewModel] as const;
   for (const model of models) {
     const dropped = await model.syncIndexes();
     const indexes = await model.listIndexes();

@@ -115,6 +115,7 @@ export async function loginUser(
       .lean();
 
     if (
+      user?.isBlocked ||
       !user?.passwordHash ||
       !(await verifyPassword(password, user.passwordHash))
     ) {

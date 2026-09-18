@@ -1,3 +1,5 @@
+import { adminQuery } from "@/lib/admin-query";
+import { SearchFilter, Pagination } from "@/components/admin/AdminUI";
 import Link from "next/link";
 import { connectDB } from "@/lib/db";
 import { CategoryModel } from "@/models/Category";
@@ -9,12 +11,35 @@ import type { AdminProductListItem } from "@/types/admin";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminProductsPage() {
+export default async function AdminProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { q, status, regex, page, skip } = adminQuery(await searchParams);
+  const available = {
+    $subtract: ["$stock", { $ifNull: ["$reservedStock", 0] }],
+  };
+  const filter = {
+    ...(q ? { $or: [{ name: regex }, { slug: regex }, { brand: regex }] } : {}),
+    ...(status === "low"
+      ? { $expr: { $lte: [available, 3] } }
+      : status === "available"
+        ? { $expr: { $gt: [available, 0] } }
+        : status === "discount"
+          ? { discountPercent: { $gt: 0 } }
+          : {}),
+  };
   await connectDB();
 
-  const [products, categories] = await Promise.all([
-    ProductModel.find().sort({ updatedAt: -1 }).lean(),
+  const [products, categories, total] = await Promise.all([
+    ProductModel.find(filter)
+      .sort({ updatedAt: -1 })
+      .skip(skip)
+      .limit(20)
+      .lean(),
     CategoryModel.find().select("name").lean(),
+    ProductModel.countDocuments(filter),
   ]);
 
   const categoryNames = new Map(
@@ -31,10 +56,13 @@ export default async function AdminProductsPage() {
       name: product.name,
       slug: product.slug,
       brand: product.brand,
-      categoryName: categoryNames.get(product.categoryId.toString()) ?? "نامشخص",
+      categoryName:
+        categoryNames.get(product.categoryId.toString()) ?? "نامشخص",
       price,
       finalPrice: Math.round(price * (1 - discountPercent / 100)),
       stock: Number(product.stock ?? 0),
+      reservedStock: Number(product.reservedStock ?? 0),
+      image: product.images[0] ?? "",
       discountPercent,
       pricingMode: pricing.mode,
       currency: pricing.currency,
@@ -53,7 +81,9 @@ export default async function AdminProductsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-black text-foreground">مدیریت محصولات</h1>
+          <h1 className="text-2xl font-black text-foreground">
+            مدیریت محصولات
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             ایجاد، ویرایش و حذف محصولات فروشگاه.
           </p>
@@ -63,7 +93,23 @@ export default async function AdminProductsPage() {
         </Button>
       </div>
 
+      <SearchFilter
+        q={q}
+        status={status}
+        options={[
+          { value: "low", label: "موجودی کم" },
+          { value: "available", label: "موجود" },
+          { value: "discount", label: "تخفیف‌دار" },
+        ]}
+      />
       <AdminProductList products={items} />
+      <Pagination
+        page={page}
+        total={total}
+        path="/admin/products"
+        q={q}
+        status={status}
+      />
     </div>
   );
 }

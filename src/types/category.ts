@@ -10,6 +10,8 @@ export interface Category {
   icon: string | null;
   /** Sort position among siblings in the mega menu. */
   order: number;
+  image?: string;
+  showOnHome?: boolean;
   createdAt: string;
   updatedAt: string;
 }

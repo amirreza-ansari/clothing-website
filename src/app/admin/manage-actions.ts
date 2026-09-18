@@ -1,0 +1,239 @@
+"use server";
+import { Types } from "mongoose";
+import { revalidatePath } from "next/cache";
+import { isAdminRequest } from "@/lib/admin-auth";
+import { connectDB } from "@/lib/db";
+import { CategoryModel } from "@/models/Category";
+import { ProductModel } from "@/models/Product";
+import { OrderModel } from "@/models/Order";
+import { UserModel } from "@/models/User";
+import { ReviewModel } from "@/models/Review";
+import {
+  AdminInputError,
+  textField,
+  slugField,
+  numberField,
+  safeLink,
+  validateCategoryTree,
+  canAdvanceOrder,
+} from "@/lib/admin-validation";
+import type { ActionResult } from "@/components/admin/ActionForm";
+async function authorize() {
+  if (!(await isAdminRequest()))
+    throw new AdminInputError("برای ادامه وارد حساب مدیریت شوید.");
+  await connectDB();
+}
+function idField(data: FormData) {
+  const id = String(data.get("id") ?? "");
+  if (!Types.ObjectId.isValid(id))
+    throw new AdminInputError("شناسه معتبر نیست.");
+  return id;
+}
+function failure(error: unknown): ActionResult {
+  if (error instanceof AdminInputError) return { error: error.message };
+  if (
+    error &&
+    typeof error === "object" &&
+    "code" in error &&
+    error.code === 11000
+  )
+    return { error: "این نامک یا شماره موبایل قبلاً ثبت شده است." };
+  console.error(
+    "Admin operation failed",
+    error instanceof Error ? error.name : "UnknownError",
+  );
+  return { error: "ذخیره تغییرات ممکن نشد. دوباره تلاش کنید." };
+}
+export async function saveCategory(
+  _: ActionResult,
+  data: FormData,
+): Promise<ActionResult> {
+  try {
+    await authorize();
+    const id = data.get("id") ? idField(data) : new Types.ObjectId().toString();
+    const parentId =
+      textField(data.get("parentId") ?? "", "والد", 24, false) || null;
+    const categories = await CategoryModel.find().select("parentId").lean();
+    validateCategoryTree(
+      categories.map((c) => ({
+        id: String(c._id),
+        parentId: c.parentId ? String(c.parentId) : null,
+      })),
+      id,
+      parentId,
+    );
+    const input = {
+      name: textField(data.get("name"), "نام دسته‌بندی", 100),
+      slug: slugField(data.get("slug")),
+      parentId,
+      image: safeLink(data.get("image") ?? "", true),
+      icon: textField(data.get("icon") ?? "Laptop", "نماد", 40, false),
+      order: numberField(data.get("order"), "ترتیب", 0, 9999),
+      showOnHome: data.get("showOnHome") === "on",
+    };
+    if (data.get("id")) {
+      if (
+        !(await CategoryModel.findByIdAndUpdate(
+          id,
+          { $set: input },
+          { runValidators: true },
+        ))
+      )
+        throw new AdminInputError("دسته‌بندی یافت نشد.");
+    } else await CategoryModel.create({ _id: id, ...input });
+    revalidatePath("/", "layout");
+    return { success: "دسته‌بندی ذخیره شد و در فروشگاه قابل مشاهده است." };
+  } catch (e) {
+    return failure(e);
+  }
+}
+export async function deleteCategory(
+  _: ActionResult,
+  data: FormData,
+): Promise<ActionResult> {
+  try {
+    await authorize();
+    const id = idField(data);
+    if (
+      (await CategoryModel.exists({ parentId: id })) ||
+      (await ProductModel.exists({ categoryId: id }))
+    )
+      throw new AdminInputError(
+        "ابتدا محصولات و زیرمجموعه‌ها را به دسته‌بندی دیگری منتقل کنید.",
+      );
+    await CategoryModel.findByIdAndDelete(id);
+    revalidatePath("/", "layout");
+    return { success: "دسته‌بندی حذف شد." };
+  } catch (e) {
+    return failure(e);
+  }
+}
+export async function saveCustomer(
+  _: ActionResult,
+  data: FormData,
+): Promise<ActionResult> {
+  try {
+    await authorize();
+    const id = idField(data);
+    const mobileNumber = textField(
+      data.get("mobileNumber"),
+      "شماره موبایل",
+      11,
+    );
+    if (!/^09\d{9}$/.test(mobileNumber))
+      throw new AdminInputError(
+        "شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم انگلیسی باشد.",
+      );
+    const email = textField(data.get("email") ?? "", "ایمیل", 200, false);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      throw new AdminInputError("ایمیل معتبر نیست.");
+    const user = await UserModel.findByIdAndUpdate(
+      id,
+      {
+        $set: {
+          name: textField(data.get("name"), "نام", 100),
+          mobileNumber,
+          email: email || null,
+          isBlocked: data.get("isBlocked") === "on",
+        },
+      },
+      { runValidators: true },
+    );
+    if (!user) throw new AdminInputError("کاربر یافت نشد.");
+    revalidatePath("/admin/users");
+    return { success: "اطلاعات مشتری ذخیره شد." };
+  } catch (e) {
+    return failure(e);
+  }
+}
+export async function updateOrder(
+  _: ActionResult,
+  data: FormData,
+): Promise<ActionResult> {
+  try {
+    await authorize();
+    const id = idField(data);
+    const order = await OrderModel.findById(id).lean();
+    const status = String(data.get("status"));
+    if (
+      !order ||
+      !canAdvanceOrder(order.status, status, order.paymentStatus === "paid")
+    )
+      throw new AdminInputError(
+        "فقط سفارش پرداخت‌شده را می‌توان به مرحله بعدی ارسال یا تحویل منتقل کرد.",
+      );
+    if (
+      order.paymentReviewRequired ||
+      (order.lifecycleVersion === 2 &&
+        order.reservationStatus !== "consumed") ||
+      order.fulfillmentStatus === "sending"
+    ) {
+      throw new AdminInputError(
+        "پیش از تغییر ارسال، بررسی پرداخت و رزرو موجودی یا ثبت مرسوله در حال انجام را تکمیل کنید.",
+      );
+    }
+    const trackingCode = textField(
+      data.get("trackingCode") ?? "",
+      "کد رهگیری",
+      100,
+      false,
+    );
+    if (["shipped", "delivered"].includes(status) && !trackingCode)
+      throw new AdminInputError("برای ارسال سفارش، کد رهگیری را وارد کنید.");
+    const result = await OrderModel.updateOne(
+      {
+        _id: id,
+        status: order.status,
+        paymentStatus: "paid",
+        updatedAt: order.updatedAt,
+      },
+      {
+        $set: { status, trackingCode: trackingCode || null },
+        $push: {
+          fulfillmentAudit: {
+            at: new Date(),
+            action: "admin_update",
+            note: `status=${status}; tracking=${trackingCode}`,
+          },
+        },
+      },
+    );
+    if (!result.matchedCount)
+      throw new AdminInputError("سفارش تغییر کرده است. صفحه را تازه کنید.");
+    revalidatePath("/admin/orders");
+    revalidatePath("/admin/overview");
+    return { success: "وضعیت سفارش ذخیره شد." };
+  } catch (e) {
+    return failure(e);
+  }
+}
+export async function moderateReview(
+  _: ActionResult,
+  data: FormData,
+): Promise<ActionResult> {
+  try {
+    await authorize();
+    const id = idField(data);
+    const review = await ReviewModel.findById(id).lean();
+    if (!review) throw new AdminInputError("دیدگاه یافت نشد.");
+    const operation = data.get("operation");
+    if (!["approve", "reject", "delete"].includes(String(operation)))
+      throw new AdminInputError("عملیات معتبر نیست.");
+    if (operation === "delete") await ReviewModel.findByIdAndDelete(id);
+    else
+      await ReviewModel.findByIdAndUpdate(id, {
+        $set: { isApproved: operation === "approve" },
+      });
+    const [rating] = await ReviewModel.aggregate<{ average: number }>([
+      { $match: { productId: review.productId, isApproved: true } },
+      { $group: { _id: null, average: { $avg: "$rating" } } },
+    ]);
+    await ProductModel.findByIdAndUpdate(review.productId, {
+      $set: { rating: Math.round((rating?.average ?? 0) * 10) / 10 },
+    });
+    revalidatePath("/", "layout");
+    return { success: "دیدگاه به‌روزرسانی شد." };
+  } catch (e) {
+    return failure(e);
+  }
+}

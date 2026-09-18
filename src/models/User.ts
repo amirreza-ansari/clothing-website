@@ -23,6 +23,7 @@ const userSchema = new Schema(
     name: { type: String, required: true, trim: true },
     email: { type: String, default: null, trim: true, lowercase: true },
     role: { type: String, enum: ["user", "admin"], default: "user" },
+    isBlocked: { type: Boolean, default: false },
     addresses: { type: [addressSchema], default: [] },
     /** Products the user has saved to their favorites. */
     favoriteProductIds: {
@@ -46,7 +47,7 @@ export type UserDocument = InferSchemaType<typeof userSchema> & {
 
 const cachedUserModel = mongoose.models.User as Model<UserDocument> | undefined;
 
-if (cachedUserModel && !cachedUserModel.schema.path("favoriteProductIds")) {
+if (cachedUserModel && !cachedUserModel.schema.path("isBlocked")) {
   // A dev-server hot reload can leave the pre-favorites User model registered.
   // Reusing it would silently discard favorite updates.
   mongoose.deleteModel("User");

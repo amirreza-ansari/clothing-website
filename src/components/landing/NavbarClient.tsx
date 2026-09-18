@@ -21,9 +21,17 @@ import MegaMenu from "./MegaMenu";
 import ThemeToggle from "./ThemeToggle";
 
 export default function NavbarClient({
+  storeName,
+  tagline,
+  announcement,
+  navigation,
   user = null,
   favoriteCount = 0,
 }: {
+  storeName: string;
+  tagline: string;
+  announcement: string;
+  navigation: { label: string; href: string }[];
   user?: AuthUser | null;
   favoriteCount?: number;
 }) {
@@ -42,21 +50,40 @@ export default function NavbarClient({
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
-      <div className="border-b border-border/50 bg-primary px-4 py-2 text-center text-sm text-primary-foreground">
-        <p>تخفیف‌های ویژه تا ۵۰٪ برای محصولات منتخب | ارسال رایگان برای خرید بالای ۵ میلیون تومان</p>
-      </div>
+      {announcement && (
+        <div className="border-b border-border/50 bg-primary px-4 py-2 text-center text-sm text-primary-foreground">
+          <p>{announcement}</p>
+        </div>
+      )}
 
       <div className="mx-auto max-w-7xl px-4 py-3">
         <div className="flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2 text-xl font-bold text-primary">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-xl font-bold text-primary"
+          >
             <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <svg className="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              <svg
+                className="size-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                />
               </svg>
             </div>
             <div className="hidden sm:block">
-              <div className="text-lg font-extrabold leading-none">لامرد لپ‌تاپ</div>
-              <div className="text-[10px] font-normal text-muted-foreground">انتخاب هوشمند، خرید آسان</div>
+              <div className="text-lg font-extrabold leading-none">
+                {storeName}
+              </div>
+              <div className="text-[10px] font-normal text-muted-foreground">
+                {tagline}
+              </div>
             </div>
           </Link>
 
@@ -99,7 +126,10 @@ export default function NavbarClient({
             </Button>
 
             <Button asChild variant="ghost" size="icon" className="relative">
-              <Link href="/cart" aria-label={`سبد خرید (${formatNumber(cartItemsCount)} کالا)`}>
+              <Link
+                href="/cart"
+                aria-label={`سبد خرید (${formatNumber(cartItemsCount)} کالا)`}
+              >
                 <ShoppingCart className="size-5" />
                 <span className="absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
                   {formatNumber(cartItemsCount)}
@@ -138,7 +168,11 @@ export default function NavbarClient({
                 </form>
               </div>
             ) : (
-              <Button asChild variant="outline" className="hidden h-11 px-3 sm:inline-flex">
+              <Button
+                asChild
+                variant="outline"
+                className="hidden h-11 px-3 sm:inline-flex"
+              >
                 <Link href="/login">
                   <User className="size-4" />
                   <span>ورود / ثبت نام</span>
@@ -150,9 +184,17 @@ export default function NavbarClient({
               variant="ghost"
               size="icon"
               className="lg:hidden"
+              aria-label={
+                isMobileMenuOpen ? "بستن منوی فروشگاه" : "باز کردن منوی فروشگاه"
+              }
+              aria-expanded={isMobileMenuOpen}
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
-              {isMobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+              {isMobileMenuOpen ? (
+                <X className="size-5" />
+              ) : (
+                <Menu className="size-5" />
+              )}
             </Button>
           </div>
         </div>
@@ -172,7 +214,11 @@ export default function NavbarClient({
         )}
       </div>
 
-      <MegaMenu isMobileMenuOpen={isMobileMenuOpen} user={user} />
+      <MegaMenu
+        navigation={navigation}
+        isMobileMenuOpen={isMobileMenuOpen}
+        user={user}
+      />
     </header>
   );
 }

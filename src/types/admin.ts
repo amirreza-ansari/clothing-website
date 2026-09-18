@@ -18,6 +18,8 @@ export interface AdminProductListItem {
   slug: string;
   brand: ProductBrand;
   categoryName: string;
+  image?: string;
+  reservedStock?: number;
   price: number;
   finalPrice: number;
   stock: number;

@@ -10,6 +10,8 @@ const categorySchema = new Schema(
     parentId: { type: Schema.Types.ObjectId, ref: "Category", default: null },
     /** Icon identifier (e.g. a Lucide icon name). */
     icon: { type: String, default: null },
+    image: { type: String, default: "" },
+    showOnHome: { type: Boolean, default: true },
     /** Sort position among siblings in the mega menu. */
     order: { type: Number, default: 0 },
   },
@@ -22,6 +24,8 @@ categorySchema.index({ parentId: 1, order: 1 });
 export type CategoryDocument = InferSchemaType<typeof categorySchema> & {
   _id: Types.ObjectId;
 };
+
+if (mongoose.models.Category && !mongoose.models.Category.schema.path("image")) mongoose.deleteModel("Category");
 
 export const CategoryModel: Model<CategoryDocument> =
   mongoose.models.Category ?? mongoose.model<CategoryDocument>("Category", categorySchema);

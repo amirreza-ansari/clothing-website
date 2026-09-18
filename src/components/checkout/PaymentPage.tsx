@@ -20,8 +20,6 @@ import {
   Truck,
   WalletCards,
 } from "lucide-react";
-import NavbarClient from "@/components/landing/NavbarClient";
-import Footer from "@/components/landing/Footer";
 import PaymentBreadcrumb from "./PaymentBreadcrumb";
 import { Button } from "@/components/ui/button";
 import { formatNumber, formatToman } from "@/lib/format";
@@ -82,7 +80,7 @@ function ItemImage({ item }: { item: ReturnType<typeof useCartStore.getState>["i
   );
 }
 
-export default function PaymentPage({ user }: { user: AuthUser | null }) {
+export default function PaymentPage({ navbar, footer }: { user: AuthUser | null; navbar: React.ReactNode; footer: React.ReactNode }) {
   const router = useRouter();
   const isClientReady = useCheckoutReady();
   const items = useCartStore((state) => state.items);
@@ -203,7 +201,7 @@ export default function PaymentPage({ user }: { user: AuthUser | null }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <NavbarClient user={user} />
+      {navbar}
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-6">
         <PaymentBreadcrumb />
@@ -471,7 +469,7 @@ export default function PaymentPage({ user }: { user: AuthUser | null }) {
         <div className="h-24 lg:hidden" />
       </main>
 
-      <Footer />
+      {footer}
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">

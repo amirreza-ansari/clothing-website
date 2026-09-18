@@ -1,5 +1,7 @@
+/* eslint-disable @next/next/no-img-element -- Admin-managed storage URLs and upload previews use native images. */
 "use client";
 
+import { Package } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,7 +9,11 @@ import type { AdminProductListItem } from "@/types/admin";
 import { formatToman } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 
-export function AdminProductList({ products }: { products: AdminProductListItem[] }) {
+export function AdminProductList({
+  products,
+}: {
+  products: AdminProductListItem[];
+}) {
   const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +30,9 @@ export function AdminProductList({ products }: { products: AdminProductListItem[
       });
 
       if (!response.ok) {
-        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        const data = (await response.json().catch(() => ({}))) as {
+          error?: string;
+        };
         setError(data.error ?? "حذف محصول ممکن نشد.");
         return;
       }
@@ -53,7 +61,66 @@ export function AdminProductList({ products }: { products: AdminProductListItem[
         </div>
       ) : null}
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-card">
+      <div className="grid gap-3 lg:hidden">
+        {products.map((product) => (
+          <article key={product._id} className="admin-panel">
+            <div className="flex items-start gap-3">
+              <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
+                {product.image ? (
+                  <img
+                    src={product.image}
+                    alt=""
+                    className="size-full object-contain"
+                  />
+                ) : (
+                  <Package className="size-6 text-muted-foreground" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold leading-7">{product.name}</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {product.categoryName}
+                </p>
+              </div>
+            </div>
+            <div className="my-4 flex flex-wrap justify-between gap-3 text-sm">
+              <b>{formatToman(product.finalPrice)}</b>
+              <span
+                className={
+                  product.stock - (product.reservedStock ?? 0) < 4
+                    ? "text-orange-600"
+                    : "text-muted-foreground"
+                }
+              >
+                {Math.max(
+                  0,
+                  product.stock - (product.reservedStock ?? 0),
+                ).toLocaleString("fa-IR")}{" "}
+                عدد قابل فروش
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/admin/products/${product._id}`}>
+                  ویرایش محصول
+                </Link>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => deleteProduct(product._id)}
+                disabled={deletingId === product._id}
+              >
+                {deletingId === product._id ? "در حال حذف…" : "حذف"}
+              </Button>
+              <span className="mr-auto text-xs text-muted-foreground">
+                {product.pricingMode === "dynamic" ? "قیمت پویا" : "قیمت ثابت"}
+              </span>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="hidden lg:block overflow-x-auto rounded-2xl border border-border bg-card shadow-card">
         <table className="w-full min-w-[840px] text-right text-sm">
           <thead className="border-b border-border bg-muted/60 text-muted-foreground">
             <tr>
@@ -67,18 +134,26 @@ export function AdminProductList({ products }: { products: AdminProductListItem[
           </thead>
           <tbody>
             {products.map((product) => (
-              <tr key={product._id} className="border-b border-border last:border-0">
+              <tr
+                key={product._id}
+                className="border-b border-border last:border-0"
+              >
                 <td className="px-4 py-3">
-                  <div className="font-bold text-foreground">{product.name}</div>
+                  <div className="font-bold text-foreground">
+                    {product.name}
+                  </div>
                   <div className="mt-1 text-xs text-muted-foreground">
-                    {product.categoryName} · <span dir="ltr">{product.slug}</span>
+                    {product.categoryName} ·{" "}
+                    <span dir="ltr">{product.slug}</span>
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="font-black text-foreground">{formatToman(product.finalPrice)}</div>
+                  <div className="font-black text-foreground">
+                    {formatToman(product.finalPrice)}
+                  </div>
                   {product.discountPercent > 0 ? (
                     <div className="mt-1 text-xs text-muted-foreground">
-                      {product.discountPercent}٪ تخفیف
+                      {product.discountPercent.toLocaleString("fa-IR")}٪ تخفیف
                     </div>
                   ) : null}
                 </td>
@@ -94,7 +169,15 @@ export function AdminProductList({ products }: { products: AdminProductListItem[
                   )}
                 </td>
                 <td className="px-4 py-3 font-bold">
-                  {product.stock.toLocaleString("fa-IR")}
+                  {Math.max(
+                    0,
+                    product.stock - (product.reservedStock ?? 0),
+                  ).toLocaleString("fa-IR")}
+                  {(product.reservedStock ?? 0) > 0 && (
+                    <p className="mt-1 text-[10px] text-muted-foreground">
+                      {product.reservedStock?.toLocaleString("fa-IR")} رزرو شده
+                    </p>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-xs text-muted-foreground">
                   {new Intl.DateTimeFormat("fa-IR", {
@@ -105,7 +188,9 @@ export function AdminProductList({ products }: { products: AdminProductListItem[
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <Button asChild variant="outline" size="sm">
-                      <Link href={`/admin/products/${product._id}`}>ویرایش</Link>
+                      <Link href={`/admin/products/${product._id}`}>
+                        ویرایش
+                      </Link>
                     </Button>
                     <Button
                       variant="ghost"

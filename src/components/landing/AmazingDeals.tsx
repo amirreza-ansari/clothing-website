@@ -8,8 +8,8 @@ import RequestError from "@/components/feedback/RequestError";
 import { ProductSkeletons } from "@/components/feedback/Loading";
 import Link from "next/link";
 
-export default function AmazingDeals() {
-  const { data, loading, error, retry } = useResource("/api/products/featured?section=deals&limit=4", isProductList);
+export default function AmazingDeals({ title = "پیشنهادهای شگفت‌انگیز", limit = 4 }: { title?: string; limit?: number }) {
+  const { data, loading, error, retry } = useResource(`/api/products/featured?section=deals&limit=${limit}`, isProductList);
   const products = data ?? [];
   return (
     <section className="my-12 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0d1b3d] to-[#0d1117] p-6 sm:p-8">
@@ -19,7 +19,7 @@ export default function AmazingDeals() {
             <Flame className="size-8 text-accent-foreground" />
           </div>
           <div className="text-white">
-            <h2 className="text-2xl font-extrabold sm:text-3xl">تخفیف‌های شگفت‌انگیز</h2>
+            <h2 className="text-2xl font-extrabold sm:text-3xl">{title}</h2>
             <p className="text-sm text-white/70">محصولات منتخب با تخفیف ویژه</p>
           </div>
         </div>

@@ -88,9 +88,9 @@ function getSafeExtension(fileName: string): string {
   return match?.[1].toLowerCase() ?? "";
 }
 
-function createProductImageKey(fileName: string): string {
+function createProductImageKey(fileName: string, folder = "products"): string {
   const extension = getSafeExtension(fileName);
-  return `products/${Date.now()}-${randomUUID()}${extension}`;
+  return `${folder}/${Date.now()}-${randomUUID()}${extension}`;
 }
 
 export function getProductImageUrl(key: string): string {
@@ -196,6 +196,7 @@ export async function deleteProductImage(
 export async function uploadProductImage(
   file: File,
   fileName: string,
+  folder: "products" | "content" = "products",
 ): Promise<UploadedProductImage> {
   const { bucket } = getStorageConfig();
 
@@ -207,7 +208,7 @@ export async function uploadProductImage(
     throw new Error("Product image file is empty.");
   }
 
-  const key = createProductImageKey(fileName);
+  const key = createProductImageKey(fileName, folder);
   const arrayBuffer = await file.arrayBuffer();
   const body = Buffer.from(arrayBuffer);
 

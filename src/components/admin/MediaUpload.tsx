@@ -1,0 +1,133 @@
+/* eslint-disable @next/next/no-img-element -- Admin-managed storage URLs and upload previews use native images. */
+"use client";
+import { useUploadStatus } from "@/components/admin/ActionForm";
+import { useState } from "react";
+import { ImagePlus, LoaderCircle, X } from "lucide-react";
+export default function MediaUpload({
+  name = "image",
+  initialValue = "",
+  value,
+  onChange,
+}: {
+  name?: string;
+  initialValue?: string;
+  value?: string;
+  onChange?: (url: string) => void;
+}) {
+  const uploadStatus = useUploadStatus();
+  const [local, setLocal] = useState(initialValue);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const url = value ?? local;
+  function change(next: string) {
+    setLocal(next);
+    onChange?.(next);
+  }
+  async function upload(file?: File) {
+    if (!file) return;
+    if (
+      file.size > 10 * 1024 * 1024 ||
+      ![
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/avif",
+        "image/gif",
+      ].includes(file.type)
+    ) {
+      setError("تصویر معتبر با حجم حداکثر ۱۰ مگابایت انتخاب کنید.");
+      return;
+    }
+    setBusy(true);
+    uploadStatus(true);
+    setError("");
+    try {
+      const data = new FormData();
+      data.set("file", file);
+      const response = await fetch("/api/admin/media", {
+        method: "POST",
+        body: data,
+      });
+      const body = await response.json();
+      if (!response.ok)
+        throw new Error(body.error || "بارگذاری تصویر ناموفق بود.");
+      change(body.image.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "ارتباط برقرار نشد.");
+    } finally {
+      setBusy(false);
+      uploadStatus(false);
+    }
+  }
+  return (
+    <div className="space-y-3">
+      <input type="hidden" name={name} value={url} />
+      <div className="flex items-center gap-4 rounded-xl border border-dashed border-border bg-background p-3">
+        <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
+          {url ? (
+            <img
+              src={url}
+              alt="پیش‌نمایش تصویر"
+              className="h-full w-full object-contain"
+            />
+          ) : (
+            <ImagePlus className="size-7 text-muted-foreground" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-primary">
+            {busy ? (
+              <LoaderCircle className="size-4 animate-spin" />
+            ) : (
+              <ImagePlus className="size-4" />
+            )}
+            {busy ? "در حال بارگذاری…" : "انتخاب و بارگذاری تصویر"}
+            <input
+              aria-label="انتخاب تصویر"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+              disabled={busy}
+              className="sr-only"
+              onChange={(e) => {
+                void upload(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <p className="mt-2 text-[10px] leading-5 text-muted-foreground">
+            حداکثر ۱۰ مگابایت · تصویر مربع برای دسته‌بندی
+          </p>
+          {url && (
+            <button
+              type="button"
+              onClick={() => change("")}
+              className="mt-1 inline-flex items-center gap-1 text-xs text-destructive"
+            >
+              <X className="size-3" />
+              حذف تصویر
+            </button>
+          )}
+        </div>
+      </div>
+      <label className="block space-y-1 text-xs text-muted-foreground">
+        <span>یا نشانی تصویر</span>
+        <input
+          dir="ltr"
+          value={url}
+          onChange={(e) => change(e.target.value)}
+          placeholder="https://…"
+        />
+      </label>
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+      {busy && (
+        <p role="status" className="text-xs text-muted-foreground">
+          پس از پایان بارگذاری، تغییرات فرم را ذخیره کنید.
+        </p>
+      )}
+    </div>
+  );
+}

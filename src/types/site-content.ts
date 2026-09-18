@@ -1,0 +1,40 @@
+export interface BannerContent {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  cta: string;
+  href: string;
+  image: string;
+}
+export interface HomeSection {
+  id: string;
+  title: string;
+  visible: boolean;
+  limit: number;
+}
+export interface ArticleContent {
+  slug: string;
+  title: string;
+  summary: string;
+  published: boolean;
+  sections: { title: string; text: string }[];
+}
+export interface SiteContent {
+  faqs: { question: string; answer: string }[];
+  storeName: string;
+  tagline: string;
+  description: string;
+  announcement: string;
+  phone: string;
+  email: string;
+  address: string;
+  hero: BannerContent[];
+  promos: BannerContent[];
+  sections: HomeSection[];
+  brands: { name: string; image: string; href: string }[];
+  trust: { title: string; description: string }[];
+  navigation: { label: string; href: string }[];
+  articles: ArticleContent[];
+  pages: { slug: string; title: string; text: string; published: boolean }[];
+}

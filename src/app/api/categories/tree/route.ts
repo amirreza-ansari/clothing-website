@@ -12,6 +12,8 @@ interface CategoryTree {
   slug: string;
   icon: string | null;
   order: number;
+  image: string;
+  showOnHome: boolean;
   children?: CategoryTree[];
 }
 
@@ -31,6 +33,8 @@ export async function GET() {
         slug: cat.slug,
         icon: cat.icon ?? null,
         order: cat.order,
+        image: cat.image ?? "",
+        showOnHome: cat.showOnHome ?? true,
         children: [],
       });
     });

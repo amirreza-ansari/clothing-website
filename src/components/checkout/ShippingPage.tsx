@@ -18,8 +18,6 @@ import {
   Truck,
   Zap,
 } from "lucide-react";
-import NavbarClient from "@/components/landing/NavbarClient";
-import Footer from "@/components/landing/Footer";
 import ShippingBreadcrumb from "./ShippingBreadcrumb";
 import AddressStep from "./AddressStep";
 import { Button } from "@/components/ui/button";
@@ -597,7 +595,7 @@ function LegalOrderCard() {
   );
 }
 
-export default function ShippingPage({ user }: { user: AuthUser | null }) {
+export default function ShippingPage({ user, navbar, footer }: { user: AuthUser | null; navbar: React.ReactNode; footer: React.ReactNode }) {
   const router = useRouter();
   const isClientReady = useCheckoutReady();
   const cartIsEmpty = useCartStore((state) => state.items.length === 0);
@@ -782,7 +780,7 @@ export default function ShippingPage({ user }: { user: AuthUser | null }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <NavbarClient user={user} />
+      {navbar}
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-6">
         <ShippingBreadcrumb />
@@ -816,7 +814,7 @@ export default function ShippingPage({ user }: { user: AuthUser | null }) {
         <div className="h-24 lg:hidden" />
       </main>
 
-      <Footer />
+      {footer}
       <MobileCheckoutBar />
 
       {toast ? (

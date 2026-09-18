@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ContentPage from "@/components/content/ContentPage";
-import { articles } from "@/data/articles";
+import { getSiteContent } from "@/lib/site-content";
 
-export function generateStaticParams() { return articles.map(({ slug }) => ({ slug })); }
+export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const article = articles.find(item => item.slug === slug);
+  const article = (await getSiteContent()).articles.find(item => item.slug === slug && item.published);
   return { title: article ? `${article.title} | لامرد لپ‌تاپ` : "راهنما یافت نشد", description: article?.summary };
 }
 export default async function ArticlePage({ params }: PageProps<"/blog/[slug]">) {
   const { slug } = await params;
-  const article = articles.find(item => item.slug === slug);
+  const article = (await getSiteContent()).articles.find(item => item.slug === slug && item.published);
   if (!article) notFound();
   return <ContentPage title={article.title} description={article.summary}>
     <article className="max-w-3xl space-y-8 rounded-2xl border border-border bg-card p-6 sm:p-8">{article.sections.map(section => <section key={section.title}>

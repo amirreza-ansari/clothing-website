@@ -97,7 +97,10 @@ export async function getSessionUserId(): Promise<string | null> {
 
   const expectedSignature = sign(`${userId}.${token}`);
 
-  return safeEqual(signature, expectedSignature) ? userId : null;
+  if (!safeEqual(signature, expectedSignature)) return null;
+  await connectDB();
+  const activeUser = await UserModel.exists({ _id: userId, isBlocked: { $ne: true } });
+  return activeUser ? userId : null;
 }
 
 export async function destroyUserSession(): Promise<void> {

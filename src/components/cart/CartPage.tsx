@@ -1,8 +1,6 @@
 "use client";
 
 import { LoadingStatus, Skeleton } from "@/components/feedback/Loading";
-import NavbarClient from "@/components/landing/NavbarClient";
-import Footer from "@/components/landing/Footer";
 import CartBreadcrumb from "./CartBreadcrumb";
 import CartItemList from "./CartItemList";
 import CartMobileCheckoutBar from "./CartMobileCheckoutBar";
@@ -11,13 +9,13 @@ import EmptyCart from "./EmptyCart";
 import type { AuthUser } from "@/types/user";
 import { useCartStore } from "@/store/useCartStore";
 
-export default function CartPage({ user }: { user: AuthUser | null }) {
+export default function CartPage({ navbar, footer }: { user: AuthUser | null; navbar: React.ReactNode; footer: React.ReactNode }) {
   const hasHydrated = useCartStore((state) => state.hasHydrated);
   const hasItems = useCartStore((state) => state.items.length > 0);
 
   return (
     <div className="min-h-screen bg-background">
-      <NavbarClient user={user} />
+      {navbar}
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-6">
         <CartBreadcrumb />
@@ -40,7 +38,7 @@ export default function CartPage({ user }: { user: AuthUser | null }) {
         <div className="h-24 lg:hidden" />
       </main>
 
-      <Footer />
+      {footer}
       {hasItems ? <CartMobileCheckoutBar /> : null}
     </div>
   );

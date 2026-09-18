@@ -1,35 +1,147 @@
+/* eslint-disable @next/next/no-img-element -- Admin-managed storage URLs and upload previews use native images. */
 "use client";
-
-import { Laptop, Monitor, Mouse, Headphones, Cable, Gamepad2, Tablet, HardDrive } from "lucide-react";
-
-const categories = [
-  { name: "لپ‌تاپ", icon: Laptop, href: "/category/laptop", color: "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400" },
-  { name: "مانیتور", icon: Monitor, href: "/category/monitor", color: "bg-cyan-50 text-cyan-600 dark:bg-cyan-950/50 dark:text-cyan-400" },
-  { name: "گیمینگ", icon: Gamepad2, href: "/category/gaming", color: "bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400" },
-  { name: "لوازم جانبی", icon: Mouse, href: "/category/accessories", color: "bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400" },
-  { name: "هدفون", icon: Headphones, href: "/category/headphones", color: "bg-pink-50 text-pink-600 dark:bg-pink-950/50 dark:text-pink-400" },
-  { name: "تبلت", icon: Tablet, href: "/category/tablet", color: "bg-green-50 text-green-600 dark:bg-green-950/50 dark:text-green-400" },
-  { name: "کابل", icon: Cable, href: "/category/cables", color: "bg-yellow-50 text-yellow-600 dark:bg-yellow-950/50 dark:text-yellow-400" },
-  { name: "تعمیرات", icon: HardDrive, href: "/category/repairs", color: "bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400" },
-];
-
-export default function CategoryIcons() {
+import Link from "next/link";
+import { useId, useRef } from "react";
+import {
+  Laptop,
+  Monitor,
+  Mouse,
+  Headphones,
+  Cable,
+  Gamepad2,
+  Tablet,
+  HardDrive,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useResource } from "@/hooks/use-resource";
+import RequestError from "@/components/feedback/RequestError";
+import CarouselArrows from "@/components/landing/CarouselArrows";
+interface Category {
+  _id: string;
+  name: string;
+  slug: string;
+  image?: string;
+  icon: string | null;
+  showOnHome?: boolean;
+  order?: number;
+  children?: Category[];
+}
+function isCategories(value: unknown): value is Category[] {
   return (
-    <section className="my-12">
-      <div className="grid grid-cols-4 gap-4 sm:grid-cols-8">
-        {categories.map((cat) => (
-          <a
-            key={cat.name}
-            href={cat.href}
-            className="group flex flex-col items-center gap-3 rounded-xl p-4 transition-all hover:scale-105"
-          >
-            <div className={`flex size-16 items-center justify-center rounded-full ${cat.color} transition-all group-hover:shadow-lg`}>
-              <cat.icon className="size-8" />
-            </div>
-            <span className="text-center text-xs font-medium text-foreground sm:text-sm">{cat.name}</span>
-          </a>
-        ))}
+    Array.isArray(value) &&
+    value.every(
+      (v) =>
+        v &&
+        typeof v === "object" &&
+        typeof v._id === "string" &&
+        typeof v.name === "string" &&
+        typeof v.slug === "string" &&
+        (!v.children || isCategories(v.children)),
+    )
+  );
+}
+const icons: Record<string, LucideIcon> = {
+  Laptop,
+  Monitor,
+  Mouse,
+  Headphones,
+  Cable,
+  Gamepad2,
+  Tablet,
+  HardDrive,
+};
+function flatten(rows: Category[]): Category[] {
+  return rows.flatMap((row) => [row, ...flatten(row.children ?? [])]);
+}
+export default function CategoryIcons({
+  title = "دسته‌بندی محصولات",
+}: {
+  title?: string;
+}) {
+  const { data, loading, error, retry } = useResource(
+    "/api/categories/tree",
+    isCategories,
+  );
+  const categories = flatten(data ?? [])
+    .filter((c) => c.showOnHome !== false)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const rail = useRef<HTMLDivElement>(null);
+  const railId = useId();
+  function scroll(direction: number) {
+    rail.current?.scrollBy({
+      left: direction * 300,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }
+  return (
+    <section className="my-12" aria-label={title}>
+      <div className="mb-5">
+        <h2 className="text-xl font-extrabold sm:text-2xl">{title}</h2>
       </div>
+      {error ? (
+        <RequestError message={error} onRetry={retry} />
+      ) : (
+        <div className="relative">
+          <div
+            id={railId}
+            ref={rail}
+            tabIndex={0}
+            aria-label="فهرست افقی دسته‌بندی‌ها"
+            className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6"
+          >
+            {loading
+              ? Array.from({ length: 8 }, (_, i) => (
+                  <div
+                    key={i}
+                    className="animate-pulse motion-reduce:animate-none h-36 w-28 shrink-0 rounded-2xl bg-muted"
+                  />
+                ))
+              : categories.map((category) => {
+                  const Icon = icons[category.icon ?? ""] ?? Laptop;
+                  return (
+                    <Link
+                      key={category._id}
+                      href={`/category/${category.slug}`}
+                      className="group flex w-28 shrink-0 snap-start flex-col items-center gap-3 rounded-2xl p-2 text-center sm:w-32"
+                    >
+                      <div className="relative flex size-24 items-center justify-center overflow-hidden rounded-3xl border border-border/70 bg-card shadow-card transition-transform group-hover:-translate-y-1 group-hover:border-primary/40">
+                        {category.image ? (
+                          <img
+                            src={category.image}
+                            alt={category.name}
+                            className="size-full object-contain p-3"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <Icon className="size-10 text-primary" />
+                        )}
+                      </div>
+                      <span className="text-xs font-bold leading-6 sm:text-sm">
+                        {category.name}
+                      </span>
+                    </Link>
+                  );
+                })}
+            {!loading && !categories.length && (
+              <p className="text-sm text-muted-foreground">
+                هنوز دسته‌بندی‌ای برای نمایش ثبت نشده است.
+              </p>
+            )}
+          </div>
+          <CarouselArrows
+            onPrevious={() => scroll(1)}
+            onNext={() => scroll(-1)}
+            previousLabel="دسته‌بندی‌های قبلی"
+            nextLabel="دسته‌بندی‌های بعدی"
+            controls={railId}
+            disabled={loading || !categories.length}
+            // Center on the 96px image: 8px rail + 8px card padding + 48px.
+            centerClassName="top-16"
+          />
+        </div>
+      )}
     </section>
   );
 }

@@ -31,7 +31,7 @@ export async function adminLogin(
     path: "/",
   });
 
-  redirect("/admin/products");
+  redirect("/admin/overview");
 }
 
 export async function adminLogout(): Promise<void> {
