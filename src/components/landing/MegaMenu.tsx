@@ -1,12 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
+import styles from "./MegaMenu.module.css";
 import Link from "next/link";
 import { useResource } from "@/hooks/use-resource";
 import RequestError from "@/components/feedback/RequestError";
 import { LoadingStatus } from "@/components/feedback/Loading";
 import {
   Cable,
+  Cpu,
+  Grid2X2,
+  HardDrive,
+  Keyboard,
+  LayoutGrid,
+  Smartphone,
+  Tablet,
   ChevronDown,
   ChevronLeft,
   Gamepad2,
@@ -51,6 +61,13 @@ function isCategories(value: unknown): value is Category[] {
 const iconMap: Record<string, LucideIcon> = {
   Laptop,
   Cable,
+  Cpu,
+  Grid2X2,
+  HardDrive,
+  Keyboard,
+  LayoutGrid,
+  Smartphone,
+  Tablet,
   Monitor,
   Headphones,
   Mouse,
@@ -58,6 +75,12 @@ const iconMap: Record<string, LucideIcon> = {
   Briefcase,
   Sparkles,
 };
+
+function categoryIcon(name: string | null) {
+  return Object.entries(iconMap).find(
+    ([key]) => key.toLowerCase() === name?.toLowerCase(),
+  )?.[1] ?? LayoutGrid;
+}
 
 interface MegaMenuProps {
   navigation: { label: string; href: string }[];
@@ -75,7 +98,74 @@ export default function MegaMenu({
     isCategories,
   );
   const categories = data ?? [];
+  const pathname = usePathname();
+  const [openPath, setOpenPath] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const isOpen = openPath === pathname;
+  const selectedCategory = categories.find((category) => category._id === activeCategory) ?? categories[0];
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const focusCategoryOnOpen = useRef(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function cancelClose() {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+  }
+
+  function closeMenu() {
+    cancelClose();
+    focusCategoryOnOpen.current = false;
+    setOpenPath(null);
+  }
+
+  function openMenu() {
+    cancelClose();
+    setOpenPath(pathname);
+  }
+
+  function scheduleClose() {
+    cancelClose();
+    closeTimer.current = setTimeout(() => setOpenPath(null), 160);
+  }
+
+  useEffect(() => () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !data || !focusCategoryOnOpen.current) return;
+    if (document.activeElement === triggerRef.current) {
+      navRef.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
+    }
+    focusCategoryOnOpen.current = false;
+  }, [isOpen, data]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const nav = navRef.current;
+    function updatePosition() {
+      if (window.innerWidth < 1024) setOpenPath(null);
+      if (nav) nav.style.setProperty("--menu-top", `${nav.getBoundingClientRect().bottom}px`);
+    }
+    function dismiss(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+      setOpenPath(null);
+      if (nav?.contains(document.activeElement)) triggerRef.current?.focus();
+    }
+    updatePosition();
+    const observer = new ResizeObserver(updatePosition);
+    if (nav?.parentElement) observer.observe(nav.parentElement);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, { passive: true });
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition);
+      document.removeEventListener("keydown", dismiss);
+    };
+  }, [isOpen]);
 
   const menuItems = [
     { label: "دسته‌بندی‌ها", href: "#", icon: ChevronDown, hasDropdown: true },
@@ -84,114 +174,190 @@ export default function MegaMenu({
 
   return (
     <>
+      {isOpen && createPortal(
+        <div
+          aria-hidden="true"
+          className={styles.backdrop}
+          onClick={closeMenu}
+          onMouseEnter={scheduleClose}
+        />,
+        document.body,
+      )}
       <nav
+        ref={navRef}
         aria-label="پیوندهای فروشگاه"
-        className="hidden border-t border-border bg-card lg:block"
-        onMouseLeave={() => setActiveCategory(null)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") setActiveCategory(null);
+        className={`relative hidden border-t border-border bg-card lg:block ${styles.navigation}`}
+        onMouseEnter={cancelClose}
+        onMouseLeave={scheduleClose}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) closeMenu();
         }}
       >
         <div className="mx-auto max-w-7xl px-4">
           <ul className="flex items-center gap-1">
-            {menuItems.map((item, idx) => (
-              <li key={idx} className="relative group">
-                {item.hasDropdown ? (
-                  <button
-                    type="button"
-                    aria-expanded={Boolean(activeCategory)}
-                    aria-controls="store-category-menu"
-                    className="flex items-center gap-1 px-4 py-3 text-sm font-medium hover:text-primary"
-                    onMouseEnter={() => setActiveCategory("open")}
-                    onClick={() =>
-                      setActiveCategory(activeCategory ? null : "open")
-                    }
-                  >
-                    {item.label}
-                    <ChevronDown className="size-4" />
-                  </button>
-                ) : (
-                  <Link
-                    href={item.href}
-                    onMouseEnter={() => setActiveCategory(null)}
-                    className="block px-4 py-3 text-sm font-medium hover:text-primary"
-                  >
-                    {item.label}
-                  </Link>
-                )}
+            <li className="shrink-0">
+              <button
+                ref={triggerRef}
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls="store-category-menu"
+                className={`${styles.trigger} ${isOpen ? styles.triggerActive : ""}`}
+                onMouseEnter={openMenu}
+                onClick={() => isOpen ? closeMenu() : openMenu()}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    focusCategoryOnOpen.current = true;
+                    openMenu();
+                    navRef.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
+                  }
+                }}
+              >
+                <LayoutGrid className="size-[18px]" aria-hidden="true" />
+                دسته‌بندی‌ها
+                <ChevronDown className={`size-3.5 transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+              </button>
+            </li>
+            <li aria-hidden="true" className="mx-3 h-5 w-px bg-border" />
+            {navigation.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onMouseEnter={closeMenu}
+                  onFocus={closeMenu}
+                  className="block px-4 py-3.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+                >
+                  {item.label}
+                </Link>
               </li>
             ))}
           </ul>
         </div>
 
-        {activeCategory && (
-          <div
-            id="store-category-menu"
-            className="absolute left-0 right-0 max-h-[70vh] overflow-y-auto border-t border-border bg-card shadow-lg"
-            onMouseEnter={() => setActiveCategory("open")}
-            onMouseLeave={() => setActiveCategory(null)}
-          >
-            <div className="mx-auto max-w-7xl px-4 py-6">
-              {loading && (
-                <LoadingStatus label="در حال بارگذاری دسته‌بندی‌ها" />
-              )}
-              {error && <RequestError message={error} onRetry={retry} />}
-              {!loading && !error && !categories.length && (
-                <p className="text-sm text-muted-foreground">
-                  هنوز دسته‌بندی‌ای ثبت نشده است.
-                </p>
-              )}
-              <div className="grid grid-cols-3 gap-8">
-                {categories.map((cat) => {
-                  const Icon = cat.icon ? iconMap[cat.icon] : Laptop;
-                  return (
-                    <div key={cat._id}>
-                      <div className="mb-4 flex items-center gap-2 text-sm font-bold text-primary">
-                        {Icon && <Icon className="size-5" />}
-                        <a
-                          href={`/category/${cat.slug}`}
-                          className="hover:underline"
-                        >
-                          {cat.name}
-                        </a>
-                      </div>
-                      <ul className="space-y-2">
-                        {cat.children?.map((child) => {
-                          const ChildIcon = child.icon
-                            ? iconMap[child.icon]
-                            : null;
-                          return (
-                            <li key={child._id}>
-                              <a
-                                href={`/category/${child.slug}`}
-                                className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                              >
-                                {ChildIcon && <ChildIcon className="size-4" />}
-                                <span>{child.name}</span>
-                              </a>
-                              {child.children && child.children.length > 0 && (
-                                <ul className="mr-6 mt-1 space-y-1">
-                                  {child.children.map((subChild) => (
-                                    <li key={subChild._id}>
-                                      <a
-                                        href={`/category/${subChild.slug}`}
-                                        className="flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                                      >
-                                        <ChevronLeft className="size-3" />
-                                        {subChild.name}
-                                      </a>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
+        {isOpen && (
+          <div className={styles.positioner} onMouseEnter={cancelClose}>
+            <div id="store-category-menu" className={styles.menu}>
+              {loading ? (
+                <div className="flex min-h-72 items-center justify-center p-8">
+                  <LoadingStatus label="در حال بارگذاری دسته‌بندی‌ها" />
+                </div>
+              ) : error ? (
+                <div className="p-8"><RequestError message={error} onRetry={retry} /></div>
+              ) : !selectedCategory ? (
+                <div className="flex min-h-56 flex-col items-center justify-center gap-4 p-8">
+                  <LayoutGrid className="size-8 text-primary" aria-hidden="true" />
+                  <p className="text-sm text-muted-foreground">هنوز دسته‌بندی‌ای ثبت نشده است.</p>
+                  <Link href="/products" onClick={closeMenu} className="text-sm font-bold text-primary">مشاهده همه محصولات</Link>
+                </div>
+              ) : (
+                <div className={styles.layout}>
+                  <div className={styles.sidebar}>
+                    <p className={styles.eyebrow}>دسته‌بندی محصولات</p>
+                    <div
+                      role="tablist"
+                      aria-label="دسته‌بندی محصولات"
+                      aria-orientation="vertical"
+                      className={styles.categoryList}
+                      onKeyDown={(event) => {
+                        const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+                        if (!keys.includes(event.key)) return;
+                        event.preventDefault();
+                        const current = categories.findIndex((category) => category._id === selectedCategory._id);
+                        const next = event.key === "Home" ? 0 : event.key === "End" ? categories.length - 1 : (current + (event.key === "ArrowDown" ? 1 : -1) + categories.length) % categories.length;
+                        setActiveCategory(categories[next]._id);
+                        event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+                      }}
+                    >
+                      {categories.map((category) => {
+                        const Icon = categoryIcon(category.icon);
+                        const selected = category._id === selectedCategory._id;
+                        return (
+                          <button
+                            key={category._id}
+                            id={`category-tab-${category._id}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={selected}
+                            aria-controls="store-category-panel"
+                            tabIndex={selected ? 0 : -1}
+                            className={`${styles.category} ${selected ? styles.categoryActive : ""}`}
+                            onMouseEnter={() => setActiveCategory(category._id)}
+                            onFocus={() => setActiveCategory(category._id)}
+                            onClick={() => setActiveCategory(category._id)}
+                          >
+                            <Icon className="size-5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+                            <span className="flex-1">{category.name}</span>
+                            <ChevronLeft className="size-3.5 shrink-0" aria-hidden="true" />
+                          </button>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
+                    <Link href="/products" className={styles.allProducts} onClick={closeMenu}>
+                      <Grid2X2 className="size-4" aria-hidden="true" />
+                      همه محصولات فروشگاه
+                      <ChevronLeft className="mr-auto size-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+
+                  <div
+                    key={selectedCategory._id}
+                    id="store-category-panel"
+                    role="tabpanel"
+                    aria-labelledby={`category-tab-${selectedCategory._id}`}
+                    tabIndex={0}
+                    className={styles.content}
+                  >
+                    <div className={styles.contentHeader}>
+                      <div>
+                        <p className="mb-1.5 text-[11px] text-muted-foreground">دنیای تکنولوژی، انتخاب شما</p>
+                        <h2 className="text-lg font-extrabold">{selectedCategory.name}</h2>
+                      </div>
+                      <Link href={`/category/${selectedCategory.slug}`} onClick={closeMenu} className={styles.browseLink}>
+                        همه محصولات {selectedCategory.name}
+                        <ChevronLeft className="size-4 shrink-0" aria-hidden="true" />
+                      </Link>
+                    </div>
+
+                    {selectedCategory.children?.length ? (
+                      <div className={styles.columns}>
+                        {selectedCategory.children.map((child) => (
+                          <section key={child._id} className={styles.group}>
+                            <h3>
+                              <Link href={`/category/${child.slug}`} className={styles.groupTitle} onClick={closeMenu}>
+                                <span>{child.name}</span>
+                                <ChevronLeft className="size-3.5 shrink-0" aria-hidden="true" />
+                              </Link>
+                            </h3>
+                            {child.children?.length ? (
+                              <ul className="mt-3 space-y-1">
+                                {child.children.map((subChild) => (
+                                  <li key={subChild._id}>
+                                    <Link href={`/category/${subChild.slug}`} className={styles.childLink} onClick={closeMenu}>
+                                      {subChild.name}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <Link href={`/category/${child.slug}`} className={`${styles.childLink} mt-3`} onClick={closeMenu}>مشاهده محصولات</Link>
+                            )}
+                          </section>
+                        ))}
+                      </div>
+                    ) : (
+                      <Link href={`/category/${selectedCategory.slug}`} onClick={closeMenu} className={styles.emptyCategory}>
+                        <Monitor className="size-10 text-primary" strokeWidth={1.3} aria-hidden="true" />
+                        <span className="font-bold">محصولات {selectedCategory.name} را ببینید</span>
+                        <span className="flex items-center gap-2 text-xs text-primary">مشاهده و مقایسه محصولات <ChevronLeft className="size-3.5" aria-hidden="true" /></span>
+                      </Link>
+                    )}
+                    <div className={styles.contentFooter}>
+                      <span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-accent" />انتخاب دقیق‌تر، خرید مطمئن‌تر</span>
+                      <Link href="/support" onClick={closeMenu} className="flex items-center gap-1.5 transition-colors hover:text-primary">راهنمای خرید <ChevronLeft className="size-3" aria-hidden="true" /></Link>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
