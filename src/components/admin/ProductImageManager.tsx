@@ -16,6 +16,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { formatImageUploadFeedback, type ImageUploadFeedback } from "@/lib/image-upload-feedback";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,7 +97,11 @@ export function ProductImageManager({
         });
         const data = (await response.json().catch(() => ({}))) as {
           error?: string;
-          image?: { key: string; url: string };
+          image?: {
+            key: string;
+            url: string;
+            optimization?: ImageUploadFeedback;
+          };
         };
 
         if (!response.ok || !data.image) {
@@ -106,7 +111,9 @@ export function ProductImageManager({
         commitImages([...imagesRef.current, data.image.url]);
         showStatus({
           type: "success",
-          text: `${file.name} با موفقیت آپلود شد.`,
+          text: data.image.optimization
+            ? `${file.name} آپلود شد؛ ${formatImageUploadFeedback(data.image.optimization)}`
+            : `${file.name} با موفقیت آپلود شد.`,
         });
       } catch (error) {
         showStatus({
@@ -235,7 +242,11 @@ export function ProductImageManager({
       });
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
-        image?: { key: string; url: string };
+        image?: {
+          key: string;
+          url: string;
+          optimization?: ImageUploadFeedback;
+        };
       };
 
       if (!response.ok || !data.image) {
@@ -245,7 +256,12 @@ export function ProductImageManager({
       const nextImages = [...imagesRef.current];
       nextImages[index] = data.image.url;
       commitImages(nextImages);
-      showStatus({ type: "success", text: "تصویر با موفقیت جایگزین شد." });
+      showStatus({
+        type: "success",
+        text: data.image.optimization
+          ? `تصویر جایگزین شد؛ ${formatImageUploadFeedback(data.image.optimization)}`
+          : "تصویر با موفقیت جایگزین شد.",
+      });
     } catch (error) {
       showStatus({
         type: "error",

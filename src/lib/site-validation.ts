@@ -39,6 +39,25 @@ export function validateSiteSection(
       throw new AdminInputError("تلفن را با ۸ تا ۱۵ رقم انگلیسی وارد کنید.");
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       throw new AdminInputError("ایمیل معتبر نیست.");
+    const imageOptimization = object(v.imageOptimization ?? {});
+    const maxLongEdge = numberField(
+      imageOptimization.maxLongEdge ?? 2048,
+      "حداکثر ضلع تصویر",
+      512,
+      4096,
+    );
+    const quality = numberField(
+      imageOptimization.quality ?? 82,
+      "کیفیت تصویر",
+      60,
+      95,
+    );
+    const targetBytes = numberField(
+      imageOptimization.targetBytes ?? 300 * 1024,
+      "حداکثر حجم تصویر",
+      100 * 1024,
+      1024 * 1024,
+    );
     return {
       storeName: textField(v.storeName, "نام فروشگاه", 80),
       tagline: textField(v.tagline, "شعار", 150, false),
@@ -47,6 +66,7 @@ export function validateSiteSection(
       phone,
       email,
       address: textField(v.address, "آدرس", 500, false),
+      imageOptimization: { maxLongEdge, quality, targetBytes },
     };
   }
   if (scope === "hero" || scope === "promos") {

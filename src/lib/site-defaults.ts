@@ -2,6 +2,7 @@ import { brandLabels } from "@/lib/brand-labels";
 import { defaultSupportQuestions } from "@/data/support";
 import { articles } from "@/data/articles";
 import type { SiteContent } from "@/types/site-content";
+import { DEFAULT_IMAGE_OPTIMIZATION } from "@/lib/image-optimization-settings";
 export const defaultSiteContent: SiteContent = {
   faqs: defaultSupportQuestions.map(([question, answer]) => ({
     question,
@@ -108,4 +109,5 @@ export const defaultSiteContent: SiteContent = {
     published: true,
   })),
   pages: [],
+  imageOptimization: { ...DEFAULT_IMAGE_OPTIMIZATION },
 };

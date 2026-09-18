@@ -17,11 +17,17 @@ Open `/admin` and sign in with `ADMIN_PASSWORD`. The existing product editor, pr
 
 Content is stored in the `SiteContent` collection as a singleton with `_id: storefront`. Existing content is used as the default until the first save. Existing categories need no migration: missing `image` falls back to an icon; missing `showOnHome` means visible. Existing users without `isBlocked` remain active.
 
-Category and content images reuse the existing Liara client and bucket configuration (`LIARA_ENDPOINT`, `LIARA_BUCKET_NAME`, `LIARA_ACCESS_KEY`, `LIARA_SECRET_KEY`, optionally `LIARA_PUBLIC_BASE_URL`). Uploads use the `content/` prefix, validate raster format/signature and enforce the existing 10 MB maximum. The bucket must serve public images. Removing/replacing a content reference does not delete the stored object, since it may be shared elsewhere. Product image storage keeps its original `products/` behavior.
+All upload routes optimize images before writing to Liara, using the existing bucket configuration (`LIARA_ENDPOINT`, `LIARA_BUCKET_NAME`, `LIARA_ACCESS_KEY`, `LIARA_SECRET_KEY`, optionally `LIARA_PUBLIC_BASE_URL`). The bucket must serve public images. Content keeps the `content/` prefix and products keep `products/`.
+
+Still images, including transparent PNGs, become WebP with a default budget of **300 × 1024 bytes**. The optimizer starts at quality 82 and a maximum 2048px long edge, tries quality down to 60, and reduces dimensions if necessary. It preserves aspect ratio, orientation and transparency, never enlarges a small image, and does not reduce the long edge below 640px (or the source size if already smaller). If those quality/dimension floors cannot meet the budget, the upload returns a Persian validation error instead of storing an oversized result. The 10 MB input limit remains; decoded images are limited to 40 million pixels.
+
+In `/admin/settings`, administrators can set the maximum long edge (512–4096px), preferred quality (60–95) and target size (100–1024 KB). Old settings automatically use a 300 KB target without a database migration. Both upload controls show original/stored size and savings. Animated GIFs remain unchanged to preserve animation; the interface identifies this exception. External URLs and existing objects are unchanged. Re-upload an old image to optimize it.
+
+Removing a content reference does not delete its stored object because it may be shared. Product replacement uploads the optimized object before attempting removal of the previous one.
 
 Secrets, courier/payment configuration and infrastructure settings remain server environment variables. Coupon/refund systems are not introduced by these screens. Product-section membership follows the existing catalog rules; discounts and product ratings remain editable in the product editor.
 
-Run `npm run db:sync-indexes` as part of the normal database deployment process to include the new collection index. No runtime dependency was added; the interface uses the installed Lucide and Radix packages.
+Run `npm run db:sync-indexes` as part of the normal database deployment process to include the new collection index. Image processing uses the direct `sharp` runtime dependency; the interface uses the installed Lucide and Radix packages.
 
 ## Verification
 

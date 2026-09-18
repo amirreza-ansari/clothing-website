@@ -8,6 +8,7 @@ import {
   uploadProductImage,
   validateProductImageFile,
 } from "@/lib/storage-helper";
+import { getImageOptimizationSettings } from "@/lib/image-optimization";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,12 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const file = readProductImageFile(formData);
     validateProductImageFile(file);
-    const image = await uploadProductImage(file, file.name);
+    const image = await uploadProductImage(
+      file,
+      file.name,
+      "products",
+      await getImageOptimizationSettings(),
+    );
 
     return NextResponse.json({ image }, { status: 201 });
   } catch (error) {

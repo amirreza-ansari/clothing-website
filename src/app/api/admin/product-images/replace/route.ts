@@ -11,6 +11,7 @@ import {
   replaceProductImage,
   validateProductImageFile,
 } from "@/lib/storage-helper";
+import { getImageOptimizationSettings } from "@/lib/image-optimization";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,12 @@ export async function POST(request: Request) {
     const file = readProductImageFile(formData);
     validateProductImageFile(file);
     const previousReference = readPreviousImageReference(formData);
-    const image = await replaceProductImage(file, file.name, previousReference ?? undefined);
+    const image = await replaceProductImage(
+      file,
+      file.name,
+      previousReference ?? undefined,
+      await getImageOptimizationSettings(),
+    );
 
     return NextResponse.json({ image }, { status: 201 });
   } catch (error) {

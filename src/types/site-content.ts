@@ -37,4 +37,11 @@ export interface SiteContent {
   navigation: { label: string; href: string }[];
   articles: ArticleContent[];
   pages: { slug: string; title: string; text: string; published: boolean }[];
+  imageOptimization: ImageOptimizationSettings;
+}
+
+export interface ImageOptimizationSettings {
+  maxLongEdge: number;
+  quality: number;
+  targetBytes: number;
 }

@@ -3,6 +3,9 @@
 import { useUploadStatus } from "@/components/admin/ActionForm";
 import { useState } from "react";
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
+
+import { formatImageUploadFeedback, type ImageUploadFeedback } from "@/lib/image-upload-feedback";
+
 export default function MediaUpload({
   name = "image",
   initialValue = "",
@@ -18,13 +21,16 @@ export default function MediaUpload({
   const [local, setLocal] = useState(initialValue);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [optimization, setOptimization] = useState<ImageUploadFeedback | null>(null);
   const url = value ?? local;
   function change(next: string) {
+    setOptimization(null);
     setLocal(next);
     onChange?.(next);
   }
   async function upload(file?: File) {
     if (!file) return;
+    setOptimization(null);
     if (
       file.size > 10 * 1024 * 1024 ||
       ![
@@ -52,6 +58,7 @@ export default function MediaUpload({
       if (!response.ok)
         throw new Error(body.error || "بارگذاری تصویر ناموفق بود.");
       change(body.image.url);
+      setOptimization(body.image.optimization ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "ارتباط برقرار نشد.");
     } finally {
@@ -126,6 +133,11 @@ export default function MediaUpload({
       {busy && (
         <p role="status" className="text-xs text-muted-foreground">
           پس از پایان بارگذاری، تغییرات فرم را ذخیره کنید.
+        </p>
+      )}
+      {optimization && !busy && (
+        <p role="status" className="text-xs text-emerald-700 dark:text-emerald-400">
+          {formatImageUploadFeedback(optimization)}
         </p>
       )}
     </div>

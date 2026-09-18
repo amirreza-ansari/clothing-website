@@ -9,6 +9,7 @@ import {
   uploadProductImage,
   validateProductImageFile,
 } from "@/lib/storage-helper";
+import { getImageOptimizationSettings } from "@/lib/image-optimization";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,12 @@ export async function POST(request: Request) {
     const header = new Uint8Array(await file.slice(0, 32).arrayBuffer());
     if (!matchesImageSignature(header, file.type))
       throw new ProductImageError("محتوای فایل با فرمت تصویر مطابقت ندارد.");
-    const image = await uploadProductImage(file, file.name, "content");
+    const image = await uploadProductImage(
+      file,
+      file.name,
+      "content",
+      await getImageOptimizationSettings(),
+    );
 
     return NextResponse.json({ image }, { status: 201 });
   } catch (error) {

@@ -3,6 +3,15 @@ import { randomUUID } from "node:crypto";
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { s3 } from "@/lib/s3";
 import { normalizeLiaraEndpoint } from "@/lib/storage-config";
+import {
+  ALLOWED_PRODUCT_IMAGE_TYPES,
+  MAX_PRODUCT_IMAGE_BYTES,
+  ProductImageError,
+} from "@/lib/image-upload-policy";
+import { optimizeImageFile } from "@/lib/image-optimization";
+import type { ImageOptimizationSettings } from "@/types/site-content";
+
+export { ALLOWED_PRODUCT_IMAGE_TYPES, MAX_PRODUCT_IMAGE_BYTES, ProductImageError } from "@/lib/image-upload-policy";
 
 type StorageConfig = {
   endpoint: string;
@@ -13,24 +22,17 @@ type StorageConfig = {
 export type UploadedProductImage = {
   key: string;
   url: string;
+  optimization: {
+    originalBytes: number;
+    optimizedBytes: number;
+    savingsPercent: number;
+    width: number;
+    height: number;
+    format: "webp" | "png" | "gif";
+    targetBytes: number;
+    targetMet: boolean;
+  };
 };
-
-export const MAX_PRODUCT_IMAGE_BYTES = 10 * 1024 * 1024;
-export const ALLOWED_PRODUCT_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-  "image/gif",
-] as const;
-
-export class ProductImageError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ProductImageError";
-  }
-}
 
 function getStorageConfig(): StorageConfig {
   const endpoint = normalizeLiaraEndpoint(process.env.LIARA_ENDPOINT);
@@ -88,8 +90,12 @@ function getSafeExtension(fileName: string): string {
   return match?.[1].toLowerCase() ?? "";
 }
 
-function createProductImageKey(fileName: string, folder = "products"): string {
-  const extension = getSafeExtension(fileName);
+function createProductImageKey(
+  fileName: string,
+  folder = "products",
+  outputExtension?: string,
+): string {
+  const extension = outputExtension ?? getSafeExtension(fileName);
   return `${folder}/${Date.now()}-${randomUUID()}${extension}`;
 }
 
@@ -197,6 +203,7 @@ export async function uploadProductImage(
   file: File,
   fileName: string,
   folder: "products" | "content" = "products",
+  settings?: Partial<ImageOptimizationSettings>,
 ): Promise<UploadedProductImage> {
   const { bucket } = getStorageConfig();
 
@@ -204,21 +211,16 @@ export async function uploadProductImage(
     throw new Error("A product image file is required.");
   }
 
-  if (file.size === 0) {
-    throw new Error("Product image file is empty.");
-  }
-
-  const key = createProductImageKey(fileName, folder);
-  const arrayBuffer = await file.arrayBuffer();
-  const body = Buffer.from(arrayBuffer);
+  const optimized = await optimizeImageFile(file, settings);
+  const key = createProductImageKey(fileName, folder, optimized.extension);
 
   try {
     await s3.send(
       new PutObjectCommand({
         Bucket: bucket,
         Key: key,
-        Body: body,
-        ContentType: file.type || "application/octet-stream",
+        Body: optimized.body,
+        ContentType: optimized.contentType,
       }),
     );
   } catch (error) {
@@ -229,6 +231,16 @@ export async function uploadProductImage(
   return {
     key,
     url: getProductImageUrl(key),
+    optimization: {
+      originalBytes: optimized.originalBytes,
+      optimizedBytes: optimized.optimizedBytes,
+      savingsPercent: optimized.savingsPercent,
+      width: optimized.width,
+      height: optimized.height,
+      format: optimized.contentType.slice("image/".length) as "webp" | "png" | "gif",
+      targetBytes: optimized.targetBytes,
+      targetMet: optimized.targetMet,
+    },
   };
 }
 
@@ -240,8 +252,9 @@ export async function replaceProductImage(
   file: File,
   fileName: string,
   previousReference?: string,
+  settings?: Partial<ImageOptimizationSettings>,
 ): Promise<UploadedProductImage> {
-  const uploaded = await uploadProductImage(file, fileName);
+  const uploaded = await uploadProductImage(file, fileName, "products", settings);
 
   if (previousReference?.trim()) {
     try {

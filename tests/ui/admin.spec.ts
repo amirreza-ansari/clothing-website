@@ -80,6 +80,16 @@ test.describe("admin management", () => {
           image: {
             key: "content/test.png",
             url: "/images/hero/laptop-2026.png",
+            optimization: {
+              originalBytes: 1536 * 1024,
+              optimizedBytes: 280 * 1024,
+              savingsPercent: 82,
+              width: 1600,
+              height: 1000,
+              format: "webp",
+              targetBytes: 300 * 1024,
+              targetMet: true,
+            },
           },
         },
       }),
@@ -93,6 +103,7 @@ test.describe("admin management", () => {
       ),
     });
     await expect(create.getByAltText("پیش‌نمایش تصویر")).toBeVisible();
+    await expect(create.getByRole("status")).toContainText("حجم ذخیره‌شده: ۲۸۰ کیلوبایت");
     await create
       .getByRole("button", { name: "ایجاد دسته‌بندی", exact: true })
       .click();
@@ -135,6 +146,20 @@ test.describe("admin management", () => {
     page.once("dialog", (dialog) => dialog.accept());
     await updated.getByRole("button", { name: "حذف دسته‌بندی" }).click();
     await expect(updated).toHaveCount(0);
+  });
+  test("saves image target size and shows the default for older settings", async ({ page }) => {
+    await login(page);
+    await page.goto("/admin/settings");
+    const target = page.getByLabel("حجم هدف (کیلوبایت)");
+    await expect(target).toHaveValue("300");
+    await target.fill("150");
+    await page.getByRole("button", { name: "ذخیره تغییرات", exact: true }).click();
+    await expect(page.getByRole("status")).toContainText("تغییرات ذخیره");
+    await page.reload();
+    await expect(target).toHaveValue("150");
+    await target.fill("300");
+    await page.getByRole("button", { name: "ذخیره تغییرات", exact: true }).click();
+    await expect(page.getByRole("status")).toContainText("تغییرات ذخیره");
   });
   test("publishes settings and banner content, retains drafts across editor tabs", async ({
     page,
