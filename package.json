@@ -20,12 +20,18 @@
     "staging:checkout": "node --conditions=react-server --import tsx scripts/staging-checkout.ts",
     "orders:reconcile": "node --conditions=react-server --import tsx scripts/orders-reconcile.ts",
     "orders:migrate": "node --conditions=react-server --import tsx scripts/orders-migrate.ts",
-    "chat:evaluate": "node --conditions=react-server --import tsx scripts/chat-evaluate.ts"
+    "chat:evaluate": "node --conditions=react-server --import tsx scripts/chat-evaluate.ts",
+    "blog:migrate": "node --conditions=react-server --import tsx scripts/blog-migrate.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1130.0",
     "@aws-sdk/s3-request-presigner": "^3.1130.0",
     "@next/env": "^16.3.4",
+    "@tiptap/extension-image": "^3.31.3",
+    "@tiptap/extension-table": "^3.31.3",
+    "@tiptap/pm": "^3.31.3",
+    "@tiptap/react": "^3.31.3",
+    "@tiptap/starter-kit": "^3.31.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dotenv": "^17.4.2",

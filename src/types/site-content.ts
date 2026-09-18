@@ -1,3 +1,4 @@
+import type { BlogSettings } from "./blog";
 export interface BannerContent {
   id: string;
   title: string;
@@ -21,6 +22,8 @@ export interface ArticleContent {
   sections: { title: string; text: string }[];
 }
 export interface SiteContent {
+  blog?: BlogSettings;
+  blogMigratedAt?: string;
   faqs: { question: string; answer: string }[];
   storeName: string;
   tagline: string;

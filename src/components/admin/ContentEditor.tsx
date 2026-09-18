@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import {
   ArrowUp,
@@ -37,7 +38,7 @@ const tabs = [
   { id: "brands", label: "برندها", icon: Tags },
   { id: "trust", label: "مزایای خرید", icon: ShieldCheck },
   { id: "navigation", label: "پیوندهای سایت", icon: Link2 },
-  { id: "articles", label: "مجله", icon: BookOpen },
+  { id: "articles", label: "وبلاگ", icon: BookOpen },
   { id: "pages", label: "صفحات", icon: FileText },
   { id: "faqs", label: "پرسش‌های متداول", icon: BookOpen },
 ] as const;
@@ -93,7 +94,7 @@ export default function ContentEditor({ content }: { content: SiteContent }) {
           id={`panel-${t.id}`}
           aria-labelledby={`tab-${t.id}`}
         >
-          <SectionEditor scope={t.id} initial={content} />
+          {t.id === "articles" ? <div className="rounded-2xl border border-border bg-card p-6"><p className="mb-4">مقاله‌ها، دسته‌بندی‌ها و دیدگاه‌ها در بخش وبلاگ مدیریت می‌شوند.</p><Link className="admin-button" href="/admin/blog">مدیریت وبلاگ</Link></div> : <SectionEditor scope={t.id} initial={content} />}
         </div>
       ))}
     </div>

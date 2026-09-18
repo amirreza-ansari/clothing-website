@@ -100,7 +100,7 @@ export const defaultSiteContent: SiteContent = {
     { label: "محصولات", href: "/products" },
     { label: "پیشنهاد شگفت‌انگیز", href: "/deals" },
     { label: "برندها", href: "/brands" },
-    { label: "مجله لامرد", href: "/blog" },
+    { label: "وبلاگ", href: "/blog" },
     { label: "پشتیبانی", href: "/support" },
   ],
   articles: articles.map((article) => ({

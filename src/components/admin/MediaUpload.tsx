@@ -4,24 +4,31 @@ import { useUploadStatus } from "@/components/admin/ActionForm";
 import { useState } from "react";
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
 
-import { formatImageUploadFeedback, type ImageUploadFeedback } from "@/lib/image-upload-feedback";
+import {
+  formatImageUploadFeedback,
+  type ImageUploadFeedback,
+} from "@/lib/image-upload-feedback";
 
 export default function MediaUpload({
   name = "image",
   initialValue = "",
   value,
   onChange,
+  hint = "حداکثر ۱۰ مگابایت · تصویر مربع برای دسته‌بندی",
 }: {
   name?: string;
   initialValue?: string;
   value?: string;
   onChange?: (url: string) => void;
+  hint?: string;
 }) {
   const uploadStatus = useUploadStatus();
   const [local, setLocal] = useState(initialValue);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [optimization, setOptimization] = useState<ImageUploadFeedback | null>(null);
+  const [optimization, setOptimization] = useState<ImageUploadFeedback | null>(
+    null,
+  );
   const url = value ?? local;
   function change(next: string) {
     setOptimization(null);
@@ -102,7 +109,7 @@ export default function MediaUpload({
             />
           </label>
           <p className="mt-2 text-[10px] leading-5 text-muted-foreground">
-            حداکثر ۱۰ مگابایت · تصویر مربع برای دسته‌بندی
+            {hint}
           </p>
           {url && (
             <button
@@ -136,7 +143,10 @@ export default function MediaUpload({
         </p>
       )}
       {optimization && !busy && (
-        <p role="status" className="text-xs text-emerald-700 dark:text-emerald-400">
+        <p
+          role="status"
+          className="text-xs text-emerald-700 dark:text-emerald-400"
+        >
           {formatImageUploadFeedback(optimization)}
         </p>
       )}

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Dialog } from "radix-ui";
 import {
+  BookOpen,
   LayoutDashboard,
   Package,
   Layers3,
@@ -29,6 +30,7 @@ const links = [
   { href: "/admin/orders", label: "سفارش‌ها", icon: ShoppingBag },
   { href: "/admin/users", label: "مشتریان", icon: Users },
   { href: "/admin/reviews", label: "دیدگاه‌ها", icon: MessageSquare },
+  { href: "/admin/blog", label: "وبلاگ", icon: BookOpen },
   { href: "/admin/content", label: "ویترین و محتوا", icon: PanelsTopLeft },
   {
     href: "/admin/pricing",
