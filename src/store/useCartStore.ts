@@ -1,10 +1,13 @@
 "use client";
 
+import { browserStorage } from "@/lib/browser-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { CartItem, CartProductInput } from "@/types/cart";
 
 interface CartState {
+  hasHydrated: boolean;
+  finishHydration: () => void;
   items: CartItem[];
   addItem: (
     product: CartProductInput,
@@ -35,17 +38,21 @@ const sumDiscount = (items: CartItem[]) =>
   );
 
 const clampQuantity = (quantity: number, stock: number) => {
-  const maxQuantity = stock > 0 ? stock : Math.max(quantity, 1);
-  return Math.min(Math.max(Math.round(quantity), 1), maxQuantity);
+  if (!Number.isFinite(stock) || stock <= 0) return 0;
+  const safeQuantity = Number.isFinite(quantity) ? Math.round(quantity) : 1;
+  return Math.min(Math.max(safeQuantity, 1), Math.floor(stock));
 };
 
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
+      hasHydrated: false,
+      finishHydration: () => set({ hasHydrated: true }),
       items: [],
 
       addItem: (product, quantity = 1, options = {}) =>
         set((state) => {
+          if (!Number.isFinite(product.stock) || product.stock < 1) return state;
           const existingItem = state.items.find(
             (item) => item.productId === product.productId,
           );
@@ -56,6 +63,7 @@ export const useCartStore = create<CartState>()(
                 item.productId === product.productId
                   ? {
                       ...item,
+                      ...product,
                       quantity: clampQuantity(
                         item.quantity + quantity,
                         product.stock,
@@ -111,7 +119,7 @@ export const useCartStore = create<CartState>()(
     }),
     {
       name: "lamerd-cart",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => browserStorage),
       partialize: (state) => ({ items: state.items }),
       skipHydration: true,
     },

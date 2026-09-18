@@ -7,7 +7,7 @@ import SortBar from "./SortBar";
 import ProductResults from "./ProductResults";
 
 interface CategoryCatalogProps {
-  categorySlug: string;
+  categorySlug?: string;
 }
 
 export default function CategoryCatalog({
@@ -29,7 +29,6 @@ export default function CategoryCatalog({
           </div>
 
           <ProductResults
-            key={`${categorySlug}:${query}`}
             categorySlug={categorySlug}
             query={query}
           />

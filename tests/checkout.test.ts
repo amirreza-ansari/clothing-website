@@ -21,7 +21,7 @@ test("rejects a demo product with a forged client price", async () => {
         warranty: string;
         price: number;
       }),
-      /Product not found: demo-asus-fx506hf-f15/,
+      /محصول موردنظر یافت نشد/,
     );
   } finally {
     ProductModel.findOne = originalFindOne;
@@ -109,4 +109,11 @@ test("recomputes order line price from the Product document", async () => {
   } finally {
     ProductModel.findOne = originalFindOne;
   }
+});
+
+
+test("paid orders awaiting fulfillment review still report payment success with a clear explanation", () => {
+  const result = derivePaymentResult({ _id: new Types.ObjectId(), paymentStatus: "paid", zarinpalRefId: "123", fulfillmentStatus: "manual" });
+  assert.equal(result.isPaid, true);
+  assert.match(result.message!, /آماده‌سازی سفارش نیاز به بررسی دارد/);
 });

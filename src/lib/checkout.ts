@@ -1,14 +1,17 @@
 import "server-only";
-import { Types } from "mongoose";
+import { AppError } from "@/lib/errors";
+import { Types, type ClientSession } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/models/Order";
 import { ProductModel } from "@/models/Product";
 import { UserModel, IRANIAN_MOBILE_REGEX } from "@/models/User";
-import { registerPostpaidTipaxOrder } from "@/lib/services/tipax";
+import { reserveOrder } from "@/lib/payment-lifecycle";
+export { markOrderPaidAfterZarinPal } from "@/lib/payment-lifecycle";
 import { getSessionUserId } from "@/lib/auth";
 import type { ShippingMethod } from "@/types/order";
 
-export const PACKAGING_FEE = 99_000;
+import { PACKAGING_FEE } from "@/lib/checkout-config";
+export { PACKAGING_FEE } from "@/lib/checkout-config";
 
 const VALID_SHIPPING_METHODS: ShippingMethod[] = ["pishtaz", "tipax", "express"];
 
@@ -42,13 +45,13 @@ export type OrderPaymentResult = {
   isPaid: boolean;
   orderId: string | null;
   refId: string | null;
-  /** Farsi explanation, only set when the order is not paid. */
+  /** Farsi payment failure or fulfillment review explanation. */
   message: string | null;
 };
 
 function assertNonEmptyString(value: unknown, fieldName: string): string {
   if (typeof value !== "string" || !value.trim()) {
-    throw new Error(`${fieldName} is required.`);
+    throw new AppError(`وارد کردن ${fieldName} الزامی است.`);
   }
 
   return value.trim();
@@ -58,47 +61,49 @@ function normalizeShippingMethod(method: string): ShippingMethod {
   const normalized = method === "tipax_cod" ? "tipax" : method;
 
   if (!VALID_SHIPPING_METHODS.includes(normalized as ShippingMethod)) {
-    throw new Error("Invalid shipping method.");
+    throw new AppError("روش ارسال نامعتبر است.");
   }
 
   return normalized as ShippingMethod;
 }
 
 function validateAddress(input: CheckoutAddressInput): CheckoutAddressInput {
+  if (!input || typeof input !== "object") throw new AppError("نشانی تحویل الزامی است.");
   const address = {
-    postalCode: assertNonEmptyString(input.postalCode, "postalCode"),
-    address: assertNonEmptyString(input.address, "address"),
-    city: assertNonEmptyString(input.city, "city"),
-    receiverName: assertNonEmptyString(input.receiverName, "receiverName"),
-    receiverPhone: assertNonEmptyString(input.receiverPhone, "receiverPhone"),
+    postalCode: assertNonEmptyString(input.postalCode, "کد پستی"),
+    address: assertNonEmptyString(input.address, "نشانی"),
+    city: assertNonEmptyString(input.city, "شهر"),
+    receiverName: assertNonEmptyString(input.receiverName, "نام گیرنده"),
+    receiverPhone: assertNonEmptyString(input.receiverPhone, "شماره تلفن گیرنده"),
   };
 
   if (!/^\d{10}$/.test(address.postalCode)) {
-    throw new Error("postalCode must be a 10-digit Iranian postal code.");
+    throw new AppError("کد پستی باید ۱۰ رقم باشد.");
   }
 
   if (!IRANIAN_MOBILE_REGEX.test(address.receiverPhone)) {
-    throw new Error("receiverPhone must be a valid Iranian mobile number.");
+    throw new AppError("شماره تلفن گیرنده معتبر نیست.");
   }
 
   return address;
 }
 
-export async function resolveCheckoutItem(input: CheckoutItemInput) {
-  const productId = assertNonEmptyString(input.productId, "productId");
+export async function resolveCheckoutItem(input: CheckoutItemInput, session?: ClientSession) {
+  if (!input || typeof input !== "object") throw new AppError("اطلاعات محصول نامعتبر است.");
+  const productId = assertNonEmptyString(input.productId, "شناسه محصول");
   const quantity = Number(input.quantity);
 
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-    throw new Error(`Invalid quantity for product ${productId}.`);
+    throw new AppError("تعداد محصول باید بین ۱ و ۹۹ باشد.");
   }
 
   const productQuery = Types.ObjectId.isValid(productId)
     ? { _id: productId }
     : { slug: productId };
-  const product = await ProductModel.findOne(productQuery);
+  const product = await (session ? ProductModel.findOne(productQuery).session(session) : ProductModel.findOne(productQuery));
 
   if (!product) {
-    throw new Error(`Product not found: ${productId}`);
+    throw new AppError("محصول موردنظر یافت نشد.", 404);
   }
 
   const finalPrice = Math.round(
@@ -116,18 +121,9 @@ export async function resolveCheckoutItem(input: CheckoutItemInput) {
 
 async function findOrCreateGuestUser(address: CheckoutAddressInput): Promise<Types.ObjectId> {
   const mobileNumber = address.receiverPhone;
-  const existingUser = await UserModel.findOne({ mobileNumber });
-
-  if (existingUser) {
-    return existingUser._id;
-  }
-
-  const user = await UserModel.create({
-    mobileNumber,
-    name: address.receiverName,
-    email: null,
-    addresses: [address],
-  });
+  const user = await UserModel.findOneAndUpdate({ mobileNumber }, {
+    $setOnInsert: { mobileNumber, name: address.receiverName, email: null, addresses: [address] },
+  }, { upsert: true, returnDocument: "after", runValidators: true });
 
   return user._id;
 }
@@ -140,69 +136,32 @@ export function calculateOrderTotal(
   return subtotal + shippingCost;
 }
 
-/**
- * Rejects the order when a line item asks for more units than the Product
- * document currently has in stock, so we never send an unfulfillable order to
- * ZarinPal.
- */
-async function assertSufficientStock(
-  items: Array<{ productId: string; name: string; qty: number }>,
-): Promise<void> {
-  const requestedByProduct = new Map<string, number>();
-
-  for (const item of items) {
-    requestedByProduct.set(
-      item.productId,
-      (requestedByProduct.get(item.productId) ?? 0) + item.qty,
-    );
-  }
-
-  const products = await ProductModel.find(
-    { _id: { $in: [...requestedByProduct.keys()] } },
-    { name: 1, stock: 1 },
-  ).lean();
-
-  for (const product of products) {
-    const requestedQty = requestedByProduct.get(product._id.toString()) ?? 0;
-    const availableStock = product.stock ?? 0;
-
-    if (availableStock < requestedQty) {
-      throw new Error(
-        availableStock > 0
-          ? `موجودی «${product.name}» کافی نیست. تنها ${availableStock} عدد در انبار موجود است.`
-          : `«${product.name}» در حال حاضر ناموجود است.`,
-      );
-    }
-  }
-}
-
 export async function createPendingOrder(input: CreatePendingOrderInput) {
-  await connectDB();
+  if (!input || typeof input !== "object") throw new AppError("اطلاعات سفارش نامعتبر است.");
+  for (const value of [input.email, input.discountCode]) {
+    if (value != null && typeof value !== "string") throw new AppError("اطلاعات سفارش نامعتبر است.");
+  }
 
   const address = validateAddress(input.address);
   const shippingMethod = normalizeShippingMethod(input.shippingMethod);
-  const deliveryDate = assertNonEmptyString(input.deliveryDate, "deliveryDate");
-  const deliverySlot = assertNonEmptyString(input.selectedSlot, "selectedSlot");
+  const deliveryDate = assertNonEmptyString(input.deliveryDate, "تاریخ تحویل");
+  const deliverySlot = assertNonEmptyString(input.selectedSlot, "بازه تحویل");
 
   if (!Array.isArray(input.items) || input.items.length === 0) {
-    throw new Error("The order must contain at least one item.");
+    throw new AppError("سبد خرید خالی است.");
   }
 
-  const items = await Promise.all(input.items.map(resolveCheckoutItem));
-
-  await assertSufficientStock(items);
+  if (input.items.length > 100) throw new AppError("تعداد اقلام سفارش بیش از حد مجاز است.");
+  await connectDB();
 
   const shippingCost = PACKAGING_FEE;
-  const totalAmount = calculateOrderTotal(items, shippingCost);
   const authenticatedUserId = await getSessionUserId();
   const userId = authenticatedUserId ?? (await findOrCreateGuestUser(address));
 
-  const order = await OrderModel.create({
+  const order = await reserveOrder(input.items, resolveCheckoutItem, {
     userId,
-    items,
     shippingMethod,
     shippingCost,
-    totalAmount,
     deliveryDate,
     deliverySlot,
     address,
@@ -219,152 +178,12 @@ export async function createPendingOrder(input: CreatePendingOrderInput) {
   return order;
 }
 
-/**
- * Decrements Product.stock once per paid order. Called only from inside the
- * atomic pending -> paid guard, so it cannot double-decrement. Stock is
- * floored at zero and failures are logged instead of thrown: the customer has
- * already paid, so the order must stay paid.
- */
-async function decrementStockForOrderItems(
-  items: Array<{ productId: string; qty: number }>,
-  orderId: string,
-): Promise<void> {
-  const quantityByProduct = new Map<string, number>();
-
-  for (const item of items) {
-    quantityByProduct.set(
-      item.productId,
-      (quantityByProduct.get(item.productId) ?? 0) + item.qty,
-    );
-  }
-
-  for (const [productId, qty] of quantityByProduct) {
-    if (!Types.ObjectId.isValid(productId)) continue;
-
-    try {
-      const result = await ProductModel.updateOne(
-        { _id: productId, stock: { $gte: qty } },
-        { $inc: { stock: -qty } },
-      );
-
-      if (!result.modifiedCount) {
-        // Stock dropped below the ordered quantity between checkout and
-        // payment; zero it out and flag the order for manual follow-up.
-        await ProductModel.updateOne(
-          { _id: productId, stock: { $gt: 0 } },
-          { $set: { stock: 0 } },
-        );
-
-        console.error("Insufficient stock while finalizing a paid order", {
-          orderId,
-          productId,
-          qty,
-        });
-      }
-    } catch (error) {
-      console.error("Stock decrement failed for a paid order", {
-        orderId,
-        productId,
-        qty,
-        error,
-      });
-    }
-  }
-}
-
-export async function markOrderPaidAfterZarinPal(input: {
-  orderId: string;
-  authority: string;
-  refId: string | null;
-}) {
-  await connectDB();
-
-  const existingOrder = await OrderModel.findById(input.orderId);
-
-  if (!existingOrder) {
-    throw new Error("Order not found.");
-  }
-
-  const paidTransition: Record<string, unknown> = {
-    paymentStatus: "paid",
-    zarinpalAuthority: input.authority,
-  };
-
-  if (input.refId) {
-    paidTransition.zarinpalRefId = input.refId;
-  }
-
-  // Atomic pending -> paid transition: only the first caller wins, so the
-  // side effects below (stock decrement, Tipax booking) can never run twice
-  // for the same order even on duplicate callbacks or a manual verify retry.
-  const order = await OrderModel.findOneAndUpdate(
-    { _id: existingOrder._id, paymentStatus: { $ne: "paid" } },
-    { $set: paidTransition },
-    { new: true },
-  );
-
-  if (!order) {
-    const alreadyPaidOrder = await OrderModel.findById(existingOrder._id);
-
-    return {
-      alreadyPaid: true,
-      orderId: existingOrder._id.toString(),
-      shippingPaymentStatus: alreadyPaidOrder?.shippingPaymentStatus ?? null,
-      trackingCode: alreadyPaidOrder?.trackingCode ?? null,
-      tipaxOrderId: alreadyPaidOrder?.tipaxOrderId ?? null,
-    };
-  }
-
-  await decrementStockForOrderItems(order.items, order._id.toString());
-
-  const update: Record<string, unknown> = {};
-
-  if (order.shippingMethod === "tipax") {
-    try {
-      const tipaxResult = await registerPostpaidTipaxOrder({
-        orderId: order._id.toString(),
-        receiverName: order.address.receiverName,
-        receiverPhone: order.address.receiverPhone,
-        address: order.address.address,
-        postalCode: order.address.postalCode,
-        city: order.address.city,
-        items: order.items.map((item) => ({
-          name: item.name,
-          qty: item.qty,
-        })),
-      });
-
-      update.tipaxOrderId = tipaxResult.tipaxOrderId;
-      update.trackingCode = tipaxResult.trackingCode;
-      update.shippingPaymentStatus = "POST_PAID_ON_DELIVERY";
-    } catch (error) {
-      console.error("Tipax order booking failed after payment", {
-        orderId: order._id.toString(),
-        error,
-      });
-      update.shippingPaymentStatus = "NEEDS_MANUAL_TIPAX_BOOKING";
-    }
-  }
-
-  if (Object.keys(update).length > 0) {
-    await OrderModel.updateOne({ _id: order._id }, { $set: update });
-  }
-
-  return {
-    alreadyPaid: false,
-    orderId: order._id.toString(),
-    shippingPaymentStatus: update.shippingPaymentStatus ?? order.shippingPaymentStatus ?? null,
-    trackingCode: update.trackingCode ?? order.trackingCode ?? null,
-    tipaxOrderId: update.tipaxOrderId ?? order.tipaxOrderId ?? null,
-    needsManualTipaxBooking: update.shippingPaymentStatus === "NEEDS_MANUAL_TIPAX_BOOKING",
-  };
-}
-
 /** Order fields the payment result is derived from. */
 type PaymentResultSource = {
   _id: Types.ObjectId | string;
   paymentStatus?: string | null;
   zarinpalRefId?: string | null;
+  fulfillmentStatus?: string | null;
 } | null;
 
 /**
@@ -388,9 +207,9 @@ export function derivePaymentResult(order: PaymentResultSource): OrderPaymentRes
     orderId: order._id.toString(),
     refId: isPaid ? (order.zarinpalRefId ?? null) : null,
     message: isPaid
-      ? null
+      ? (order.fulfillmentStatus === "manual" ? "پرداخت تأیید شده است؛ آماده‌سازی سفارش نیاز به بررسی دارد. شناسه سفارش را برای پیگیری نگه دارید." : null)
       : order.paymentStatus === "paid"
-        ? "پرداخت این سفارش هنوز تایید نهایی نشده است. در صورت کسر وجه، مبلغ تا ۷۲ ساعت آینده بازگردانده می‌شود."
+        ? "پرداخت این سفارش هنوز تأیید نهایی نشده است. پیش از پرداخت دوباره، وضعیت تراکنش را پیگیری کنید."
         : "پرداخت این سفارش انجام نشده است.",
   };
 }
@@ -415,6 +234,7 @@ export async function getOrderPaymentResult(
     const order = await OrderModel.findById(trimmedOrderId, {
       paymentStatus: 1,
       zarinpalRefId: 1,
+      fulfillmentStatus: 1,
     }).lean();
 
     return derivePaymentResult(order);

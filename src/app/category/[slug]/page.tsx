@@ -5,6 +5,7 @@ import Footer from "@/components/landing/Footer";
 import CategoryBreadcrumb from "@/components/category/CategoryBreadcrumb";
 import CategoryCatalog from "@/components/category/CategoryCatalog";
 import ProductGridSkeleton from "@/components/category/ProductGridSkeleton";
+import { getCategoryAncestors } from "@/lib/catalog/categories";
 import { connectDB } from "@/lib/db";
 import { CategoryModel } from "@/models/Category";
 
@@ -14,29 +15,13 @@ interface CategoryPageProps {
   params: Promise<{ slug: string }>;
 }
 
-interface CategoryAncestor {
-  name: string;
-  slug: string;
-}
-
 async function getCategoryData(slug: string) {
   await connectDB();
 
   const category = await CategoryModel.findOne({ slug }).lean();
   if (!category) return null;
 
-  const ancestors: CategoryAncestor[] = [];
-  let parentId = category.parentId;
-
-  while (parentId) {
-    const parent = await CategoryModel.findById(parentId)
-      .select("name slug parentId")
-      .lean();
-    if (!parent) break;
-
-    ancestors.unshift({ name: parent.name, slug: parent.slug });
-    parentId = parent.parentId;
-  }
+  const ancestors = await getCategoryAncestors(category.parentId, new Set([String(category._id)]));
 
   return {
     name: category.name,

@@ -13,7 +13,12 @@
     "db:sync-indexes": "node --conditions=react-server --import tsx scripts/db-sync-indexes.ts",
     "db:seed": "node --conditions=react-server --import tsx scripts/db-seed.ts",
     "db:seed:landing": "node --conditions=react-server --import tsx scripts/db-seed-landing.ts",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "test:integration": "node --conditions=react-server --import tsx --test tests/integration/*.test.ts",
+    "staging:check": "node --conditions=react-server --import tsx scripts/staging-check.ts",
+    "staging:checkout": "node --conditions=react-server --import tsx scripts/staging-checkout.ts",
+    "orders:reconcile": "node --conditions=react-server --import tsx scripts/orders-reconcile.ts",
+    "orders:migrate": "node --conditions=react-server --import tsx scripts/orders-migrate.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1130.0",

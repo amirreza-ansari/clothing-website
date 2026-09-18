@@ -51,7 +51,7 @@ export default function PaymentResultPage({
 
           <p className="mt-3 text-sm leading-8 text-muted-foreground">
             {isSuccess
-              ? "سفارش شما ثبت شد و پس از پردازش، برای شما ارسال خواهد شد."
+              ? (message || "سفارش شما ثبت شد و پس از پردازش، برای شما ارسال خواهد شد.")
               : (message || "تراکنش پرداخت تکمیل نشد. لطفا دوباره تلاش کنید.")}
           </p>
 

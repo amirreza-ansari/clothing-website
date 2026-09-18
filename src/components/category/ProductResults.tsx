@@ -1,23 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { PackageSearch, RotateCcw } from "lucide-react";
 import ProductCard from "./ProductCard";
 import ProductGridSkeleton from "./ProductGridSkeleton";
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
-import type { Product } from "@/types/product";
-
-interface ProductsResponse {
-  products: Product[];
-  totalCount: number;
-  totalPages: number;
-  currentPage: number;
-}
+import { useResource } from "@/hooks/use-resource";
+import { isProductsResponse } from "@/lib/catalog/contracts";
+import RequestError from "@/components/feedback/RequestError";
 
 interface ProductResultsProps {
-  categorySlug: string;
+  categorySlug?: string;
   query: string;
 }
 
@@ -27,41 +21,22 @@ export default function ProductResults({
 }: ProductResultsProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const params = new URLSearchParams(query);
-    params.set("category", categorySlug);
-
-    fetch(`/api/products?${params.toString()}`, {
-      signal: controller.signal,
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Failed to load products");
-        }
-        return response.json() as Promise<ProductsResponse>;
-      })
-      .then((data) => {
-        setProducts(data.products);
-        setTotalCount(data.totalCount);
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        console.error("Failed to load products:", error);
-        setProducts([]);
-        setTotalCount(0);
-      })
-      .finally(() => setLoading(false));
-
-    return () => controller.abort();
-  }, [categorySlug, query]);
+  const params = new URLSearchParams(query);
+  if (categorySlug) params.set("category", categorySlug);
+  const { data, loading, error, retry } = useResource(`/api/products?${params}`, isProductsResponse);
+  const products = data?.products ?? [];
+  const totalCount = data?.totalCount ?? 0;
+  const changePage = (page: number) => {
+    const next = new URLSearchParams(query);
+    next.set("page", String(page));
+    router.push(`${pathname}?${next}`, { scroll: false });
+  };
 
   const resetFilters = () => {
-    router.replace(pathname, { scroll: false });
+    const next = new URLSearchParams();
+    const section = new URLSearchParams(query).get("section");
+    if (section) next.set("section", section);
+    router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
 
   return (
@@ -69,12 +44,14 @@ export default function ProductResults({
       <div className="flex items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 shadow-card">
         <span className="text-sm font-extrabold text-foreground">محصولات</span>
         <span className="text-xs font-bold text-muted-foreground">
-          {loading ? "در حال بارگذاری..." : `${formatNumber(totalCount)} کالا`}
+          {loading ? "در حال بارگذاری..." : error ? "اطلاعات در دسترس نیست" : `${formatNumber(totalCount)} کالا`}
         </span>
       </div>
 
       {loading ? (
         <ProductGridSkeleton />
+      ) : error ? (
+        <RequestError message={error} onRetry={retry} />
       ) : products.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
           <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-muted">
@@ -101,6 +78,13 @@ export default function ProductResults({
             <ProductCard key={product._id} product={product} />
           ))}
         </div>
+      )}
+      {data && data.totalPages > 1 && (
+        <nav aria-label="صفحه‌بندی محصولات" className="flex items-center justify-center gap-4 py-4">
+          <Button variant="outline" disabled={data.currentPage <= 1} onClick={() => changePage(data.currentPage - 1)}>قبلی</Button>
+          <span className="text-sm text-muted-foreground">صفحه {formatNumber(data.currentPage)} از {formatNumber(data.totalPages)}</span>
+          <Button variant="outline" disabled={data.currentPage >= data.totalPages} onClick={() => changePage(data.currentPage + 1)}>بعدی</Button>
+        </nav>
       )}
     </div>
   );

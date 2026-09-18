@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -25,13 +25,16 @@ import Footer from "@/components/landing/Footer";
 import PaymentBreadcrumb from "./PaymentBreadcrumb";
 import { Button } from "@/components/ui/button";
 import { formatNumber, formatToman } from "@/lib/format";
+import { RequestError } from "@/lib/http";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/store/useCartStore";
 import { useCheckoutStore } from "@/store/useCheckoutStore";
 import { formatPostalCode, isValidAddress } from "@/lib/address";
 import type { AuthUser } from "@/types/user";
 
-const PACKAGING_FEE = 99_000;
+import { PACKAGING_FEE } from "@/lib/checkout-config";
+import { useCheckoutReady } from "@/hooks/use-checkout-ready";
+import { PageLoading } from "@/components/feedback/Loading";
 
 const SLOT_LABELS: Record<string, string> = {
   "15-16": "۱۵ تا ۱۶",
@@ -43,13 +46,6 @@ const SERVICE_LABELS: Record<string, string> = {
   normal: "سرویس معمولی",
 };
 
-function useClientReady(): boolean {
-  return useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
-}
 
 function SectionTitle({
   icon: Icon,
@@ -88,7 +84,7 @@ function ItemImage({ item }: { item: ReturnType<typeof useCartStore.getState>["i
 
 export default function PaymentPage({ user }: { user: AuthUser | null }) {
   const router = useRouter();
-  const isClientReady = useClientReady();
+  const isClientReady = useCheckoutReady();
   const items = useCartStore((state) => state.items);
   const totalItemsCount = useCartStore((state) => state.totalItemsCount());
   const subtotalPrice = useCartStore((state) => state.subtotalPrice());
@@ -186,7 +182,7 @@ export default function PaymentPage({ user }: { user: AuthUser | null }) {
       };
 
       if (!response.ok || !payload.ok || !payload.paymentUrl) {
-        throw new Error(
+        throw new RequestError(
           payload.error || "درخواست پرداخت با خطا مواجه شد. لطفا دوباره تلاش کنید.",
         );
       }
@@ -194,7 +190,7 @@ export default function PaymentPage({ user }: { user: AuthUser | null }) {
       window.location.assign(payload.paymentUrl);
     } catch (paymentError) {
       setError(
-        paymentError instanceof Error
+        paymentError instanceof RequestError
           ? paymentError.message
           : "درخواست پرداخت با خطا مواجه شد.",
       );
@@ -202,6 +198,8 @@ export default function PaymentPage({ user }: { user: AuthUser | null }) {
       setIsPaying(false);
     }
   }
+
+  if (!isClientReady) return <PageLoading />;
 
   return (
     <div className="min-h-screen bg-background">

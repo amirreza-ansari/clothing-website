@@ -1,4 +1,6 @@
+import { apiError } from "@/lib/api-error";
 import "server-only";
+import { Types } from "mongoose";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/models/Order";
@@ -19,19 +21,27 @@ export async function POST(request: Request) {
     try {
       body = (await request.json()) as VerifyRequestBody;
     } catch {
-      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+      return NextResponse.json({ error: "اطلاعات ارسالی معتبر نیست." }, { status: 400 });
     }
 
+    if (!body || typeof body !== "object" ||
+      (body.orderId !== undefined && typeof body.orderId !== "string") ||
+      (body.authority !== undefined && typeof body.authority !== "string")) {
+      return NextResponse.json({ error: "اطلاعات پرداخت نامعتبر است." }, { status: 400 });
+    }
     const orderId = body.orderId?.trim();
     const authority = body.authority?.trim();
 
     if (!orderId && !authority) {
       return NextResponse.json(
-        { error: "orderId or authority is required" },
+        { error: "شناسه سفارش یا شناسه پرداخت الزامی است." },
         { status: 400 },
       );
     }
 
+    if (orderId && !Types.ObjectId.isValid(orderId)) {
+      return NextResponse.json({ error: "شناسه سفارش نامعتبر است." }, { status: 400 });
+    }
     await connectDB();
 
     const order = orderId
@@ -39,12 +49,18 @@ export async function POST(request: Request) {
       : await OrderModel.findOne({ zarinpalAuthority: authority });
 
     if (!order) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+      return NextResponse.json({ error: "سفارش یافت نشد." }, { status: 404 });
     }
 
+    if (authority && authority !== order.zarinpalAuthority) {
+      return NextResponse.json({ error: "شناسه پرداخت با سفارش مطابقت ندارد." }, { status: 400 });
+    }
+    if (order.paymentStatus === "paid" && order.zarinpalRefId) {
+      return NextResponse.json({ ok: true, alreadyPaid: true, orderId: order.id, paymentStatus: "paid", refId: order.zarinpalRefId });
+    }
     if (!order.zarinpalAuthority) {
       return NextResponse.json(
-        { error: "This order has no active ZarinPal authority." },
+        { error: "سفارش شناسه پرداخت فعال ندارد." },
         { status: 400 },
       );
     }
@@ -83,7 +99,6 @@ export async function POST(request: Request) {
       refId: verification.refId,
     });
   } catch (error) {
-    console.error("Checkout verification error:", error);
-    return NextResponse.json({ error: "Failed to verify payment" }, { status: 500 });
+    return apiError(error, "Checkout verification error:");
   }
 }

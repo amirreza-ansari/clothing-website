@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation";
+import { ReviewModel } from "@/models/Review";
+import { UserModel } from "@/models/User";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
@@ -7,22 +10,12 @@ import ColorSelector from "@/components/product/ColorSelector";
 import BuyBox from "@/components/product/BuyBox";
 import TrustBar from "@/components/product/TrustBar";
 import SpecsTable from "@/components/product/SpecsTable";
-import FaqAccordion from "@/components/product/FaqAccordion";
 import ReviewSection from "@/components/product/ReviewSection";
 import MobileBuyBar from "@/components/product/MobileBuyBar";
-import { connectDB } from "@/lib/db";
 import { getSessionUserId } from "@/lib/auth";
 import { isProductFavorite } from "@/lib/favorites";
-import { CategoryModel } from "@/models/Category";
-import { ProductModel } from "@/models/Product";
-import { ensureFreshDynamicProductPrices } from "@/lib/pricing";
-import { demoFaqs, demoProduct, demoReviews } from "@/data/product-demo";
-import type {
-  BreadcrumbItem,
-  ProductColor,
-  ProductDetail,
-  SpecItem,
-} from "@/types/product-detail";
+
+import { getProductDetail } from "@/lib/catalog/product-detail";
 
 export const dynamic = "force-dynamic";
 
@@ -30,169 +23,20 @@ interface ProductPageProps {
   params: Promise<{ slug: string }>;
 }
 
-function getDemoProduct(slug: string): ProductDetail {
-  return {
-    ...demoProduct,
-    _id: slug,
-    slug,
-  };
-}
-
-async function getBreadcrumbs(
-  productName: string,
-  categoryId: unknown,
-): Promise<BreadcrumbItem[]> {
-  const fallback = demoProduct.breadcrumbs;
-
-  if (!categoryId) return fallback;
-
-  try {
-    const category = await CategoryModel.findById(categoryId)
-      .select("name slug parentId")
-      .lean();
-
-    if (!category) return fallback;
-
-    const ancestors: BreadcrumbItem[] = [];
-    let parentId = category.parentId;
-
-    while (parentId) {
-      const parent = await CategoryModel.findById(parentId)
-        .select("name slug parentId")
-        .lean();
-      if (!parent) break;
-
-      ancestors.unshift({
-        label: parent.name,
-        href: `/category/${parent.slug}`,
-      });
-      parentId = parent.parentId;
-    }
-
-    return [
-      { label: "خانه", href: "/" },
-      ...ancestors,
-      { label: category.name, href: `/category/${category.slug}` },
-      { label: productName },
-    ];
-  } catch {
-    return fallback;
-  }
-}
-
-function toSpecItems(specs: unknown): SpecItem[] {
-  if (!specs || typeof specs !== "object") return demoProduct.specs;
-
-  const productSpecs = specs as Record<string, unknown>;
-  const specsTable: SpecItem[] = [
-    {
-      label: "پردازنده (CPU)",
-      value: typeof productSpecs.cpu === "string" ? productSpecs.cpu : "—",
-    },
-    {
-      label: "کارت گرافیک",
-      value: typeof productSpecs.gpu === "string" ? productSpecs.gpu : "—",
-    },
-    {
-      label: "صفحه نمایش",
-      value:
-        typeof productSpecs.screenSize === "number"
-          ? `${productSpecs.screenSize}"`
-          : "—",
-    },
-    {
-      label: "حافظه رم",
-      value: typeof productSpecs.ram === "number" ? `${productSpecs.ram}GB` : "—",
-    },
-    {
-      label: "حافظه داخلی",
-      value:
-        typeof productSpecs.storage === "string" ? productSpecs.storage : "—",
-    },
-  ];
-
-  return specsTable;
-}
-
-function toProductColors(colors: unknown): ProductColor[] {
-  if (!Array.isArray(colors) || colors.length === 0) return demoProduct.colors;
-
-  return colors.map((value, index) => ({
-    name: String(value),
-    value:
-      typeof value === "string" && value.startsWith("#")
-        ? value
-        : demoProduct.colors[index % demoProduct.colors.length]?.value ?? "#94a3b8",
-  }));
-}
-
-function mapProduct(
-  product: Record<string, unknown>,
-  breadcrumbs: BreadcrumbItem[],
-): ProductDetail {
-  const price = Number(product.price ?? demoProduct.price);
-  const discountPercent = Number(product.discountPercent ?? 0);
-  const finalPrice = Math.round(price * (1 - discountPercent / 100));
-  const specs = toSpecItems(product.specs);
-  const images = Array.isArray(product.images)
-    ? product.images.map((image) => String(image))
-    : [];
-  const productName = String(product.name ?? demoProduct.name);
-  const brand = String(product.brand ?? demoProduct.brand);
-
-  return {
-    _id: String(product._id ?? demoProduct._id),
-    slug: String(product.slug ?? demoProduct.slug),
-    name: productName,
-    englishName: productName,
-    brand,
-    price,
-    finalPrice,
-    discountPercent,
-    stock: Number(product.stock ?? 0),
-    images,
-    colors: toProductColors(product.colors),
-    warranty: String(product.warranty ?? demoProduct.warranty),
-    seller: demoProduct.seller,
-    rating: Number(product.rating ?? demoProduct.rating),
-    highlights: specs.slice(0, 4),
-    specs,
-    breadcrumbs,
-  };
-}
-
-async function getProductDetail(slug: string): Promise<ProductDetail> {
-  try {
-    await connectDB();
-    await ensureFreshDynamicProductPrices();
-    const product = await ProductModel.findOne({ slug }).lean();
-
-    if (!product) return getDemoProduct(slug);
-
-    const breadcrumbs = await getBreadcrumbs(
-      String(product.name ?? demoProduct.name),
-      product.categoryId,
-    );
-
-    return mapProduct(product as unknown as Record<string, unknown>, breadcrumbs);
-  } catch {
-    return getDemoProduct(slug);
-  }
-}
-
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
   const product = await getProductDetail(slug);
+  if (!product) notFound();
   const userId = await getSessionUserId();
-  let isFavorite = false;
-
-  if (userId) {
-    try {
-      isFavorite = await isProductFavorite(userId, product._id);
-    } catch {
-      isFavorite = false;
-    }
-  }
+  const isFavorite = userId ? await isProductFavorite(userId, product._id) : false;
+  const storedReviews = await ReviewModel.find({ productId: product._id, isApproved: true }).sort({ createdAt: -1 }).limit(20).lean();
+  const authors = await UserModel.find({ _id: { $in: storedReviews.map((review) => review.userId) } }).select("name").lean();
+  const authorNames = new Map(authors.map((author) => [String(author._id), author.name]));
+  const reviews = storedReviews.map((review) => ({
+    id: String(review._id), author: authorNames.get(String(review.userId)) || "کاربر فروشگاه",
+    rating: review.rating, comment: review.comment, isVerified: false,
+    timeAgo: new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(review.createdAt),
+  }));
 
   return (
     <div className="min-h-screen bg-background">
@@ -255,7 +99,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </div>
 
             <div className="mt-5">
-              <ColorSelector colors={product.colors} />
+              {product.colors.length > 0 && <ColorSelector colors={product.colors} />}
             </div>
           </div>
 
@@ -276,8 +120,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
         <SpecsTable specs={product.specs} />
 
         <section className="mt-8 grid items-start gap-6 lg:grid-cols-2">
-          <FaqAccordion faqs={demoFaqs} />
-          <ReviewSection reviews={demoReviews} rating={product.rating} />
+
+          <ReviewSection reviews={reviews} rating={product.rating} />
         </section>
 
         <div className="h-20 lg:hidden" />

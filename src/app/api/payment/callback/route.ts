@@ -46,9 +46,13 @@ export async function GET(request: NextRequest) {
 
     const orderId = order._id.toString();
 
+    if (order.paymentStatus === "paid" && order.zarinpalRefId) {
+      return NextResponse.redirect(resultUrl(request, { orderId }));
+    }
+
     if (gatewayStatus !== "OK") {
       await OrderModel.updateOne(
-        { _id: order._id },
+        { _id: order._id, paymentStatus: { $ne: "paid" } },
         { $set: { paymentStatus: "failed" } },
       );
 
@@ -68,7 +72,7 @@ export async function GET(request: NextRequest) {
 
     if (!verification.ok) {
       await OrderModel.updateOne(
-        { _id: order._id },
+        { _id: order._id, paymentStatus: { $ne: "paid" } },
         { $set: { paymentStatus: "failed" } },
       );
 

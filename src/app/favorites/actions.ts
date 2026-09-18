@@ -2,6 +2,7 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { publicError } from "@/lib/errors";
 import { getSessionUserId } from "@/lib/auth";
 import { toggleFavoriteProduct } from "@/lib/favorites";
 
@@ -30,10 +31,7 @@ export async function toggleFavorite(
     console.error("Favorite toggle failed", error);
     return {
       isFavorite: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "به‌روزرسانی علاقه‌مندی‌ها انجام نشد.",
+      error: publicError(error).error,
     };
   }
 }

@@ -46,6 +46,7 @@ const productSchema = new Schema(
     pricing: { type: pricingSchema, default: () => ({}) },
     discountPercent: { type: Number, default: 0, min: 0, max: 100 },
     stock: { type: Number, default: 0, min: 0 },
+    reservedStock: { type: Number, default: 0, min: 0 },
     /** Image URLs; the first entry is the primary image. */
     images: { type: [String], default: [] },
     /** Color slugs or hex values, e.g. ["#1F2937", "silver"]. */
@@ -83,7 +84,7 @@ export type ProductDocument = InferSchemaType<typeof productSchema> & {
 
 const cachedProductModel = mongoose.models.Product as Model<ProductDocument> | undefined;
 
-if (cachedProductModel && !cachedProductModel.schema.path("pricing")) {
+if (cachedProductModel && !cachedProductModel.schema.path("reservedStock")) {
   // A dev-server hot reload can leave the pre-dynamic-pricing Product model
   // registered. Reusing it would silently discard the new `pricing` field.
   mongoose.deleteModel("Product");

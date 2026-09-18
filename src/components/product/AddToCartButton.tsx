@@ -41,10 +41,11 @@ export default function AddToCartButton({
         }
         setAdded(true);
       }}
+      disabled={!product || product.stock <= 0}
       aria-live="polite"
     >
       {added ? <Check className="size-4" /> : <ShoppingCart className="size-4" />}
-      {added ? "به سبد اضافه شد" : label}
+      {!product || product.stock <= 0 ? "ناموجود" : added ? "به سبد اضافه شد" : label}
     </Button>
   );
 }

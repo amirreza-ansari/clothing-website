@@ -1,3 +1,4 @@
+import { apiError } from "@/lib/api-error";
 import "server-only";
 
 import { timingSafeEqual } from "node:crypto";
@@ -32,14 +33,13 @@ export async function POST(request: Request) {
 
 async function refresh(request: Request) {
   if (!authorized(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "دسترسی به این عملیات مجاز نیست." }, { status: 401 });
   }
 
   try {
     const summary = await refreshDynamicProductPrices({ forceRefresh: true });
     return NextResponse.json(summary);
   } catch (error) {
-    console.error("Scheduled pricing refresh error:", error);
-    return NextResponse.json({ error: "Failed to refresh dynamic prices" }, { status: 500 });
+    return apiError(error, "Scheduled pricing refresh error:");
   }
 }

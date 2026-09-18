@@ -1,6 +1,8 @@
 import "server-only";
 
 import mongoose from "mongoose";
+import { getSessionUserId } from "@/lib/auth";
+import { AppError } from "@/lib/errors";
 import { connectDB } from "@/lib/db";
 import { ProductModel } from "@/models/Product";
 import { UserModel } from "@/models/User";
@@ -34,7 +36,7 @@ export async function toggleFavoriteProduct(
   productId: string,
 ): Promise<boolean> {
   if (!mongoose.Types.ObjectId.isValid(productId)) {
-    throw new Error("شناسه محصول نامعتبر است.");
+    throw new AppError("شناسه محصول نامعتبر است.");
   }
 
   await connectDB();
@@ -42,7 +44,7 @@ export async function toggleFavoriteProduct(
   const favoriteObjectId = new mongoose.Types.ObjectId(productId);
   const productExists = await ProductModel.exists({ _id: favoriteObjectId });
   if (!productExists) {
-    throw new Error("محصول موردنظر یافت نشد.");
+    throw new AppError("محصول موردنظر یافت نشد.");
   }
 
   const user = await UserModel.findById(userId)
@@ -50,7 +52,7 @@ export async function toggleFavoriteProduct(
     .lean();
 
   if (!user) {
-    throw new Error("کاربر یافت نشد.");
+    throw new AppError("کاربر یافت نشد.");
   }
 
   const favoriteProductIds = (user.favoriteProductIds ?? []).map((favoriteId) =>
@@ -67,17 +69,16 @@ export async function toggleFavoriteProduct(
     return false;
   }
 
-  const updateResult = await UserModel.updateOne(
+  await UserModel.updateOne(
     { _id: userId },
     { $addToSet: { favoriteProductIds: favoriteObjectId } },
   );
 
-  if (!updateResult.modifiedCount) {
-    await UserModel.updateOne(
-      { _id: userId, favoriteProductIds: { $ne: favoriteObjectId } },
-      { $set: { favoriteProductIds: [...favoriteProductIds, favoriteObjectId] } },
-    );
-  }
 
   return true;
+}
+
+export async function getCurrentFavoriteProductIds(): Promise<Set<string>> {
+  const userId = await getSessionUserId();
+  return new Set(userId ? await getFavoriteProductIds(userId) : []);
 }

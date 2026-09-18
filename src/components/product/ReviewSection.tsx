@@ -9,14 +9,6 @@ interface ReviewSectionProps {
   totalCount?: number;
 }
 
-const distribution = [
-  { stars: 5, percent: 68 },
-  { stars: 4, percent: 21 },
-  { stars: 3, percent: 7 },
-  { stars: 2, percent: 2 },
-  { stars: 1, percent: 2 },
-];
-
 function Stars({ rating, className }: { rating: number; className?: string }) {
   return (
     <div className={cn("flex items-center gap-0.5 text-amber-400", className)}>
@@ -34,18 +26,20 @@ function Stars({ rating, className }: { rating: number; className?: string }) {
 export default function ReviewSection({
   reviews,
   rating,
-  totalCount = 122,
+  totalCount = reviews.length,
 }: ReviewSectionProps) {
+  const distribution = [5, 4, 3, 2, 1].map((stars) => ({
+    stars, percent: reviews.length ? Math.round(reviews.filter((review) => Math.round(review.rating) === stars).length / reviews.length * 100) : 0,
+  }));
   return (
     <section className="rounded-2xl border border-border bg-card">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
         <h2 className="text-lg font-black text-foreground">نظرات کاربران</h2>
-        <button
-          type="button"
+        <span
           className="text-xs font-bold text-primary transition-colors hover:text-primary/80"
         >
-          مشاهده همه ({totalCount.toLocaleString("fa-IR")})
-        </button>
+          {totalCount.toLocaleString("fa-IR")} نظر
+        </span>
       </div>
 
       <div className="grid gap-5 border-b border-border p-4 sm:grid-cols-[auto_1fr] sm:p-5">
@@ -79,6 +73,7 @@ export default function ReviewSection({
       </div>
 
       <div className="space-y-4 p-4 sm:p-5">
+        {reviews.length === 0 && <p className="text-sm text-muted-foreground">هنوز نظری برای این محصول ثبت نشده است.</p>}
         {reviews.map((review) => (
           <article key={review.id} className="rounded-2xl border border-border p-4">
             <div className="flex items-start gap-3">
@@ -91,10 +86,10 @@ export default function ReviewSection({
                   <span className="text-sm font-extrabold text-foreground">
                     {review.author}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+                  {review.isVerified && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
                     <BadgeCheck className="size-3" />
                     خریدار
-                  </span>
+                  </span>}
                 </div>
 
                 <div className="mt-1.5 flex items-center gap-2">

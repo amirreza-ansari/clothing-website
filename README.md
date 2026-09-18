@@ -34,7 +34,7 @@ npm run build
 npm run test:ui
 ```
 
-`db:check` loads `.env.local`, opens the shared connection, issues a read-only `ping`, and closes it. `db:seed:landing` deletes existing categories/products and inserts the Persian demo dataset for the landing page. `test:ui` expects `npm run dev` on `http://127.0.0.1:3000` and uses the system Chromium at `/usr/bin/chromium` because the Playwright browser CDN is not reachable from this network.
+`db:check` loads `.env.local`, opens the shared connection, issues a read-only `ping`, and closes it. `db:seed:landing` deletes existing categories/products and inserts the Persian demo dataset for the landing page. `test:ui` starts a development server on `http://localhost:3000` and uses the system Chromium at `/usr/bin/chromium` because the Playwright browser CDN is not reachable from this network.
 `dev` and `build` use Webpack because Turbopack workers cannot bind ports in this sandbox; remove the flags on unrestricted machines if preferred.
 
 ## Dynamic pricing
@@ -67,3 +67,13 @@ The admin dashboard is available at `/admin/login`. Set `ADMIN_PASSWORD` and
 - Use semantic Tailwind tokens from `src/app/globals.css`, including `.dark` overrides.
 - Isolate Latin model names and email inputs with `<bdi dir="ltr">` or `dir="ltr"`.
 - Prefer Server Components; add `"use client"` only for interactive primitives.
+
+## Payment lifecycle and staging verification
+
+Checkout reserves inventory inside a MongoDB transaction (`reservedStock`) for ۳۰ minutes. Payment confirmation atomically consumes the reservation and decrements stock. A durable fulfillment state on the order drives Tipax booking; ambiguous or interrupted requests become `manual` and are reconciled with `orders:reconcile` instead of being retried blindly. A scheduled `POST /api/cron/fulfillment` runs payment recovery, releases expired holds, and dispatches pending shipments.
+
+Run the deterministic checks with `npm test`, `npm run typecheck`, `npm run lint`, and `npm run test:integration`. The integration suite requires `mongod` on PATH, starts a temporary local MongoDB replica set and never uses the configured database. Provider responses in this suite are simulated.
+
+Live success-path verification requires credentials and a dedicated staging deployment. Put them in ignored `.env.staging.local`, set `STAGING_VERIFICATION=true`, `ZARINPAL_SANDBOX=true`, `APP_BASE_URL` to an HTTPS staging origin, and keep `TIPAX_BASE_URL=https://omtestapi.tipax.ir`. First run `npm run staging:check`; then use `npm run staging:checkout -- start checkout.json` and finish the sandbox payment with `npm run staging:checkout -- finish /path/to/evidence.json`. The verifier writes evidence without credentials or recipient data. See [the lifecycle runbook](docs/payment-lifecycle.md) for Tipax parcel configuration, migration, scheduling, reconciliation and current staging blockers.
+
+Run `npm run orders:migrate` to preview legacy orders. Applying it (`--apply`) leaves paid legacy orders in manual review because the previous lifecycle cannot prove whether inventory was decremented.

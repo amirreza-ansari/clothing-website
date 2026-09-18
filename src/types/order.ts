@@ -64,6 +64,15 @@ export interface Order {
   tipaxOrderId: string | null;
   trackingCode: string | null;
   status: OrderStatus;
+  lifecycleVersion?: number;
+  reservationStatus?: "held" | "released" | "consumed" | "manual";
+  reservationExpiresAt?: string | null;
+  paymentReviewRequired?: boolean;
+  paymentNextCheckAt?: string | null;
+  fulfillmentStatus?: "waiting" | "pending" | "sending" | "complete" | "manual";
+  fulfillmentStartedAt?: string | null;
+  fulfillmentNextCheckAt?: string | null;
+  fulfillmentNote?: string | null;
   createdAt: string;
   updatedAt: string;
 }

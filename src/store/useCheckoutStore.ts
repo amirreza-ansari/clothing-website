@@ -1,5 +1,6 @@
 "use client";
 
+import { browserStorage } from "@/lib/browser-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { isValidAddress } from "@/lib/address";
@@ -10,6 +11,8 @@ export type ServiceType = "express" | "normal";
 export type ShippingMethod = "tipax_cod";
 
 interface CheckoutState {
+  hasHydrated: boolean;
+  finishHydration: () => void;
   selectedDate: ShippingDeliveryDate | null;
   selectedSlot: string | null;
   serviceType: ServiceType;
@@ -28,6 +31,8 @@ interface CheckoutState {
 export const useCheckoutStore = create<CheckoutState>()(
   persist(
     (set, get) => ({
+      hasHydrated: false,
+      finishHydration: () => set({ hasHydrated: true }),
       selectedDate: null,
       selectedSlot: null,
       serviceType: "express",
@@ -54,7 +59,8 @@ export const useCheckoutStore = create<CheckoutState>()(
     }),
     {
       name: "lamerd-checkout",
-      storage: createJSONStorage(() => localStorage),
+      skipHydration: true,
+      storage: createJSONStorage(() => browserStorage),
       partialize: (state) => ({
         selectedDate: state.selectedDate,
         selectedSlot: state.selectedSlot,

@@ -77,3 +77,20 @@
   body { background: var(--background); color: var(--foreground); font-family: var(--font-vazirmatn), sans-serif; }
   ::selection { background: #c9dfff; color: #14243b; }
 }
+
+/* Shared, transform-only loading motion; no artificial delay before showing data. */
+.skeleton { position: relative; overflow: hidden; }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--primary) 9%, transparent) 45%, color-mix(in srgb, var(--card) 65%, transparent) 55%, transparent 80%);
+  transform: translateX(100%); animation: skeleton-sweep 1.8s ease-in-out infinite;
+}
+.loading-orbit { animation: loading-turn 2.4s linear infinite; }
+.loading-dots { animation: loading-breathe 1.4s ease-in-out infinite; }
+@keyframes skeleton-sweep { to { transform: translateX(-100%); } }
+@keyframes loading-turn { to { transform: rotate(360deg); } }
+@keyframes loading-breathe { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after, .loading-orbit, .loading-dots { animation: none; }
+  .skeleton::after { transform: none; opacity: .3; }
+}

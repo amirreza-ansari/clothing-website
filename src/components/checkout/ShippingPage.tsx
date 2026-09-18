@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -36,7 +36,9 @@ import { useCheckoutStore } from "@/store/useCheckoutStore";
 import type { CartItem } from "@/types/cart";
 import type { AuthUser } from "@/types/user";
 
-const PACKAGING_FEE = 99_000;
+import { PACKAGING_FEE } from "@/lib/checkout-config";
+import { useCheckoutReady } from "@/hooks/use-checkout-ready";
+import { PageLoading } from "@/components/feedback/Loading";
 
 const SERVICE_OPTIONS = [
   {
@@ -53,16 +55,9 @@ const SERVICE_OPTIONS = [
   },
 ] as const;
 
-function useClientReady(): boolean {
-  return useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
-}
 
 function useCartSummary() {
-  const isClientReady = useClientReady();
+  const isClientReady = useCheckoutReady();
   const items = useCartStore((state) => state.items);
   const totalItemsCount = useCartStore((state) => state.totalItemsCount());
   const subtotalPrice = useCartStore((state) => state.subtotalPrice());
@@ -309,7 +304,7 @@ function MobileCheckoutBar() {
 }
 
 function ShippingMethodCard() {
-  const isClientReady = useClientReady();
+  const isClientReady = useCheckoutReady();
   const persistedServiceType = useCheckoutStore((state) => state.serviceType);
   const setServiceType = useCheckoutStore((state) => state.setServiceType);
   const serviceType = isClientReady ? persistedServiceType : "express";
@@ -557,7 +552,7 @@ function ShippingInfoAccordion() {
 }
 
 function LegalOrderCard() {
-  const isClientReady = useClientReady();
+  const isClientReady = useCheckoutReady();
   const persistedLegalOrder = useCheckoutStore((state) => state.isLegalOrder);
   const toggleLegalOrder = useCheckoutStore((state) => state.toggleLegalOrder);
   const isLegalOrder = isClientReady && persistedLegalOrder;
@@ -604,7 +599,7 @@ function LegalOrderCard() {
 
 export default function ShippingPage({ user }: { user: AuthUser | null }) {
   const router = useRouter();
-  const isClientReady = useClientReady();
+  const isClientReady = useCheckoutReady();
   const cartIsEmpty = useCartStore((state) => state.items.length === 0);
   const [dates, setDates] = useState<ShippingDeliveryDate[]>([]);
   const [slots, setSlots] = useState<ShippingTimeSlot[]>([]);
@@ -782,6 +777,8 @@ export default function ShippingPage({ user }: { user: AuthUser | null }) {
       cancelled = true;
     };
   }, [selectedDate]);
+
+  if (!isClientReady) return <PageLoading />;
 
   return (
     <div className="min-h-screen bg-background">

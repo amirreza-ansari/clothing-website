@@ -1,3 +1,4 @@
+import { apiError } from "@/lib/api-error";
 import "server-only";
 
 import { NextResponse } from "next/server";
@@ -20,12 +21,12 @@ interface AdminProductRouteContext {
 }
 
 function invalidId() {
-  return NextResponse.json({ error: "Invalid product id" }, { status: 400 });
+  return NextResponse.json({ error: "شناسه محصول نامعتبر است." }, { status: 400 });
 }
 
 export async function GET(_request: Request, { params }: AdminProductRouteContext) {
   if (!(await isAdminRequest())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "برای ادامه وارد حساب مدیریت شوید." }, { status: 401 });
   }
 
   const { id } = await params;
@@ -35,19 +36,18 @@ export async function GET(_request: Request, { params }: AdminProductRouteContex
     await connectDB();
     const product = await ProductModel.findById(id);
     if (!product) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      return NextResponse.json({ error: "محصول یافت نشد." }, { status: 404 });
     }
 
     return NextResponse.json({ product: serializeAdminProduct(product) });
   } catch (error) {
-    console.error("Admin product fetch error:", error);
-    return NextResponse.json({ error: "Failed to fetch product" }, { status: 500 });
+    return apiError(error, "Admin product fetch error:");
   }
 }
 
 export async function PATCH(request: Request, { params }: AdminProductRouteContext) {
   if (!(await isAdminRequest())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "برای ادامه وارد حساب مدیریت شوید." }, { status: 401 });
   }
 
   const { id } = await params;
@@ -60,12 +60,12 @@ export async function PATCH(request: Request, { params }: AdminProductRouteConte
     const input = parseAdminProductInput(body);
     const category = await CategoryModel.exists({ _id: input.categoryId });
     if (!category) {
-      return NextResponse.json({ error: "Category not found" }, { status: 400 });
+      return NextResponse.json({ error: "دسته‌بندی یافت نشد." }, { status: 400 });
     }
 
     const { price, pricing } = await resolveProductPrice(input);
-    const product = await ProductModel.findByIdAndUpdate(
-      id,
+    const product = await ProductModel.findOneAndUpdate(
+      { _id: id, $expr: { $lte: [{ $ifNull: ["$reservedStock", 0] }, input.stock] } },
       {
         $set: {
           name: input.name,
@@ -88,7 +88,7 @@ export async function PATCH(request: Request, { params }: AdminProductRouteConte
     );
 
     if (!product) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      return NextResponse.json({ error: "محصول یافت نشد یا موجودی آن در سفارش دیگری رزرو شده است." }, { status: 409 });
     }
 
     return NextResponse.json({ product: serializeAdminProduct(product) });
@@ -97,16 +97,15 @@ export async function PATCH(request: Request, { params }: AdminProductRouteConte
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     if (error instanceof SyntaxError) {
-      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+      return NextResponse.json({ error: "اطلاعات ارسالی معتبر نیست." }, { status: 400 });
     }
-    console.error("Admin product update error:", error);
-    return NextResponse.json({ error: "Failed to update product" }, { status: 500 });
+    return apiError(error, "Admin product update error:");
   }
 }
 
 export async function DELETE(_request: Request, { params }: AdminProductRouteContext) {
   if (!(await isAdminRequest())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "برای ادامه وارد حساب مدیریت شوید." }, { status: 401 });
   }
 
   const { id } = await params;
@@ -114,14 +113,13 @@ export async function DELETE(_request: Request, { params }: AdminProductRouteCon
 
   try {
     await connectDB();
-    const product = await ProductModel.findByIdAndDelete(id);
+    const product = await ProductModel.findOneAndDelete({ _id: id, $or: [{ reservedStock: 0 }, { reservedStock: { $exists: false } }] });
     if (!product) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      return NextResponse.json({ error: "محصول یافت نشد یا موجودی آن در سفارش دیگری رزرو شده است." }, { status: 409 });
     }
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error("Admin product deletion error:", error);
-    return NextResponse.json({ error: "Failed to delete product" }, { status: 500 });
+    return apiError(error, "Admin product deletion error:");
   }
 }

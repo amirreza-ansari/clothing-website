@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, Skeleton } from "@/components/feedback/Loading";
 import NavbarClient from "@/components/landing/NavbarClient";
 import Footer from "@/components/landing/Footer";
 import CartBreadcrumb from "./CartBreadcrumb";
@@ -11,6 +12,7 @@ import type { AuthUser } from "@/types/user";
 import { useCartStore } from "@/store/useCartStore";
 
 export default function CartPage({ user }: { user: AuthUser | null }) {
+  const hasHydrated = useCartStore((state) => state.hasHydrated);
   const hasItems = useCartStore((state) => state.items.length > 0);
 
   return (
@@ -24,7 +26,7 @@ export default function CartPage({ user }: { user: AuthUser | null }) {
           سبد خرید
         </h1>
 
-        {hasItems ? (
+        {!hasHydrated ? <div className="mt-5"><LoadingStatus label="در حال آماده‌سازی سبد خرید" /><Skeleton className="h-64 w-full" /></div> : hasItems ? (
           <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
             <CartItemList />
             <CartSummary />

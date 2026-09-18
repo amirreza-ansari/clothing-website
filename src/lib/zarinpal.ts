@@ -1,5 +1,4 @@
 import "server-only";
-import ZarinPal from "zarinpal-node-sdk";
 
 const TOMAN_TO_RIAL = 10;
 
@@ -45,21 +44,27 @@ export class ZarinPalGatewayError extends Error {
   }
 }
 
-function getZarinPalClient(): ZarinPal {
+function getGatewayConfig() {
   const merchantId = process.env.ZARINPAL_MERCHANT_ID?.trim();
+  if (!merchantId) throw new ZarinPalGatewayError("ZarinPal is not configured.");
+  return { merchantId, baseUrl: process.env.ZARINPAL_SANDBOX !== "false" ? "https://sandbox.zarinpal.com" : "https://payment.zarinpal.com" };
+}
 
-  if (!merchantId) {
-    throw new ZarinPalGatewayError(
-      "ZARINPAL_MERCHANT_ID is not configured. Add it to .env.local.",
-    );
+async function gatewayRequest(action: "request" | "verify", payload: Record<string, unknown>) {
+  const { merchantId, baseUrl } = getGatewayConfig();
+  try {
+    const response = await fetch(`${baseUrl}/pg/v4/payment/${action}.json`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ merchant_id: merchantId, ...payload }),
+      signal: AbortSignal.timeout(20_000), cache: "no-store",
+    });
+    const data = asZarinPalResponse(await response.json());
+    if (!response.ok) throw new ZarinPalGatewayError("Gateway request failed.");
+    return data;
+  } catch (error) {
+    if (error instanceof ZarinPalGatewayError) throw error;
+    throw new ZarinPalGatewayError("Gateway is unavailable.");
   }
-
-  const sandbox = process.env.ZARINPAL_SANDBOX !== "false";
-
-  return new ZarinPal({
-    merchantId,
-    sandbox,
-  });
 }
 
 function asZarinPalResponse(value: unknown): ZarinPalApiResponse {
@@ -67,7 +72,7 @@ function asZarinPalResponse(value: unknown): ZarinPalApiResponse {
 }
 
 function toRialAmount(tomanAmount: number): number {
-  if (!Number.isFinite(tomanAmount) || tomanAmount < 0) {
+  if (!Number.isSafeInteger(tomanAmount) || tomanAmount <= 0 || !Number.isSafeInteger(tomanAmount * TOMAN_TO_RIAL)) {
     throw new ZarinPalGatewayError("Invalid payment amount.");
   }
 
@@ -77,14 +82,12 @@ function toRialAmount(tomanAmount: number): number {
 export async function requestZarinPalPayment(
   request: ZarinPalPaymentRequest,
 ): Promise<{ authority: string; paymentUrl: string }> {
-  const zarinpal = getZarinPalClient();
   const response = asZarinPalResponse(
-    await zarinpal.payments.create({
+    await gatewayRequest("request", {
       amount: toRialAmount(request.amount),
       callback_url: request.callbackUrl,
       description: request.description,
-      mobile: request.mobile,
-      email: request.email,
+      metadata: { mobile: request.mobile, email: request.email },
     }),
   );
 
@@ -101,7 +104,7 @@ export async function requestZarinPalPayment(
 
   return {
     authority,
-    paymentUrl: zarinpal.payments.getRedirectUrl(authority),
+    paymentUrl: `${getGatewayConfig().baseUrl}/pg/StartPay/${encodeURIComponent(authority)}`,
   };
 }
 
@@ -110,9 +113,8 @@ export async function verifyZarinPalPayment(input: {
   amount: number;
   authority: string;
 }): Promise<ZarinPalVerificationResult> {
-  const zarinpal = getZarinPalClient();
   const response = asZarinPalResponse(
-    await zarinpal.verifications.verify({
+    await gatewayRequest("verify", {
       amount: toRialAmount(input.amount),
       authority: input.authority,
     }),
@@ -120,9 +122,9 @@ export async function verifyZarinPalPayment(input: {
 
   const data = response.data;
   const code = data?.code ?? null;
-  const message = data?.message || "خطا در استعلام تراکنش زرین‌پال.";
+  const message = "پرداخت هنوز توسط زرین‌پال تأیید نشده است. دوباره وضعیت سفارش را بررسی کنید.";
 
-  if (code === 100 || code === 101) {
+  if ((code === 100 || code === 101) && data?.ref_id != null && String(data.ref_id).trim() && String(data.ref_id) !== "0") {
     return {
       ok: true,
       code,

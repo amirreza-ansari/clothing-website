@@ -1,10 +1,13 @@
+const persianNumber = new Intl.NumberFormat("fa-IR");
+
 export function formatToman(amount: number): string {
-  const formatted = new Intl.NumberFormat('fa-IR').format(amount);
+  const formatted = formatNumber(amount);
   return `${formatted} تومان`;
 }
 
 export function formatNumber(num: number): string {
-  return new Intl.NumberFormat('fa-IR').format(num);
+  if (!Number.isFinite(num)) throw new RangeError("Expected a finite number.");
+  return persianNumber.format(num);
 }
 
 export function formatPrice(price: number, discountPercent: number = 0): {

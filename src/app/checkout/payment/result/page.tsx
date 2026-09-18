@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: ResultPageProps) {
       isSuccess={result.isPaid}
       orderId={result.orderId ?? undefined}
       refId={result.refId ?? undefined}
-      message={failureMessage}
+      message={result.isPaid ? result.message ?? undefined : failureMessage}
     />
   );
 }

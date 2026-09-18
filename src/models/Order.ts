@@ -66,6 +66,16 @@ const orderSchema = new Schema(
     tipaxOrderId: { type: String, default: null },
     trackingCode: { type: String, default: null },
     status: { type: String, enum: ORDER_STATUSES, default: "processing" },
+    lifecycleVersion: { type: Number, default: 1 },
+    reservationStatus: { type: String, enum: ["held", "released", "consumed", "manual"], default: "released" },
+    reservationExpiresAt: { type: Date, default: null },
+    paymentReviewRequired: { type: Boolean, default: false },
+    paymentNextCheckAt: { type: Date, default: null },
+    fulfillmentStatus: { type: String, enum: ["waiting", "pending", "sending", "complete", "manual"], default: "waiting" },
+    fulfillmentStartedAt: { type: Date, default: null },
+    fulfillmentNextCheckAt: { type: Date, default: null },
+    fulfillmentNote: { type: String, default: null },
+    fulfillmentAudit: { type: [new Schema({ at: Date, action: String, note: String, providerId: String }, { _id: false })], default: [] },
   },
   { timestamps: true },
 );
@@ -76,10 +86,16 @@ orderSchema.index(
   { unique: true, partialFilterExpression: { zarinpalAuthority: { $type: "string" } } },
 );
 orderSchema.index({ paymentStatus: 1, status: 1 });
+orderSchema.index({ lifecycleVersion: 1, reservationStatus: 1, reservationExpiresAt: 1 });
+orderSchema.index({ paymentStatus: 1, paymentNextCheckAt: 1 });
+orderSchema.index({ fulfillmentStatus: 1, fulfillmentStartedAt: 1 });
+orderSchema.index({ fulfillmentStatus: 1, fulfillmentNextCheckAt: 1 });
 
 export type OrderDocument = InferSchemaType<typeof orderSchema> & {
   _id: Types.ObjectId;
 };
+
+if (mongoose.models.Order && !mongoose.models.Order.schema.path("lifecycleVersion")) mongoose.deleteModel("Order");
 
 export const OrderModel: Model<OrderDocument> =
   mongoose.models.Order ?? mongoose.model<OrderDocument>("Order", orderSchema);

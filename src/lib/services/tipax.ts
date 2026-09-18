@@ -1,6 +1,5 @@
 import "server-only";
 
-const TIPAX_BASE_URL = process.env.TIPAX_BASE_URL ?? "https://omtestapi.tipax.ir";
 
 type TipaxTokenCache = {
   token: string;
@@ -28,7 +27,7 @@ export type TipaxPostpaidOrderInput = {
   address: string;
   postalCode: string;
   city: string;
-  weightGrams?: number;
+  valueToman: number;
   items?: TipaxPostpaidOrderItem[];
 };
 
@@ -92,7 +91,7 @@ export function getAvailableDeliveryDates(count = 3): TipaxDeliveryDate[] {
 }
 
 function getBaseUrl(): string {
-  return TIPAX_BASE_URL.replace(/\/+$/, "");
+  return (process.env.TIPAX_BASE_URL ?? "https://omtestapi.tipax.ir").replace(/\/+$/, "");
 }
 
 function readPath(source: unknown, path: string): unknown {
@@ -129,42 +128,27 @@ function pickNumber(source: unknown, paths: string[]): number | undefined {
   return undefined;
 }
 
-async function requestTipax<T>(
-  path: string,
-  body: Record<string, unknown>,
-  token?: string,
-): Promise<T> {
-  const response = await fetch(`${getBaseUrl()}${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(body),
-  });
-
-  const text = await response.text();
-  let payload: unknown = {};
-
-  if (text) {
-    try {
-      payload = JSON.parse(text);
-    } catch {
-      throw new Error(`Tipax API returned an invalid response (${response.status}).`);
-    }
+export class TipaxApiError extends Error {
+  constructor(public readonly status: number, public readonly operation: string) {
+    super(`Tipax ${operation} failed (HTTP ${status}).`);
+    this.name = "TipaxApiError";
   }
-
-  if (!response.ok) {
-    const message =
-      pickString(payload, ["message", "error", "errorMessage", "data.message"]) ??
-      `HTTP ${response.status}`;
-    throw new Error(`Tipax API request failed: ${message}`);
-  }
-
-  return payload as T;
 }
 
-async function getTipaxToken(): Promise<string> {
+async function requestTipax<T>(path: string, body?: Record<string, unknown>, token?: string): Promise<T> {
+  const response = await fetch(`${getBaseUrl()}${path}`, {
+    method: body ? "POST" : "GET",
+    signal: AbortSignal.timeout(20_000), cache: "no-store",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  // Never log provider error bodies, which can contain recipient data or credentials.
+  if (!response.ok) throw new TipaxApiError(response.status, path.split("/").slice(0, 6).join("/"));
+  try { return await response.json() as T; }
+  catch { throw new TipaxApiError(response.status, "invalid response"); }
+}
+
+export async function getTipaxToken(): Promise<string> {
   const now = Date.now();
   if (cachedToken && cachedToken.expiresAt > now) return cachedToken.token;
 
@@ -198,57 +182,74 @@ async function getTipaxToken(): Promise<string> {
 
   cachedToken = {
     token,
-    expiresAt: now + Math.max(60, expiresInSeconds) * 1000,
+    expiresAt: now + Math.max(0, expiresInSeconds - 30) * 1000,
   };
 
   return token;
 }
 
-export async function registerPostpaidTipaxOrder(
-  orderData: TipaxPostpaidOrderInput,
-): Promise<{ tipaxOrderId: string; trackingCode: string }> {
+type ParcelProfile = {
+  weight: number; length: number; width: number; height: number;
+  packingId: number; packageContentId: number; serviceId: number;
+  maxItems: number; valueMultiplier: 1 | 10;
+};
+
+export function getTipaxParcelConfig() {
+  const originId = Number(process.env.TIPAX_ORIGIN_ADDRESS_ID);
+  if (!Number.isSafeInteger(originId) || originId <= 0) throw new Error("TIPAX_ORIGIN_ADDRESS_ID is not configured.");
+  const profile = JSON.parse(process.env.TIPAX_PACKAGE_PROFILE || "{}") as ParcelProfile;
+  for (const field of ["weight", "length", "width", "height", "packingId", "packageContentId", "serviceId", "maxItems"] as const) {
+    if (!Number.isFinite(profile[field]) || profile[field] <= 0) throw new Error("TIPAX_PACKAGE_PROFILE is incomplete.");
+  }
+  for (const field of ["packingId", "packageContentId", "serviceId", "maxItems"] as const) {
+    if (!Number.isSafeInteger(profile[field])) throw new Error("Tipax parcel identifiers must be integers.");
+  }
+  if (profile.valueMultiplier !== 1 && profile.valueMultiplier !== 10) throw new Error("Configure Tipax declared-value units explicitly.");
+  return { originId, profile };
+}
+
+function normalizeCity(value: string) {
+  return value.trim().replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s\u200c]+/g, " ");
+}
+
+export async function registerPostpaidTipaxOrder(orderData: TipaxPostpaidOrderInput): Promise<{ tipaxOrderId: string; trackingCode: string }> {
+  const { originId, profile } = getTipaxParcelConfig();
+  const count = orderData.items?.reduce((sum, item) => sum + item.qty, 0) ?? 1;
+  if (count > profile.maxItems) throw new Error("Order needs an individually measured parcel before booking.");
+  const packageValue = orderData.valueToman * profile.valueMultiplier;
+  if (!Number.isSafeInteger(packageValue) || packageValue <= 0) throw new Error("Invalid Tipax declared value.");
   const token = await getTipaxToken();
-
-  const payload: Record<string, unknown> = {
-    apiKey: process.env.TIPAX_API_KEY,
-    paymentType: 20,
-    packType: 20,
-    pickupType: 10,
-    deliveryTypeId: 10,
+  const cities = await requestTipax<Array<{ id: number; title: string }>>(`/api/OM/v3/Cities?title=${encodeURIComponent(orderData.city)}`, undefined, token);
+  if (!Array.isArray(cities)) throw new Error("Invalid Tipax city response.");
+  const matches = cities.filter(city => typeof city.title === "string" && normalizeCity(city.title) === normalizeCity(orderData.city));
+  if (matches.length !== 1 || !Number.isSafeInteger(matches[0].id)) throw new Error("Tipax destination city is missing or ambiguous.");
+  const beneficiary = { fullName: orderData.receiverName, mobile: orderData.receiverPhone };
+  // Contract: staging /swagger/v3/swagger.json, OmOrderWithOriginAddressCuDto.
+  const result = await requestTipax<unknown>("/api/OM/v3/Orders/WithPreDefinedOrigin", {
     secondaryTraceCode: String(orderData.orderId),
-    receiverName: orderData.receiverName,
-    receiverPhone: orderData.receiverPhone,
-    receiverAddress: orderData.address,
-    receiverPostalCode: orderData.postalCode,
-    receiverCity: orderData.city,
-    orderWeight: orderData.weightGrams ?? 1000,
-    orderContent:
-      orderData.items?.map((item) => `${item.name} (${item.qty})`).join("، ") ||
-      "کالای لپ‌تاپ",
-  };
-
-  const result = await requestTipax<unknown>("/api/OM/v3/Orders", payload, token);
-
-  const tipaxOrderId = pickString(result, [
-    "tipaxOrderId",
-    "orderId",
-    "id",
-    "data.tipaxOrderId",
-    "data.orderId",
-    "data.id",
-  ]);
-
-  if (!tipaxOrderId) throw new Error("Tipax order registration failed: missing order identifier.");
-
-  const trackingCode =
-    pickString(result, [
-      "trackingCode",
-      "trackingNo",
-      "trackingNumber",
-      "data.trackingCode",
-      "data.trackingNo",
-      "data.trackingNumber",
-    ]) ?? "";
-
+    packages: [{
+      originId, destination: { cityId: matches[0].id, fullAddress: orderData.address, postalCode: orderData.postalCode, beneficiary },
+      receiver: beneficiary, weight: profile.weight, length: profile.length, width: profile.width, height: profile.height,
+      packingId: profile.packingId, packageContentId: profile.packageContentId, serviceId: profile.serviceId,
+      packageValue, packType: 20, paymentType: 20, pickupType: 10, distributionType: 10,
+      description: orderData.items?.map(item => `${item.name} (${item.qty})`).join("، ") || "لپ‌تاپ",
+    }],
+  }, token);
+  const tipaxOrderId = pickString(result, ["orderId"]);
+  const trackingCodes = readPath(result, "trackingCodes");
+  const trackingCode = pickString(result, ["trackingCodes.0"]);
+  if (!tipaxOrderId || !trackingCode || !Array.isArray(trackingCodes) || trackingCodes.length !== 1) throw new Error("Tipax booking response is incomplete; reconcile before retrying.");
   return { tipaxOrderId, trackingCode };
+}
+
+/** Read-only provider lookup. An empty result is never permission to resend. */
+export async function findTipaxOrderByReference(orderId: string) {
+  const token = await getTipaxToken();
+  const result = await requestTipax<unknown>(`/api/OM/v3/Tracking/BySecondaryTraceCode/${encodeURIComponent(orderId)}`, {}, token);
+  if (!Array.isArray(result)) throw new Error("Invalid Tipax reconciliation response.");
+  const matches = result.filter(item => item?.secondaryTraceCode === orderId && item?.orderId && item?.trackingCode);
+  const bookings = new Map(matches.map(item => [`${item.orderId}:${item.trackingCode}`, item]));
+  if (bookings.size !== 1) return null;
+  const [booking] = bookings.values();
+  return { tipaxOrderId: String(booking.orderId), trackingCode: String(booking.trackingCode) };
 }

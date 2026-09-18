@@ -1,4 +1,5 @@
 import "server-only";
+import { apiError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { CategoryModel } from "@/models/Category";
@@ -49,7 +50,6 @@ export async function GET() {
 
     return NextResponse.json(roots);
   } catch (error) {
-    console.error("Categories tree error:", error);
-    return NextResponse.json({ error: "Failed to fetch categories" }, { status: 500 });
+    return apiError(error, "Categories tree");
   }
 }

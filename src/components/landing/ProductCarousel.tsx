@@ -1,31 +1,13 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import ProductCard from "./ProductCard";
-
-interface Product {
-  _id: string;
-  name: string;
-  slug: string;
-  brand: string;
-  price: number;
-  discountPercent: number;
-  finalPrice: number;
-  stock: number;
-  images: string[];
-  specs: {
-    cpu: string;
-    gpu: string;
-    ram: number;
-    storage: string;
-    screenSize: number;
-  };
-  warranty: string;
-  badges: string[];
-  rating: number;
-  isFavorite?: boolean;
-}
+import ProductCard from "@/components/catalog/ProductCard";
+import { useResource } from "@/hooks/use-resource";
+import { isProductList } from "@/lib/catalog/contracts";
+import RequestError from "@/components/feedback/RequestError";
+import { ProductSkeletons } from "@/components/feedback/Loading";
+import Link from "next/link";
 
 interface ProductCarouselProps {
   title: string;
@@ -34,27 +16,11 @@ interface ProductCarouselProps {
 }
 
 export default function ProductCarousel({ title, section, limit = 12 }: ProductCarouselProps) {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, error, retry } = useResource(
+    `/api/products/featured?section=${encodeURIComponent(section)}&limit=${limit}`, isProductList,
+  );
+  const products = data ?? [];
   const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    fetch(`/api/products/featured?section=${section}&limit=${limit}`)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`Featured products request failed with status ${res.status}`);
-        }
-        return res.json();
-      })
-      .then((data) => {
-        setProducts(Array.isArray(data) ? data : []);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Failed to load products:", err);
-        setLoading(false);
-      });
-  }, [section, limit]);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollRef.current) {
@@ -72,11 +38,7 @@ export default function ProductCarousel({ title, section, limit = 12 }: ProductC
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-2xl font-extrabold">{title}</h2>
         </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="h-96 animate-pulse rounded-xl bg-muted" />
-          ))}
-        </div>
+        <ProductSkeletons count={5} carousel />
       </section>
     );
   }
@@ -103,7 +65,9 @@ export default function ProductCarousel({ title, section, limit = 12 }: ProductC
         </div>
       </div>
 
-      <div
+      {error ? <RequestError message={error} onRetry={retry} /> : products.length === 0 ? (
+        <p className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground">هنوز محصولی در این بخش موجود نیست.</p>
+      ) : <div
         ref={scrollRef}
         className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
@@ -113,16 +77,16 @@ export default function ProductCarousel({ title, section, limit = 12 }: ProductC
             <ProductCard product={product} />
           </div>
         ))}
-      </div>
+      </div>}
 
       <div className="mt-6 text-center">
-        <a
+        <Link
           href={`/products?section=${section}`}
           className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
         >
           مشاهده همه
           <ChevronLeft className="size-4" />
-        </a>
+        </Link>
       </div>
     </section>
   );

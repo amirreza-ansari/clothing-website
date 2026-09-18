@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function DELETE(request: Request) {
   if (!(await isAdminRequest())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "برای ادامه وارد حساب مدیریت شوید." }, { status: 401 });
   }
 
   try {
@@ -28,7 +28,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     if (error instanceof SyntaxError) {
-      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+      return NextResponse.json({ error: "اطلاعات ارسالی معتبر نیست." }, { status: 400 });
     }
 
     console.error("Admin product image delete error:", error);

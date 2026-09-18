@@ -1,3 +1,4 @@
+import { apiError } from "@/lib/api-error";
 import "server-only";
 
 import { NextResponse } from "next/server";
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   if (!(await isAdminRequest())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "برای ادامه وارد حساب مدیریت شوید." }, { status: 401 });
   }
 
   try {
@@ -36,14 +37,13 @@ export async function GET() {
       ),
     });
   } catch (error) {
-    console.error("Admin products listing error:", error);
-    return NextResponse.json({ error: "Failed to fetch products" }, { status: 500 });
+    return apiError(error, "Admin products listing error:");
   }
 }
 
 export async function POST(request: Request) {
   if (!(await isAdminRequest())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "برای ادامه وارد حساب مدیریت شوید." }, { status: 401 });
   }
 
   try {
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
 
     const category = await CategoryModel.exists({ _id: input.categoryId });
     if (!category) {
-      return NextResponse.json({ error: "Category not found" }, { status: 400 });
+      return NextResponse.json({ error: "دسته‌بندی یافت نشد." }, { status: 400 });
     }
 
     const { price, pricing } = await resolveProductPrice(input);
@@ -81,9 +81,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     if (error instanceof SyntaxError) {
-      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+      return NextResponse.json({ error: "اطلاعات ارسالی معتبر نیست." }, { status: 400 });
     }
-    console.error("Admin product creation error:", error);
-    return NextResponse.json({ error: "Failed to create product" }, { status: 500 });
+    return apiError(error, "Admin product creation error:");
   }
 }

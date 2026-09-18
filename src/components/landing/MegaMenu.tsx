@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { useResource } from "@/hooks/use-resource";
+import RequestError from "@/components/feedback/RequestError";
+import { LoadingStatus } from "@/components/feedback/Loading";
 import {
   Cable,
   ChevronDown,
@@ -30,6 +33,12 @@ interface Category {
   children?: Category[];
 }
 
+function isCategories(value: unknown): value is Category[] {
+  return Array.isArray(value) && value.every((item) => item && typeof item === "object"
+    && typeof item._id === "string" && typeof item.name === "string" && typeof item.slug === "string"
+    && (item.children === undefined || isCategories(item.children)));
+}
+
 const iconMap: Record<string, LucideIcon> = {
   Laptop,
   Cable,
@@ -50,19 +59,9 @@ export default function MegaMenu({
   isMobileMenuOpen,
   user = null,
 }: MegaMenuProps) {
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { data, loading, error, retry } = useResource("/api/categories/tree", isCategories);
+  const categories = data ?? [];
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/categories/tree")
-      .then((res) => res.json())
-      .then((data) => {
-        setCategories(data);
-      })
-      .catch((err) => {
-        console.error("Failed to load categories:", err);
-      });
-  }, []);
 
   const menuItems = [
     { label: "صفحه اصلی", href: "/", icon: null },
@@ -101,6 +100,9 @@ export default function MegaMenu({
             onMouseLeave={() => setActiveCategory(null)}
           >
             <div className="mx-auto max-w-7xl px-4 py-6">
+              {loading && <LoadingStatus label="در حال بارگذاری دسته‌بندی‌ها" />}
+              {error && <RequestError message={error} onRetry={retry} />}
+              {!loading && !error && !categories.length && <p className="text-sm text-muted-foreground">هنوز دسته‌بندی‌ای ثبت نشده است.</p>}
               <div className="grid grid-cols-3 gap-8">
                 {categories.map((cat) => {
                   const Icon = cat.icon ? iconMap[cat.icon] : Laptop;
@@ -155,6 +157,9 @@ export default function MegaMenu({
       {isMobileMenuOpen && (
         <div className="border-t border-border bg-card lg:hidden">
           <div className="space-y-1 px-4 py-4">
+            {loading && <LoadingStatus label="در حال بارگذاری دسته‌بندی‌ها" />}
+            {error && <RequestError message={error} onRetry={retry} />}
+            {categories.map((category) => <Link key={category._id} href={`/category/${category.slug}`} className="block rounded-lg px-4 py-2 text-sm font-bold">{category.name}</Link>)}
             {menuItems.map((item, idx) => (
               <a
                 key={idx}
