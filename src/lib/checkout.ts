@@ -37,6 +37,15 @@ export type CreatePendingOrderInput = {
   email?: string | null;
 };
 
+/** Authoritative payment state of an order, resolved from MongoDB. */
+export type OrderPaymentResult = {
+  isPaid: boolean;
+  orderId: string | null;
+  refId: string | null;
+  /** Farsi explanation, only set when the order is not paid. */
+  message: string | null;
+};
+
 function assertNonEmptyString(value: unknown, fieldName: string): string {
   if (typeof value !== "string" || !value.trim()) {
     throw new Error(`${fieldName} is required.`);
@@ -131,6 +140,42 @@ export function calculateOrderTotal(
   return subtotal + shippingCost;
 }
 
+/**
+ * Rejects the order when a line item asks for more units than the Product
+ * document currently has in stock, so we never send an unfulfillable order to
+ * ZarinPal.
+ */
+async function assertSufficientStock(
+  items: Array<{ productId: string; name: string; qty: number }>,
+): Promise<void> {
+  const requestedByProduct = new Map<string, number>();
+
+  for (const item of items) {
+    requestedByProduct.set(
+      item.productId,
+      (requestedByProduct.get(item.productId) ?? 0) + item.qty,
+    );
+  }
+
+  const products = await ProductModel.find(
+    { _id: { $in: [...requestedByProduct.keys()] } },
+    { name: 1, stock: 1 },
+  ).lean();
+
+  for (const product of products) {
+    const requestedQty = requestedByProduct.get(product._id.toString()) ?? 0;
+    const availableStock = product.stock ?? 0;
+
+    if (availableStock < requestedQty) {
+      throw new Error(
+        availableStock > 0
+          ? `موجودی «${product.name}» کافی نیست. تنها ${availableStock} عدد در انبار موجود است.`
+          : `«${product.name}» در حال حاضر ناموجود است.`,
+      );
+    }
+  }
+}
+
 export async function createPendingOrder(input: CreatePendingOrderInput) {
   await connectDB();
 
@@ -144,6 +189,9 @@ export async function createPendingOrder(input: CreatePendingOrderInput) {
   }
 
   const items = await Promise.all(input.items.map(resolveCheckoutItem));
+
+  await assertSufficientStock(items);
+
   const shippingCost = PACKAGING_FEE;
   const totalAmount = calculateOrderTotal(items, shippingCost);
   const authenticatedUserId = await getSessionUserId();
@@ -171,6 +219,59 @@ export async function createPendingOrder(input: CreatePendingOrderInput) {
   return order;
 }
 
+/**
+ * Decrements Product.stock once per paid order. Called only from inside the
+ * atomic pending -> paid guard, so it cannot double-decrement. Stock is
+ * floored at zero and failures are logged instead of thrown: the customer has
+ * already paid, so the order must stay paid.
+ */
+async function decrementStockForOrderItems(
+  items: Array<{ productId: string; qty: number }>,
+  orderId: string,
+): Promise<void> {
+  const quantityByProduct = new Map<string, number>();
+
+  for (const item of items) {
+    quantityByProduct.set(
+      item.productId,
+      (quantityByProduct.get(item.productId) ?? 0) + item.qty,
+    );
+  }
+
+  for (const [productId, qty] of quantityByProduct) {
+    if (!Types.ObjectId.isValid(productId)) continue;
+
+    try {
+      const result = await ProductModel.updateOne(
+        { _id: productId, stock: { $gte: qty } },
+        { $inc: { stock: -qty } },
+      );
+
+      if (!result.modifiedCount) {
+        // Stock dropped below the ordered quantity between checkout and
+        // payment; zero it out and flag the order for manual follow-up.
+        await ProductModel.updateOne(
+          { _id: productId, stock: { $gt: 0 } },
+          { $set: { stock: 0 } },
+        );
+
+        console.error("Insufficient stock while finalizing a paid order", {
+          orderId,
+          productId,
+          qty,
+        });
+      }
+    } catch (error) {
+      console.error("Stock decrement failed for a paid order", {
+        orderId,
+        productId,
+        qty,
+        error,
+      });
+    }
+  }
+}
+
 export async function markOrderPaidAfterZarinPal(input: {
   orderId: string;
   authority: string;
@@ -178,30 +279,45 @@ export async function markOrderPaidAfterZarinPal(input: {
 }) {
   await connectDB();
 
-  const order = await OrderModel.findById(input.orderId);
+  const existingOrder = await OrderModel.findById(input.orderId);
 
-  if (!order) {
+  if (!existingOrder) {
     throw new Error("Order not found.");
   }
 
-  if (order.paymentStatus === "paid") {
-    return {
-      alreadyPaid: true,
-      orderId: order._id.toString(),
-      shippingPaymentStatus: order.shippingPaymentStatus,
-      trackingCode: order.trackingCode,
-      tipaxOrderId: order.tipaxOrderId,
-    };
-  }
-
-  const update: Record<string, unknown> = {
+  const paidTransition: Record<string, unknown> = {
     paymentStatus: "paid",
     zarinpalAuthority: input.authority,
   };
 
   if (input.refId) {
-    update.zarinpalRefId = input.refId;
+    paidTransition.zarinpalRefId = input.refId;
   }
+
+  // Atomic pending -> paid transition: only the first caller wins, so the
+  // side effects below (stock decrement, Tipax booking) can never run twice
+  // for the same order even on duplicate callbacks or a manual verify retry.
+  const order = await OrderModel.findOneAndUpdate(
+    { _id: existingOrder._id, paymentStatus: { $ne: "paid" } },
+    { $set: paidTransition },
+    { new: true },
+  );
+
+  if (!order) {
+    const alreadyPaidOrder = await OrderModel.findById(existingOrder._id);
+
+    return {
+      alreadyPaid: true,
+      orderId: existingOrder._id.toString(),
+      shippingPaymentStatus: alreadyPaidOrder?.shippingPaymentStatus ?? null,
+      trackingCode: alreadyPaidOrder?.trackingCode ?? null,
+      tipaxOrderId: alreadyPaidOrder?.tipaxOrderId ?? null,
+    };
+  }
+
+  await decrementStockForOrderItems(order.items, order._id.toString());
+
+  const update: Record<string, unknown> = {};
 
   if (order.shippingMethod === "tipax") {
     try {
@@ -230,7 +346,9 @@ export async function markOrderPaidAfterZarinPal(input: {
     }
   }
 
-  await OrderModel.updateOne({ _id: order._id }, { $set: update });
+  if (Object.keys(update).length > 0) {
+    await OrderModel.updateOne({ _id: order._id }, { $set: update });
+  }
 
   return {
     alreadyPaid: false,
@@ -240,4 +358,77 @@ export async function markOrderPaidAfterZarinPal(input: {
     tipaxOrderId: update.tipaxOrderId ?? order.tipaxOrderId ?? null,
     needsManualTipaxBooking: update.shippingPaymentStatus === "NEEDS_MANUAL_TIPAX_BOOKING",
   };
+}
+
+/** Order fields the payment result is derived from. */
+type PaymentResultSource = {
+  _id: Types.ObjectId | string;
+  paymentStatus?: string | null;
+  zarinpalRefId?: string | null;
+} | null;
+
+/**
+ * Pure decision step: an order counts as paid only when it is stored as `paid`
+ * *and* carries the ZarinPal reference id produced by a verified transaction.
+ */
+export function derivePaymentResult(order: PaymentResultSource): OrderPaymentResult {
+  if (!order) {
+    return {
+      isPaid: false,
+      orderId: null,
+      refId: null,
+      message: "سفارشی برای این تراکنش پیدا نشد.",
+    };
+  }
+
+  const isPaid = order.paymentStatus === "paid" && Boolean(order.zarinpalRefId);
+
+  return {
+    isPaid,
+    orderId: order._id.toString(),
+    refId: isPaid ? (order.zarinpalRefId ?? null) : null,
+    message: isPaid
+      ? null
+      : order.paymentStatus === "paid"
+        ? "پرداخت این سفارش هنوز تایید نهایی نشده است. در صورت کسر وجه، مبلغ تا ۷۲ ساعت آینده بازگردانده می‌شود."
+        : "پرداخت این سفارش انجام نشده است.",
+  };
+}
+
+/**
+ * Server-side source of truth for the payment result page. Success is derived
+ * from the stored order, never from a query parameter, so the success state
+ * cannot be spoofed by visiting the URL directly.
+ */
+export async function getOrderPaymentResult(
+  orderId: string | undefined,
+): Promise<OrderPaymentResult> {
+  const trimmedOrderId = orderId?.trim();
+
+  if (!trimmedOrderId || !Types.ObjectId.isValid(trimmedOrderId)) {
+    return derivePaymentResult(null);
+  }
+
+  try {
+    await connectDB();
+
+    const order = await OrderModel.findById(trimmedOrderId, {
+      paymentStatus: 1,
+      zarinpalRefId: 1,
+    }).lean();
+
+    return derivePaymentResult(order);
+  } catch (error) {
+    console.error("Reading the order payment result failed", {
+      orderId: trimmedOrderId,
+      error,
+    });
+
+    return {
+      isPaid: false,
+      orderId: null,
+      refId: null,
+      message: "بررسی وضعیت پرداخت با خطا مواجه شد. لطفا دوباره تلاش کنید.",
+    };
+  }
 }

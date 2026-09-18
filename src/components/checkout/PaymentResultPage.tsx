@@ -10,26 +10,28 @@ import {
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import PaymentBreadcrumb from "./PaymentBreadcrumb";
+import ClearCartOnPaidOrder from "./ClearCartOnPaidOrder";
 import { Button } from "@/components/ui/button";
 
 type PaymentResultPageProps = {
-  status: string;
+  /** Derived on the server from the stored order, never from the URL. */
+  isSuccess: boolean;
   orderId?: string;
   refId?: string;
   message?: string;
 };
 
 export default function PaymentResultPage({
-  status,
+  isSuccess,
   orderId,
   refId,
   message,
 }: PaymentResultPageProps) {
-  const isSuccess = status === "success";
-
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
+
+      {isSuccess && orderId ? <ClearCartOnPaidOrder orderId={orderId} /> : null}
 
       <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-16">
         <PaymentBreadcrumb />

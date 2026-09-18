@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Types } from "mongoose";
-import { resolveCheckoutItem } from "../src/lib/checkout";
+import { derivePaymentResult, resolveCheckoutItem } from "../src/lib/checkout";
 import { ProductModel } from "../src/models/Product";
 
 test("rejects a demo product with a forged client price", async () => {
@@ -26,6 +26,52 @@ test("rejects a demo product with a forged client price", async () => {
   } finally {
     ProductModel.findOne = originalFindOne;
   }
+});
+
+test("reports failure when no order backs the payment result", () => {
+  const result = derivePaymentResult(null);
+
+  assert.equal(result.isPaid, false);
+  assert.equal(result.orderId, null);
+  assert.equal(result.refId, null);
+});
+
+test("reports failure for a pending order even when the URL claims success", () => {
+  const orderId = new Types.ObjectId();
+  const result = derivePaymentResult({
+    _id: orderId,
+    paymentStatus: "pending",
+    zarinpalRefId: null,
+  });
+
+  assert.equal(result.isPaid, false);
+  assert.equal(result.refId, null);
+  assert.equal(result.message, "پرداخت این سفارش انجام نشده است.");
+});
+
+test("does not report success for a paid order without a ZarinPal ref id", () => {
+  const result = derivePaymentResult({
+    _id: new Types.ObjectId(),
+    paymentStatus: "paid",
+    zarinpalRefId: null,
+  });
+
+  assert.equal(result.isPaid, false);
+  assert.equal(result.refId, null);
+});
+
+test("reports success only for a paid order carrying a ZarinPal ref id", () => {
+  const orderId = new Types.ObjectId();
+  const result = derivePaymentResult({
+    _id: orderId,
+    paymentStatus: "paid",
+    zarinpalRefId: "123456789",
+  });
+
+  assert.equal(result.isPaid, true);
+  assert.equal(result.orderId, orderId.toString());
+  assert.equal(result.refId, "123456789");
+  assert.equal(result.message, null);
 });
 
 test("recomputes order line price from the Product document", async () => {
