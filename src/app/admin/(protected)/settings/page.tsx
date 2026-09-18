@@ -1,4 +1,5 @@
 import { PageHeading, Badge } from "@/components/admin/AdminUI";
+import ChatUsagePanel from "@/components/admin/ChatUsagePanel";
 import SettingsForm from "@/components/admin/SettingsForm";
 import { getSiteContent } from "@/lib/site-content";
 import { ShieldCheck } from "lucide-react";
@@ -28,6 +29,7 @@ export default async function SettingsPage() {
         description="هویت فروشگاه، اطلاعات تماس و پیام بالای سایت را به‌روز کنید."
       />
       <SettingsForm content={content} />
+      <ChatUsagePanel />
       <section className="admin-panel mt-6">
         <h2 className="mb-4 flex items-center gap-2 font-bold">
           <ShieldCheck className="size-5 text-primary" />

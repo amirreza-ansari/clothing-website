@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DirectionProvider } from "@/components/direction-provider";
 import { ThemeInitScript } from "@/components/theme-init-script";
 import CartStoreHydrator from "@/components/cart/CartStoreHydrator";
+import ChatWidget from "@/components/chat/ChatWidget";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <DirectionProvider>
           <CartStoreHydrator />
           {children}
+          <ChatWidget />
         </DirectionProvider>
       </body>
     </html>

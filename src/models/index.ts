@@ -7,3 +7,5 @@ export { ReviewModel, type ReviewDocument } from "./Review";
 export { UserModel, type UserDocument, IRANIAN_MOBILE_REGEX } from "./User";
 
 export { SiteContentModel } from "./SiteContent";
+
+export { ChatUsageModel, ChatGuardModel } from "./ChatUsage";

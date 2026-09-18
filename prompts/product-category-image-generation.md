@@ -13,7 +13,7 @@ IMPORTANT:
 Do not simply copy the composition of the previous image. Instead, reproduce its visual language and create a new composition that is appropriate for the requested product.
 
 PRODUCT:
-The product category is: مانیتور گیمینگ
+The product category is: لپ تاپ اداری و دانشجویی
 
 Create ONE main product that clearly represents this category.
 

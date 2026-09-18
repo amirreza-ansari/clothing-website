@@ -59,7 +59,7 @@ const SORT_STAGES: Record<SortOption, Record<string, 1 | -1>> = {
   newest: { createdAt: -1, _id: 1 },
 };
 
-const FINAL_PRICE_EXPRESSION = {
+export const FINAL_PRICE_EXPRESSION = {
   $round: [
     {
       $multiply: [
@@ -136,7 +136,7 @@ function parseSearchParams(searchParams: URLSearchParams): SearchFilters {
   };
 }
 
-async function resolveCategoryIds(slug: string | null): Promise<Types.ObjectId[] | null> {
+export async function resolveCategoryIds(slug: string | null): Promise<Types.ObjectId[] | null> {
   if (!slug) return null;
 
   const root = await CategoryModel.findOne({ slug }).select("_id").lean();
