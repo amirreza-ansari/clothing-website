@@ -42,7 +42,7 @@ export default function CartItemCard({ item }: CartItemCardProps) {
     { label: "رم", value: item.specs.ram, icon: MemoryStick },
     { label: "حافظه ذخیره‌سازی", value: item.specs.storage, icon: HardDrive },
     { label: "کارت گرافیک", value: item.specs.gpu, icon: Gamepad2 },
-  ];
+  ].filter((spec) => spec.value);
 
   return (
     <article className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-5">

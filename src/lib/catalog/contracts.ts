@@ -13,6 +13,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function isProduct(value: unknown): value is Product {
   if (!isRecord(value) || !isRecord(value.specs)) return false;
+  if (value.specs.attributes !== undefined && (!Array.isArray(value.specs.attributes)
+    || !value.specs.attributes.every((item) => isRecord(item) && typeof item.label === "string" && typeof item.value === "string"))) return false;
   return ["_id", "name", "slug", "brand", "warranty"].every((key) => typeof value[key] === "string")
     && ["price", "finalPrice", "discountPercent", "stock", "rating"].every((key) => typeof value[key] === "number" && Number.isFinite(value[key]))
     && ["images", "badges", "colors"].every((key) => Array.isArray(value[key]) && value[key].every((item: unknown) => typeof item === "string"))

@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import { getCurrencyRates } from "@/lib/services/nerkh-api";
 import { calculateDynamicPrice, serializePricing } from "@/lib/pricing";
 import { PRODUCT_BADGES, PRODUCT_BRANDS } from "@/types/product";
+import { getSpecAttributes } from "@/lib/product-specs";
 import type {
   ProductBadge,
   ProductBrand,
@@ -118,11 +119,26 @@ function parseCurrency(value: unknown): ProductPricingCurrency | null {
 function parseSpecs(value: unknown): ProductSpecs {
   if (!isRecord(value)) throw new ProductInputError("مشخصات فنی محصول کامل نیست.");
 
+  if (value.attributes != null && (!Array.isArray(value.attributes) || value.attributes.length > 20)) {
+    throw new ProductInputError("حداکثر ۲۰ ویژگی برای محصول وارد کنید.");
+  }
+  const attributes = (value.attributes as unknown[] | undefined ?? []).map((item) => {
+    if (!isRecord(item)) throw new ProductInputError("ویژگی محصول معتبر نیست.");
+    const label = requiredString(item.label, "نام ویژگی");
+    const content = requiredString(item.value, "مقدار ویژگی");
+    if (label.length > 80 || content.length > 300) throw new ProductInputError("متن ویژگی بیش از حد طولانی است.");
+    return { label, value: content };
+  });
+  const textSpec = (input: unknown, field: string) => attributes.length
+    ? (typeof input === "string" ? input.trim() : "")
+    : requiredString(input, field);
+
   return {
-    cpu: requiredString(value.cpu, "پردازنده"),
-    gpu: requiredString(value.gpu, "کارت گرافیک"),
+    ...(attributes.length ? { attributes } : {}),
+    cpu: textSpec(value.cpu, "پردازنده"),
+    gpu: textSpec(value.gpu, "کارت گرافیک"),
     ram: numberInRange(value.ram, "حافظه رم", { integer: true }),
-    storage: requiredString(value.storage, "حافظه داخلی"),
+    storage: textSpec(value.storage, "حافظه داخلی"),
     screenSize: numberInRange(value.screenSize, "اندازه صفحه نمایش"),
   };
 }
@@ -223,7 +239,7 @@ export function serializeAdminProduct(product: {
   images: string[];
   colors: string[];
   categoryId: Types.ObjectId | string;
-  specs: ProductSpecs;
+  specs: Omit<ProductSpecs, "attributes"> & { attributes?: ProductSpecs["attributes"] | null };
   warranty: string;
   badges: ProductBadge[];
   rating: number;
@@ -249,7 +265,14 @@ export function serializeAdminProduct(product: {
     stock: product.stock,
     images: product.images ?? [],
     colors: product.colors ?? [],
-    specs: product.specs,
+    specs: {
+      cpu: product.specs.cpu,
+      gpu: product.specs.gpu,
+      ram: product.specs.ram,
+      storage: product.specs.storage,
+      screenSize: product.specs.screenSize,
+      attributes: getSpecAttributes(product.specs),
+    },
     warranty: product.warranty,
     badges: product.badges ?? [],
     rating: product.rating,

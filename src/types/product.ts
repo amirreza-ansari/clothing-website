@@ -11,6 +11,11 @@ export const PRODUCT_BRANDS = [
   "Huawei",
   "Gigabyte",
   "Razer",
+  "Logitech",
+  "Sony",
+  "JBL",
+  "HyperX",
+  "LG",
 ] as const;
 
 export type ProductBrand = (typeof PRODUCT_BRANDS)[number];
@@ -50,6 +55,8 @@ export interface ProductPricing {
 
 /** Hardware specifications shown in the PDP specs table and sidebar filters. */
 export interface ProductSpecs {
+  /** Category-specific specifications for peripherals and monitors. */
+  attributes?: { label: string; value: string }[];
   cpu: string;
   gpu: string;
   /** RAM size in gigabytes. */

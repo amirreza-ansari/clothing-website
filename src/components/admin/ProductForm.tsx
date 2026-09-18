@@ -41,6 +41,7 @@ interface ProductFormState {
   ram: string;
   storage: string;
   screenSize: string;
+  attributes: string;
   images: string[];
   colors: string;
   badges: ProductBadge[];
@@ -65,6 +66,7 @@ const EMPTY_STATE: ProductFormState = {
   ram: "",
   storage: "",
   screenSize: "",
+  attributes: "",
   images: [],
   colors: "",
   badges: [],
@@ -92,6 +94,7 @@ function toFormState(initial?: AdminProductFormInitial): ProductFormState {
     ram: initial.specs.ram ? String(initial.specs.ram) : "",
     storage: initial.specs.storage,
     screenSize: initial.specs.screenSize ? String(initial.specs.screenSize) : "",
+    attributes: (initial.specs.attributes ?? []).map(({ label, value }) => `${label}: ${value}`).join("\n"),
     images: initial.images,
     colors: initial.colors.join("\n"),
     badges: initial.badges,
@@ -182,6 +185,11 @@ export function ProductForm({
         .map((item) => item.trim())
         .filter(Boolean),
       specs: {
+        attributes: state.attributes.split(/\r?\n/).filter((line) => line.trim()).map((line) => {
+          const separator = line.indexOf(":");
+          return separator < 0 ? { label: line.trim(), value: "" }
+            : { label: line.slice(0, separator).trim(), value: line.slice(separator + 1).trim() };
+        }),
         cpu: state.cpu,
         gpu: state.gpu,
         ram: parseNumber(state.ram),
@@ -489,9 +497,16 @@ export function ProductForm({
       <Card>
         <CardHeader>
           <CardTitle>مشخصات فنی</CardTitle>
-          <CardDescription>اطلاعات سخت‌افزاری نمایش‌داده‌شده در صفحه محصول.</CardDescription>
+          <CardDescription>برای لوازم جانبی و مانیتور، ویژگی‌های محصول را وارد کنید. مشخصات لپ‌تاپ در این حالت اختیاری است.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="attributes">ویژگی‌های محصول</Label>
+            <textarea id="attributes" className={inputClass} rows={5} value={state.attributes}
+              onChange={(event) => updateField("attributes", event.target.value)}
+              placeholder={"نوع اتصال: بی‌سیم\nدقت حسگر: ۱۰۰۰ DPI"} />
+            <p className="text-xs text-muted-foreground">هر ویژگی را در یک خط با قالب «نام: مقدار» وارد کنید.</p>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="cpu">پردازنده</Label>
             <Input
@@ -500,7 +515,7 @@ export function ProductForm({
               value={state.cpu}
               onChange={(event) => updateField("cpu", event.target.value)}
               placeholder="Intel Core i7-13650HX"
-              required
+              required={!state.attributes.trim()}
             />
           </div>
 
@@ -512,7 +527,7 @@ export function ProductForm({
               value={state.gpu}
               onChange={(event) => updateField("gpu", event.target.value)}
               placeholder="NVIDIA RTX 4060"
-              required
+              required={!state.attributes.trim()}
             />
           </div>
 
@@ -527,7 +542,7 @@ export function ProductForm({
               className="text-left"
               value={state.ram}
               onChange={(event) => updateField("ram", event.target.value)}
-              required
+              required={!state.attributes.trim()}
             />
           </div>
 
@@ -538,7 +553,7 @@ export function ProductForm({
               value={state.storage}
               onChange={(event) => updateField("storage", event.target.value)}
               placeholder="۱ ترابایت SSD NVMe"
-              required
+              required={!state.attributes.trim()}
             />
           </div>
 
@@ -553,7 +568,7 @@ export function ProductForm({
               className="text-left"
               value={state.screenSize}
               onChange={(event) => updateField("screenSize", event.target.value)}
-              required
+              required={!state.attributes.trim()}
             />
           </div>
         </CardContent>

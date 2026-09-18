@@ -1,0 +1,1555 @@
+[
+  {
+    "name": "لپ‌تاپ ایسوس Vivobook Go 15 E1504FA-NJ009 | رم ۸، ۵۱۲ گیگابایت",
+    "slug": "demo-vivobook-go-15-e1504fa-nj009-21247004",
+    "brand": "ASUS",
+    "price": 29200000,
+    "discountPercent": 0,
+    "stock": 3,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "AMD Ryzen 5-7520U",
+      "gpu": "AMD Radeon Graphics (integrated)",
+      "ram": 8,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.1,
+    "categorySlug": "office-asus",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-21247004/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/9a80b3d553d9764ccfe102a7dfb0e90ab59d33ab_1786538645.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/1b304f2e744a7ffa531dd52fc5bab2917d9485e2_1789327636.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسوس Vivobook 15 X1504VA | رم ۸، ۵۱۲ گیگابایت",
+    "slug": "demo-vivobook-15-x1504va-21408384",
+    "brand": "ASUS",
+    "price": 31500000,
+    "discountPercent": 5,
+    "stock": 7,
+    "colors": [
+      "#002171"
+    ],
+    "specs": {
+      "cpu": "Intel Core i3-1315U",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 8,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "ارسال رایگان"
+    ],
+    "rating": 4.2,
+    "categorySlug": "office-asus",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-21408384/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/873868fbac528f2f9ccb64c519378ab11df5b785_1786538644.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/da7c747e17a07dff6c2e07a05a8f1eb99a1dc4b7_1789726201.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسوس Vivobook 15 F1504VAP | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-vivobook-15-f1504vap-21044033",
+    "brand": "ASUS",
+    "price": 39000000,
+    "discountPercent": 8,
+    "stock": 12,
+    "colors": [
+      "#dedede",
+      "#002171"
+    ],
+    "specs": {
+      "cpu": "Intel Core 5-120U",
+      "gpu": "Intel Graphics (integrated)",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.3,
+    "categorySlug": "office-asus",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-21044033/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/f996c119b587018de5efd96bcb29ebc080317b77_1765180755.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/e3f1e0ad329c45edfad509e0c7e4c1cd041fcba1_1789327635.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسوس Zenbook 14 UX3405CA | رم ۳۲، ۱ ترابایت",
+    "slug": "demo-zenbook-14-ux3405ca-20855878",
+    "brand": "ASUS",
+    "price": 94700000,
+    "discountPercent": 0,
+    "stock": 5,
+    "colors": [
+      "#9E9E9E",
+      "#dedede"
+    ],
+    "specs": {
+      "cpu": "Intel Core Ultra 9 285H",
+      "gpu": "Intel Arc Graphics (integrated)",
+      "ram": 32,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 14.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.4,
+    "categorySlug": "ultrabook",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20855878/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/a4e08f324eb41d398fbc2d079af85d30f1cf9045_1762680262.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/f6525f13a8ed245fe0e4797f3d8665ad5c4ba633_1762680262.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسوس Zenbook S 14 UX5406SA | رم ۳۲، ۱ ترابایت",
+    "slug": "demo-zenbook-s-14-ux5406sa-22605845",
+    "brand": "ASUS",
+    "price": 97000000,
+    "discountPercent": 12,
+    "stock": 18,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core Ultra 7 258V",
+      "gpu": "Intel Arc Graphics (integrated)",
+      "ram": 32,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 14.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.5,
+    "categorySlug": "ultrabook",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-22605845/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/0df7b3b805500a0f9fd481d1689fb13e6fe0e6d4_1787747917.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/0f42b85dff771c31436e12210140bfaaca043d93_1787747918.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسوس Zenbook 14 UM3405GA | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-zenbook-14-um3405ga-22571931",
+    "brand": "ASUS",
+    "price": 88900000,
+    "discountPercent": 3,
+    "stock": 2,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "AMD Ryzen AI 9-465",
+      "gpu": "AMD Radeon Graphics (integrated)",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 14.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.6,
+    "categorySlug": "ultrabook",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-22571931/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/be8be5004e8ae8d1992c603fd1a915f7a32f5aec_1787467730.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/169f70386d99690986e0a45db22238022dbb1a57_1787467730.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسوس TUF Gaming F16 FX608JMR-F16I75060 | رم ۳۲، ۱ ترابایت",
+    "slug": "demo-tuf-gaming-f16-fx608jmr-f16i75060-20177660",
+    "brand": "ASUS",
+    "price": 144600000,
+    "discountPercent": 0,
+    "stock": 9,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core i7-14650HX",
+      "gpu": "NVIDIA RTX 5060",
+      "ram": 32,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 16.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "ارسال رایگان"
+    ],
+    "rating": 4.7,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20177660/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/461ccc868f9796deff60f9402c58c2045b53f881_1786538647.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/c538364505bdf11835b642897dcf27f9beb612ab_1755359110.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسوس TUF Gaming A16 FA607NUG-WH73 | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-tuf-gaming-a16-fa607nug-wh73-20962283",
+    "brand": "ASUS",
+    "price": 92400000,
+    "discountPercent": 7,
+    "stock": 3,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "AMD Ryzen 7-7445HS",
+      "gpu": "NVIDIA RTX 4050",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 16.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.8,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20962283/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/4a6bb2616cc2a31d437d9ca13c61bec64edd4ad9_1764008306.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/681a2c38b713849112dc1ee74bd480def6fa8be4_1764008303.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسوس TUF Gaming F16 FX607VJ | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-tuf-gaming-f16-fx607vj-21502475",
+    "brand": "ASUS",
+    "price": 94700000,
+    "discountPercent": 10,
+    "stock": 7,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core 5-210H",
+      "gpu": "NVIDIA RTX 3050",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 16.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.9,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-21502475/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/6ed026be8529d2d1ef1acf5b495921e8e486bf56_1786538644.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/56c39ce7955fc1f426b7af6345f1326121a21ea8_1789726203.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسوس ROG Strix G16 G615JMR | رم ۱۶، ۱ ترابایت",
+    "slug": "demo-rog-strix-g16-g615jmr-20516772",
+    "brand": "ASUS",
+    "price": 125000000,
+    "discountPercent": 0,
+    "stock": 12,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core i7-14650HX",
+      "gpu": "NVIDIA RTX 5060",
+      "ram": 16,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 16.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.1,
+    "categorySlug": "gaming-asus-rog",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20516772/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/b313762b838a7293cf506b0ffab668c175d1e43f_1786538649.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/24d2d285d32a2d1bd0c10647d36ff86ea0accdb7_1758656274.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسوس ROG Strix G16 G615JMR-AS74 | رم ۲۴، ۱ ترابایت (ارتقایافته)",
+    "slug": "demo-rog-strix-g16-g615jmr-as74-20521483",
+    "brand": "ASUS",
+    "price": 132500000,
+    "discountPercent": 0,
+    "stock": 5,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core i7-14650HX",
+      "gpu": "NVIDIA RTX 5060",
+      "ram": 24,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 16.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.2,
+    "categorySlug": "gaming-asus-rog",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20521483/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/4ccd82d74cce7859570d3e9fcbd2c5b3e8aee5b3_1758711293.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/1268f359072096a6664fa975e19d27ca994ee102_1758711295.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسوس ROG Strix G18 (2025) G815LR | رم ۶۴، ۴ ترابایت (ارتقایافته)",
+    "slug": "demo-rog-strix-g18-2025-g815lr-22539236",
+    "brand": "ASUS",
+    "price": 212800000,
+    "discountPercent": 5,
+    "stock": 18,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core Ultra 9 275HX",
+      "gpu": "NVIDIA RTX 5070 Ti",
+      "ram": 64,
+      "storage": "۴ ترابایت SSD",
+      "screenSize": 18.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "ارسال رایگان"
+    ],
+    "rating": 4.3,
+    "categorySlug": "gaming-asus-rog",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-22539236/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/5e763e2499352db2ad9821f9914a2c09fe113906_1787061602.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/678a072b51f3cc3d1e5fd712be7069b8e9625b6b_1787061604.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو IdeaPad Slim 3 15IRU8 | رم ۸، ۲۵۶ گیگابایت",
+    "slug": "demo-ideapad-slim-3-15iru8-16801385",
+    "brand": "Lenovo",
+    "price": 40700000,
+    "discountPercent": 8,
+    "stock": 2,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core i3-1315U",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 8,
+      "storage": "۲۵۶ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.4,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-16801385/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/c6b3705fc24661ff7a877ce175fd715c9b20a820_1786538651.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/a75a48fda23ca041993e51beb3598ce8490890d5_1754236726.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو IdeaPad 1 15IJL7 | رم ۸، ۲۵۶ گیگابایت",
+    "slug": "demo-ideapad-1-15ijl7-18991772",
+    "brand": "Lenovo",
+    "price": 24400000,
+    "discountPercent": 0,
+    "stock": 0,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Celeron-N4500",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 8,
+      "storage": "۲۵۶ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.5,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-18991772/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/509ef6a33068c0d055e624baf07569faa72ea082_1786538650.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/5b7e0bcd93509891548f36ce6c4f1955f23728f7_1745091430.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو IdeaPad Slim 3 15IRU8 | رم ۸، ۵۱۲ گیگابایت",
+    "slug": "demo-ideapad-slim-3-15iru8-19297225",
+    "brand": "Lenovo",
+    "price": 29200000,
+    "discountPercent": 12,
+    "stock": 3,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core i3-1315U",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 8,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.6,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-19297225/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/82df008d266afe92faabc35863670fbcaf5c0f5c_1786538649.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/596c7d9092b3d07bea63241095bc963f029eb116_1747839353.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو V15 G2 IJL | رم ۸، ۲۵۶ گیگابایت",
+    "slug": "demo-v15-g2-ijl-20176433",
+    "brand": "Lenovo",
+    "price": 22900000,
+    "discountPercent": 3,
+    "stock": 7,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Celeron-N4500",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 8,
+      "storage": "۲۵۶ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.7,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20176433/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/c13109d29d83a49255fc3282cb17b7096f7f0bad_1786538649.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/20b751f0dffecc82ae5754948de9c8d55579e2b9_1789327633.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو V15 G2 IJL | رم ۸، ۲۵۶ گیگابایت (ارتقایافته)",
+    "slug": "demo-v15-g2-ijl-14026366",
+    "brand": "Lenovo",
+    "price": 24400000,
+    "discountPercent": 0,
+    "stock": 12,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Celeron-N4500",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 8,
+      "storage": "۲۵۶ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "ارسال رایگان"
+    ],
+    "rating": 4.8,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-14026366/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/8c0f48c7ad624c08b4a6b80fd3aa6345311fa63e_1786538654.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/8962c5a1e9abb35148f0f5848c38042ddcf041de_1789726170.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو LOQ 15IRX10 | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-loq-15irx10-21232484",
+    "brand": "Lenovo",
+    "price": 99300000,
+    "discountPercent": 7,
+    "stock": 5,
+    "colors": [
+      "#9E9E9E",
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i5-13450HX",
+      "gpu": "NVIDIA RTX 5050",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.9,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-21232484/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/e4f6f2e466c41c144734438be5e74e179da2d6e9_1786538646.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/c9bd9f3c333fb58f1050fc5e86d1f1d065e1cab3_1789327636.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو LOQ 15ARP9 | رم ۱۲، ۵۱۲ گیگابایت",
+    "slug": "demo-loq-15arp9-21105233",
+    "brand": "Lenovo",
+    "price": 99000000,
+    "discountPercent": 10,
+    "stock": 18,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "AMD Ryzen 5-7235HS",
+      "gpu": "NVIDIA RTX 3050",
+      "ram": 12,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.1,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-21105233/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/5e105447976e5fec7a4a5e10eb953e6c3b8d29bb_1765895438.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/56a6cb88f47851e2acf0e90b69e44b36a7c1596a_1789327635.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو LOQ 15IRX9 | رم ۲۴، ۵۱۲ گیگابایت",
+    "slug": "demo-loq-15irx9-17377952",
+    "brand": "Lenovo",
+    "price": 109100000,
+    "discountPercent": 0,
+    "stock": 2,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core i7-13650HX",
+      "gpu": "NVIDIA RTX 3050",
+      "ram": 24,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.2,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-17377952/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/441235101d79a2c9c21a9dee68da8769fec3300e_1786538651.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/9eeb0a5d378b7dcaf529ccc7f80877cfa1349d2f_1755771638.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو Legion 5 15IAX10 | رم ۳۲، ۵۱۲ گیگابایت",
+    "slug": "demo-legion-5-15iax10-20802485",
+    "brand": "Lenovo",
+    "price": 144600000,
+    "discountPercent": 0,
+    "stock": 9,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core Ultra 7 255HX",
+      "gpu": "NVIDIA RTX 5060",
+      "ram": 32,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.1
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.3,
+    "categorySlug": "gaming-lenovo-legion",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20802485/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/e5bfe0a7b7046e3c1c017f9cd4eca63e7333b395_1762000920.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/0a7537654ae4d9e87c4ea7553fbf04c37580ba51_1762000919.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو Legion 5 15IRX10 | رم ۳۲، ۱ ترابایت",
+    "slug": "demo-legion-5-15irx10-20708091",
+    "brand": "Lenovo",
+    "price": 162800000,
+    "discountPercent": 5,
+    "stock": 3,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i9-14900HX",
+      "gpu": "NVIDIA RTX 5070",
+      "ram": 32,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 15.1
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "ارسال رایگان"
+    ],
+    "rating": 4.4,
+    "categorySlug": "gaming-lenovo-legion",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20708091/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/6075cd6c0efbba9619fd0895bec58f19a92e4881_1760787344.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/396a7e2aa2ec6f81ea3160d8411c5be46761fc6f_1760787345.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو Legion 5 15IRX10 | رم ۶۴، ۴ ترابایت (ارتقایافته)",
+    "slug": "demo-legion-5-15irx10-20708154",
+    "brand": "Lenovo",
+    "price": 205900000,
+    "discountPercent": 8,
+    "stock": 0,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i9-14900HX",
+      "gpu": "NVIDIA RTX 5070",
+      "ram": 64,
+      "storage": "۴ ترابایت SSD",
+      "screenSize": 15.1
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.5,
+    "categorySlug": "gaming-lenovo-legion",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20708154/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/08084426215e1e2ad212e0678a9a6e8d930d54a3_1760787698.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/84bcf2ab43048e7b23e733c5c8cb58030123597b_1760787698.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو Yoga 7 2-in-1 16IML9 | رم ۱۶، ۱ ترابایت",
+    "slug": "demo-yoga-7-2-in-1-16iml9-19232288",
+    "brand": "Lenovo",
+    "price": 82000000,
+    "discountPercent": 0,
+    "stock": 12,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core Ultra 7 155U",
+      "gpu": "Intel Graphics (integrated)",
+      "ram": 16,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 16.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.6,
+    "categorySlug": "ultrabook",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-19232288/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/ee0105c6861b7af36e01b212e90ad50c82f2ddf3_1747137675.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/e8b1f4dac351e35ae2f1166f3d20c68677edc89e_1747137676.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو Yoga 9i 2-in-1 14IPH11 Aura Edition | رم ۳۲، ۱ ترابایت",
+    "slug": "demo-yoga-9i-2-in-1-14iph11-aura-edition-22420715",
+    "brand": "Lenovo",
+    "price": 94700000,
+    "discountPercent": 12,
+    "stock": 5,
+    "colors": [
+      "#0048a5"
+    ],
+    "specs": {
+      "cpu": "Intel Core Ultra 7 355",
+      "gpu": "Intel Graphics (integrated)",
+      "ram": 32,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 14.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.7,
+    "categorySlug": "ultrabook",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-22420715/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/f7995b8bf84c56ef93fbf404e31a00ffca334f0f_1785761337.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/03dffd756dfcedfc0ead0962fb6fe8fa013f4e26_1785761337.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو ThinkPad L13 Gen 3 | رم ۱۶، ۲۵۶ گیگابایت",
+    "slug": "demo-thinkpad-l13-gen-3-14185812",
+    "brand": "Lenovo",
+    "price": 43600000,
+    "discountPercent": 3,
+    "stock": 18,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i5-1235U",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 16,
+      "storage": "۲۵۶ گیگابایت SSD",
+      "screenSize": 13.3
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.8,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-14185812/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/ab8263ebc00b10f7d39daea350093ee210749cda_1778077847.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/b626b83454f2b0ad48782f76670f1225b6075498_1778077847.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ لنوو ThinkPad E14 Gen 5 | رم ۸، ۵۱۲ گیگابایت",
+    "slug": "demo-thinkpad-e14-gen-5-14026428",
+    "brand": "Lenovo",
+    "price": 40700000,
+    "discountPercent": 0,
+    "stock": 2,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i7 1355U",
+      "gpu": "NVIDIA MX550",
+      "ram": 8,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 14.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "ارسال رایگان"
+    ],
+    "rating": 4.9,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-14026428/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/6c37bbcccc8814e6e92c3b41fea8050675ca79f8_1704659112.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/bf46ef9382a17bfa3ea34ef43fe48b80d12935d5_1745759299.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ اچ‌پی Victus 15 fa2082wm | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-victus-15-fa2082wm-20746566",
+    "brand": "HP",
+    "price": 106200000,
+    "discountPercent": 7,
+    "stock": 9,
+    "colors": [
+      "#dedede"
+    ],
+    "specs": {
+      "cpu": "Intel Core i5-13420H",
+      "gpu": "NVIDIA RTX 4050",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.1,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20746566/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/1d7a6151964f2dd6ca605739426a895b77eba04d_1786538646.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/2b9dfe747f1077d573b4c48ff716feb8b4f4595a_1789726191.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ اچ‌پی Victus 15 fa2013dx | رم ۸، ۵۱۲ گیگابایت",
+    "slug": "demo-victus-15-fa2013dx-13604263",
+    "brand": "HP",
+    "price": 87200000,
+    "discountPercent": 10,
+    "stock": 3,
+    "colors": [
+      "#dedede"
+    ],
+    "specs": {
+      "cpu": "Intel Core i5-13420H",
+      "gpu": "NVIDIA RTX 3050",
+      "ram": 8,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.2,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-13604263/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/e159777354fb445e120f588f9ca8d674e55a2886_1786538653.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/a5feb2254b27e684e6f183288a5c5213e9e60d33_1783952320.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ اچ‌پی Victus 15 Gaming FA1082wm | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-victus-15-gaming-fa1082wm-18006372",
+    "brand": "HP",
+    "price": 94700000,
+    "discountPercent": 0,
+    "stock": 7,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core i5-13420H",
+      "gpu": "NVIDIA RTX 4050",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.3,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-18006372/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/a42ceeca081d5b99a4ef26974e15684f131634e5_1754239336.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/3d1eaa5e37923e65e3cb145817cd4c363de99e29_1756554325.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ اچ‌پی OmniBook X Flip 16-as0023dx | رم ۱۶، ۱ ترابایت",
+    "slug": "demo-omnibook-x-flip-16-as0023dx-20507541",
+    "brand": "HP",
+    "price": 82000000,
+    "discountPercent": 0,
+    "stock": 12,
+    "colors": [
+      "#9E9E9E"
+    ],
+    "specs": {
+      "cpu": "Intel Core Ultra 7 256V",
+      "gpu": "Intel Arc Graphics (integrated)",
+      "ram": 16,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 16.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.4,
+    "categorySlug": "ultrabook",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20507541/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/8d23c531e075a18e7663bedd36df6cf90983e233_1758570143.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/99060e096c6e2a8431f0d1313db19aa7f531e2d5_1789327634.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ اچ‌پی 15-fc0171nia | رم ۸، ۵۱۲ گیگابایت (ارتقایافته)",
+    "slug": "demo-15-fc0171nia-20037821",
+    "brand": "HP",
+    "price": 36100000,
+    "discountPercent": 5,
+    "stock": 5,
+    "colors": [
+      "#dedede"
+    ],
+    "specs": {
+      "cpu": "AMD Athlon-Silver 7120U",
+      "gpu": "AMD Radeon Graphics (integrated)",
+      "ram": 8,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "ارسال رایگان"
+    ],
+    "rating": 4.5,
+    "categorySlug": "office-hp",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20037821/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/ad17063693282ff7b11070c1ee15ab9499e564d0_1754490746.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/ef568ff2bcb8f46fe6e5272aff5e2a2548ec2304_1754490746.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ اچ‌پی ProBook 440 G11 | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-probook-440-g11-22736077",
+    "brand": "HP",
+    "price": 43600000,
+    "discountPercent": 8,
+    "stock": 18,
+    "colors": [
+      "#dedede"
+    ],
+    "specs": {
+      "cpu": "Intel Core Ultra 7 155H",
+      "gpu": "Intel Arc Graphics (integrated)",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 14.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.6,
+    "categorySlug": "office-hp",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-22736077/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/f07fea7eb0e38214e720d8c607bbe514839f440c_1789384975.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/d6dc01f6d28ddc6cac76271727e41552da512452_1789384769.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ اچ‌پی ProBook 440 G11 | رم ۱۶، ۱ ترابایت (ارتقایافته)",
+    "slug": "demo-probook-440-g11-22742355",
+    "brand": "HP",
+    "price": 45900000,
+    "discountPercent": 0,
+    "stock": 2,
+    "colors": [
+      "#dedede"
+    ],
+    "specs": {
+      "cpu": "Intel Core Ultra 7 155H",
+      "gpu": "Intel Arc Graphics (integrated)",
+      "ram": 16,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 14.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.7,
+    "categorySlug": "office-hp",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-22742355/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/877aa38b066c9e791bec21598fd917e2d6d6849f_1789463144.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/1034c5d8166a889a7f5dbaa4ae743f6c01761ed0_1789463144.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ دل Alienware 16 Aurora | رم ۳۲، ۱ ترابایت",
+    "slug": "demo-alienware-16-aurora-20433067",
+    "brand": "Dell",
+    "price": 144600000,
+    "discountPercent": 12,
+    "stock": 9,
+    "colors": [
+      "#002171"
+    ],
+    "specs": {
+      "cpu": "Intel Core 7-240H",
+      "gpu": "NVIDIA RTX 5060",
+      "ram": 32,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 16.0
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.8,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20433067/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/2abc794930b74d700934ddd557e5e840e160e72d_1786538648.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/5e4c82f03150e00fac57c2aa819abbbcb19b7637_1789327634.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ دل Vostro 3530 | رم ۸، ۵۱۲ گیگابایت",
+    "slug": "demo-vostro-3530-19985606",
+    "brand": "Dell",
+    "price": 29200000,
+    "discountPercent": 3,
+    "stock": 3,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i3 1305U",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 8,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.9,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-19985606/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/bdcfa66f9055e68aee104e1488083e753558560a_1786538648.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/915130fbd90ab1892f05e3b3bc495a2c6f92143a_1789327633.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ دل Vostro 3530 | رم ۸، ۵۱۲ گیگابایت با حسگر اثر انگشت",
+    "slug": "demo-vostro-3530-20904370",
+    "brand": "Dell",
+    "price": 31500000,
+    "discountPercent": 0,
+    "stock": 0,
+    "colors": [
+      "#443c3c"
+    ],
+    "specs": {
+      "cpu": "Intel Core i3 1305U",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 8,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "ارسال رایگان"
+    ],
+    "rating": 4.1,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20904370/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/de2256bc822c809dc894cc804462b1dd955ca54c_1763296959.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/2e8b02bc2425197a94245e67bd2a2d55a5bf8cb4_1763296959.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ دل 15 DC15250 | رم ۸، ۵۱۲ گیگابایت",
+    "slug": "demo-15-dc15250-20994739",
+    "brand": "Dell",
+    "price": 33800000,
+    "discountPercent": 7,
+    "stock": 12,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core 3-100U",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 8,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.2,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20994739/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/e6a360086d47fe8849febfab7d40cec69a7fce4c_1764486593.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/c289274e2c8c9496e893c2d84e5ebcbf2b1c0fbb_1764486592.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسر Aspire Lite AL15-72P-57CM | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-aspire-lite-al15-72p-57cm-21587365",
+    "brand": "Acer",
+    "price": 41300000,
+    "discountPercent": 10,
+    "stock": 5,
+    "colors": [
+      "#dedede"
+    ],
+    "specs": {
+      "cpu": "Intel Core i5-13420H",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.3,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-21587365/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/e333f1627ddd51420ffd91b7fec908c48809cab4_1773681076.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/e66ad0699bfd698969ff3b7f00ad4eb656f6b13e_1773681075.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسر Aspire Lite AL15-52H | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-aspire-lite-al15-52h-20896746",
+    "brand": "Acer",
+    "price": 43600000,
+    "discountPercent": 0,
+    "stock": 18,
+    "colors": [
+      "#dedede"
+    ],
+    "specs": {
+      "cpu": "Intel Core i7-13620H",
+      "gpu": "Intel UHD Graphics (integrated)",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.4,
+    "categorySlug": "laptop-office",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20896746/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/9aff48e2f2acea486d9f20104e563c76ee38355e_1763209733.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/02fa8f384bfa16e248f6f4fb84e3f4b40d836949_1763209734.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسر Nitro V 15 ANV15-52-788T | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-nitro-v-15-anv15-52-788t-20786967",
+    "brand": "Acer",
+    "price": 103900000,
+    "discountPercent": 0,
+    "stock": 2,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i7-13620H",
+      "gpu": "NVIDIA RTX 3050",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.5,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20786967/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/37321a28604cceb375f6f0801ca265162ff29fee_1761748461.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/ad111142e31d515c155cad059abb1baeb75967cd_1761748462.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ایسر Nitro V 15 ANV15-52-594J | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-nitro-v-15-anv15-52-594j-20786865",
+    "brand": "Acer",
+    "price": 106200000,
+    "discountPercent": 5,
+    "stock": 9,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i5-13420H",
+      "gpu": "NVIDIA RTX 3050",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "ارسال رایگان"
+    ],
+    "rating": 4.6,
+    "categorySlug": "laptop-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20786865/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/bd65de95d3b2f9af0e37ca96df52c90a2124e2f1_1761748185.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/be9a0c54374e78a2e002e72a5601e1aa30c9e4df_1761748185.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ام‌اس‌آی Katana 15 HX B14WFK | رم ۱۶، ۱ ترابایت، پردازنده Core i9",
+    "slug": "demo-katana-15-hx-b14wfk-20820426",
+    "brand": "MSI",
+    "price": 120400000,
+    "discountPercent": 8,
+    "stock": 3,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i9-14900HX",
+      "gpu": "NVIDIA RTX 5060",
+      "ram": 16,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.7,
+    "categorySlug": "gaming-msi",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20820426/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/1a7403c08ac6019f159ebdda200c3732324f8a99_1786538645.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/b8a9475c5164f7d1dbad3df083433721e1ab9c27_1789726192.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ام‌اس‌آی Katana 15 HX B14WFK | رم ۱۶، ۱ ترابایت، پردازنده Core i7",
+    "slug": "demo-katana-15-hx-b14wfk-20820497",
+    "brand": "MSI",
+    "price": 122700000,
+    "discountPercent": 0,
+    "stock": 7,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i7-14650HX",
+      "gpu": "NVIDIA RTX 5060",
+      "ram": 16,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.8,
+    "categorySlug": "gaming-msi",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20820497/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/28bd84f82dab6c5bfff84f5d4937e6caee176664_1786538645.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/f45d145a0dcb9e79b1efe1ba0878ec9cb8d637dc_1789726192.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ام‌اس‌آی Cyborg 15 A13UC | رم ۱۶، ۵۰۰ گیگابایت",
+    "slug": "demo-cyborg-15-a13uc-21867370",
+    "brand": "MSI",
+    "price": 97000000,
+    "discountPercent": 12,
+    "stock": 0,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i7-13620H",
+      "gpu": "NVIDIA RTX 3050",
+      "ram": 16,
+      "storage": "۵۰۰ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.9,
+    "categorySlug": "gaming-msi",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-21867370/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/71ef44da0cb8e44d351e6ba565662028d68a8b17_1779525257.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/3848cbc7a1cdb74e7e94cdae1f52bda52a1aabc5_1789726211.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ ام‌اس‌آی Cyborg 15 A13UC | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-cyborg-15-a13uc-20960712",
+    "brand": "MSI",
+    "price": 99300000,
+    "discountPercent": 3,
+    "stock": 5,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Intel Core i7-13620H",
+      "gpu": "NVIDIA RTX 3050",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.6
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.1,
+    "categorySlug": "gaming-msi",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20960712/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/71ef44da0cb8e44d351e6ba565662028d68a8b17_1763987887.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/4e1988ccd7447f7396a50d41a4f96455e7c4f1e6_1763987887.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ اپل MacBook Air MW1L3 2025 LLA | رم ۱۶، ۲۵۶ گیگابایت",
+    "slug": "demo-macbook-air-mw1l3-2025-lla-19111927",
+    "brand": "Apple",
+    "price": 126600000,
+    "discountPercent": 0,
+    "stock": 18,
+    "colors": [
+      "#002171"
+    ],
+    "specs": {
+      "cpu": "Apple M4 10‑Core",
+      "gpu": "Apple M4 (integrated)",
+      "ram": 16,
+      "storage": "۲۵۶ گیگابایت SSD",
+      "screenSize": 15.3
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "ارسال رایگان"
+    ],
+    "rating": 4.2,
+    "categorySlug": "ultrabook-apple",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-19111927/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/65ee8871082e02a9bfbdde3e6219c1056d82d839_1754241650.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/ccb8205f0e7339fffd54f84d5d3c0adff27a0caa_1789726183.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ اپل MacBook Air MW1K3 2025 LLA | رم ۱۶، ۵۱۲ گیگابایت",
+    "slug": "demo-macbook-air-mw1k3-2025-lla-19110477",
+    "brand": "Apple",
+    "price": 128900000,
+    "discountPercent": 7,
+    "stock": 2,
+    "colors": [
+      "#e6dab3"
+    ],
+    "specs": {
+      "cpu": "Apple M4 10‑Core",
+      "gpu": "Apple M4 (integrated)",
+      "ram": 16,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 15.3
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.3,
+    "categorySlug": "ultrabook-apple",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-19110477/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/bd6e15337e2b21c7ca4d19f58f39bd2aa0254566_1746007250.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/ee77b549fe9b9ff012360f32258019f79832e481_1746007250.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ اپل MacBook Pro MX2X3 2024 LLA | رم ۲۴، ۵۱۲ گیگابایت",
+    "slug": "demo-macbook-pro-mx2x3-2024-lla-17325022",
+    "brand": "Apple",
+    "price": 136400000,
+    "discountPercent": 10,
+    "stock": 9,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Apple M4 Pro",
+      "gpu": "Apple M4 Pro (integrated)",
+      "ram": 24,
+      "storage": "۵۱۲ گیگابایت SSD",
+      "screenSize": 16.2
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.4,
+    "categorySlug": "ultrabook-apple",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-17325022/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/5b7425f3f52ba478a294bfbf3702e187fb8227a6_1786538651.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/201af7a3e00c23fae58798765915f5e710f2dba4_1789327632.jpg"
+      ]
+    }
+  },
+  {
+    "name": "لپ‌تاپ اپل MacBook Pro MDE14 2025 LLA | رم ۱۶، ۱ ترابایت",
+    "slug": "demo-macbook-pro-mde14-2025-lla-20769912",
+    "brand": "Apple",
+    "price": 117400000,
+    "discountPercent": 0,
+    "stock": 3,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "Apple M5",
+      "gpu": "Apple M5 (integrated)",
+      "ram": 16,
+      "storage": "۱ ترابایت SSD",
+      "screenSize": 14.2
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.5,
+    "categorySlug": "ultrabook-apple",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20769912/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/8604df9b108984e8ff58fe15c7fb1b3b70de3bac_1786538646.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/de5890d04deaea4ea33c1c9a69401921e14bda0a_1789327635.jpg"
+      ]
+    }
+  }
+]

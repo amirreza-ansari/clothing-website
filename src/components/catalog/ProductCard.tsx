@@ -11,6 +11,7 @@ import { formatNumber, formatToman } from "@/lib/format";
 import { toCartProductInputFromProduct } from "@/lib/cart";
 import { useCartStore } from "@/store/useCartStore";
 import type { Product } from "@/types/product";
+import { getProductSpecBadges } from "@/lib/product-specs";
 
 interface ProductCardProps {
   product: Product;
@@ -24,12 +25,7 @@ export default function ProductCard({
   const [added, setAdded] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
   const hasDiscount = product.discountPercent > 0;
-  const specBadges = [
-    product.specs.cpu,
-    `${formatNumber(product.specs.ram)}GB RAM`,
-    product.specs.storage,
-    product.specs.gpu,
-  ].filter(Boolean);
+  const specBadges = getProductSpecBadges(product.specs);
 
   useEffect(() => {
     if (!added) return;

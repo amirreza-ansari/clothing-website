@@ -5,6 +5,7 @@ import { connectDB } from "@/lib/db";
 import { ProductModel } from "@/models/Product";
 import { getAdminCategoryOptions } from "@/lib/admin-categories";
 import { serializePricing } from "@/lib/pricing";
+import { getSpecAttributes } from "@/lib/product-specs";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { Button } from "@/components/ui/button";
 import type { AdminProductFormInitial } from "@/types/admin";
@@ -44,6 +45,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
     images: (product.images ?? []).map(String),
     colors: (product.colors ?? []).map(String),
     specs: {
+      attributes: getSpecAttributes(product.specs),
       cpu: product.specs.cpu,
       gpu: product.specs.gpu,
       ram: Number(product.specs.ram ?? 0),

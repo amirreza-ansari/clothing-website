@@ -20,14 +20,26 @@ const pricingSchema = new Schema(
   { _id: false },
 );
 
+function requiresLaptopSpecs(this: { attributes?: unknown[] }) {
+  return !this.attributes?.length;
+}
+
 const specsSchema = new Schema(
   {
-    cpu: { type: String, required: true, trim: true },
-    gpu: { type: String, required: true, trim: true },
+    attributes: {
+      type: [new Schema({
+        label: { type: String, required: true, trim: true, maxlength: 80 },
+        value: { type: String, required: true, trim: true, maxlength: 300 },
+      }, { _id: false })],
+      default: undefined,
+      validate: (items: unknown[]) => !items || items.length <= 20,
+    },
+    cpu: { type: String, required: requiresLaptopSpecs, default: "", trim: true },
+    gpu: { type: String, required: requiresLaptopSpecs, default: "", trim: true },
     /** RAM size in gigabytes. */
     ram: { type: Number, required: true, min: 0 },
     /** Storage description, e.g. «۱ ترابایت SSD NVMe». */
-    storage: { type: String, required: true, trim: true },
+    storage: { type: String, required: requiresLaptopSpecs, default: "", trim: true },
     /** Screen size in inches. */
     screenSize: { type: Number, required: true, min: 0 },
   },
@@ -84,9 +96,8 @@ export type ProductDocument = InferSchemaType<typeof productSchema> & {
 
 const cachedProductModel = mongoose.models.Product as Model<ProductDocument> | undefined;
 
-if (cachedProductModel && !cachedProductModel.schema.path("reservedStock")) {
-  // A dev-server hot reload can leave the pre-dynamic-pricing Product model
-  // registered. Reusing it would silently discard the new `pricing` field.
+if (cachedProductModel && (!cachedProductModel.schema.path("reservedStock") || !cachedProductModel.schema.path("specs.attributes"))) {
+  // Refresh old development models so category-specific specs are persisted.
   mongoose.deleteModel("Product");
 }
 

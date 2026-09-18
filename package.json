@@ -13,6 +13,7 @@
     "db:sync-indexes": "node --conditions=react-server --import tsx scripts/db-sync-indexes.ts",
     "db:seed": "node --conditions=react-server --import tsx scripts/db-seed.ts",
     "db:seed:landing": "node --conditions=react-server --import tsx scripts/db-seed-landing.ts",
+    "db:seed:demo": "node --conditions=react-server --import tsx scripts/db-seed-demo.ts",
     "test:ui": "playwright test",
     "test:integration": "node --conditions=react-server --import tsx --test tests/integration/*.test.ts",
     "staging:check": "node --conditions=react-server --import tsx scripts/staging-check.ts",

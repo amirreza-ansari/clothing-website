@@ -47,7 +47,7 @@ function CheckboxOptionGroup({
   );
 }
 
-export default function FilterSidebar() {
+export default function FilterSidebar({ laptopFilters = true }: { laptopFilters?: boolean }) {
   const {
     searchParams,
     getList,
@@ -89,39 +89,44 @@ export default function FilterSidebar() {
         />
       </FilterSection>
 
-      <FilterSection title="سری پردازنده">
-        <CheckboxOptionGroup
-          options={PROCESSOR_OPTIONS}
-          selected={selectedProcessors}
-          onToggle={(value, checked) => toggleListValue("cpu", value, checked)}
-        />
-      </FilterSection>
+      {laptopFilters && (
+        <>
+          <FilterSection title="سری پردازنده">
+            <CheckboxOptionGroup
+              options={PROCESSOR_OPTIONS}
+              selected={selectedProcessors}
+              onToggle={(value, checked) => toggleListValue("cpu", value, checked)}
+            />
+          </FilterSection>
 
-      <FilterSection title="حافظه رم">
-        <CheckboxOptionGroup
-          options={RAM_OPTIONS}
-          selected={selectedRam}
-          onToggle={(value, checked) => toggleListValue("ram", value, checked)}
-        />
-      </FilterSection>
+          <FilterSection title="حافظه رم">
+            <CheckboxOptionGroup
+              options={RAM_OPTIONS}
+              selected={selectedRam}
+              onToggle={(value, checked) => toggleListValue("ram", value, checked)}
+            />
+          </FilterSection>
 
-      <FilterSection title="کارت گرافیک">
-        <CheckboxOptionGroup
-          options={GPU_OPTIONS}
-          selected={selectedGpu}
-          onToggle={(value, checked) => toggleListValue("gpu", value, checked)}
-        />
-      </FilterSection>
+          <FilterSection title="کارت گرافیک">
+            <CheckboxOptionGroup
+              options={GPU_OPTIONS}
+              selected={selectedGpu}
+              onToggle={(value, checked) => toggleListValue("gpu", value, checked)}
+            />
+          </FilterSection>
 
-      <FilterSection title="اندازه صفحه نمایش">
-        <CheckboxOptionGroup
-          options={SCREEN_OPTIONS}
-          selected={selectedScreens}
-          onToggle={(value, checked) =>
-            toggleListValue("screenSize", value, checked)
-          }
-        />
-      </FilterSection>
+          <FilterSection title="اندازه صفحه نمایش">
+            <CheckboxOptionGroup
+              options={SCREEN_OPTIONS}
+              selected={selectedScreens}
+              onToggle={(value, checked) =>
+                toggleListValue("screenSize", value, checked)
+              }
+            />
+          </FilterSection>
+
+        </>
+      )}
 
       <FilterSection title="موجودی کالا">
         <InStockFilter checked={inStockChecked} onCheckedChange={setInStock} />

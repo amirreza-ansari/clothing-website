@@ -1,6 +1,7 @@
 import "server-only";
 import { serializePricing } from "@/lib/pricing";
 import type { Product } from "@/types/product";
+import { getSpecAttributes } from "@/lib/product-specs";
 
 export function serializeProduct(
   product: Record<string, unknown>,
@@ -29,6 +30,7 @@ export function serializeProduct(
       : [],
     categoryId: String(product.categoryId ?? ""),
     specs: {
+      ...(getSpecAttributes(specs).length ? { attributes: getSpecAttributes(specs) } : {}),
       cpu: String(specs.cpu ?? ""),
       gpu: String(specs.gpu ?? ""),
       ram: Number(specs.ram ?? 0),
@@ -48,4 +50,3 @@ export function serializeProduct(
     updatedAt: serializeDate(product.updatedAt),
   };
 }
-

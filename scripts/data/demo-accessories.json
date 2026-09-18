@@ -1,0 +1,1607 @@
+[
+  {
+    "name": "ماوس لاجیتک M171",
+    "slug": "demo-logitech-m171-141244",
+    "brand": "Logitech",
+    "price": 1150000,
+    "discountPercent": 0,
+    "stock": 12,
+    "colors": [
+      "#000000",
+      "#9E9E9E",
+      "#d9d9cc"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "بی سیم"
+        },
+        {
+          "label": "رابط",
+          "value": "دانگل USB"
+        },
+        {
+          "label": "دقت حسگر",
+          "value": "۱۰۰۰ DPI"
+        },
+        {
+          "label": "تعداد کلید",
+          "value": "۳ عدد"
+        },
+        {
+          "label": "نوع حسگر",
+          "value": "اپتیکال"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.2,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-141244/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/9321d5a4085c9d289c7dab6f440276a26bb01712_1786392298.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/55ed5a906365772ac4240e074b8d3a8962eac2b9_1753698359.jpg"
+      ]
+    }
+  },
+  {
+    "name": "ماوس لاجیتک M185",
+    "slug": "demo-logitech-m185-14965",
+    "brand": "Logitech",
+    "price": 1450000,
+    "discountPercent": 5,
+    "stock": 8,
+    "colors": [
+      "#9E9E9E",
+      "#424242",
+      "#0000FF"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "رابط",
+          "value": "دانگل USB"
+        },
+        {
+          "label": "دقت حسگر",
+          "value": "۱۰۰۰ DPI"
+        },
+        {
+          "label": "تعداد کلید",
+          "value": "۳ عدد"
+        },
+        {
+          "label": "نوع حسگر",
+          "value": "اپتیکال"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.3,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-14965/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/6e7666f983af88436c4993064e52c12b0bf861c1_1786299668.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/114237939.jpg"
+      ]
+    }
+  },
+  {
+    "name": "ماوس لاجیتک MX Master 4",
+    "slug": "demo-logitech-mx-master-4-21257184",
+    "brand": "Logitech",
+    "price": 12500000,
+    "discountPercent": 10,
+    "stock": 4,
+    "colors": [
+      "#FFFFFF",
+      "#333333",
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "بی سیم"
+        },
+        {
+          "label": "رابط",
+          "value": "بلوتوث / دانگل USB"
+        },
+        {
+          "label": "دقت حسگر",
+          "value": "۸۰۰۰ DPI"
+        },
+        {
+          "label": "تعداد کلید",
+          "value": "۸ عدد"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.4,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-21257184/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/8662c55b63475e63799b29c5d6f3cfd2dd5d262f_1786388246.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/870524497de6a7e8cc54bd4e32a71bc8ce693a63_1788608775.jpg"
+      ]
+    }
+  },
+  {
+    "name": "ماوس ریزر DeathAdder Essential White",
+    "slug": "demo-razer-deathadder-essential-white-17939166",
+    "brand": "Razer",
+    "price": 2100000,
+    "discountPercent": 0,
+    "stock": 15,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "باسیم"
+        },
+        {
+          "label": "رابط",
+          "value": "USB"
+        },
+        {
+          "label": "دقت حسگر",
+          "value": "۶۴۰۰ DPI"
+        },
+        {
+          "label": "تعداد کلید",
+          "value": "۵ عدد"
+        },
+        {
+          "label": "نوع حسگر",
+          "value": "اپتیکال"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.5,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-17939166/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/25b9948ebd3040ba6621a219b90cb77da156e864_1736198891.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/d0675460d4c8fe8a44c8848e9245e016dd6dfa64_1759920521.jpg"
+      ]
+    }
+  },
+  {
+    "name": "ماوس ریزر DeathAdder Essential RZ01",
+    "slug": "demo-razer-deathadder-essential-rz01-2239823",
+    "brand": "Razer",
+    "price": 1950000,
+    "discountPercent": 8,
+    "stock": 6,
+    "colors": [
+      "#000000",
+      "#FFFFFF"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "رابط",
+          "value": "USB"
+        },
+        {
+          "label": "دقت حسگر",
+          "value": "۶۴۰۰ DPI"
+        },
+        {
+          "label": "تعداد کلید",
+          "value": "۵ عدد"
+        },
+        {
+          "label": "نوع حسگر",
+          "value": "اپتیکال"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.6,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-2239823/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/49e8d6f60805549225903ca94a633e0c2d94a725_1786388700.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/7553e520ffe58e7407c7a1a297189ebaf2563252_1789726161.jpg"
+      ]
+    }
+  },
+  {
+    "name": "ماوس اچ‌پی M160 V.2",
+    "slug": "demo-hp-m160-v-2-18811961",
+    "brand": "HP",
+    "price": 480000,
+    "discountPercent": 12,
+    "stock": 12,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "رابط",
+          "value": "USB"
+        },
+        {
+          "label": "دقت حسگر",
+          "value": "۱۰۰۰ DPI"
+        },
+        {
+          "label": "تعداد کلید",
+          "value": "۳ عدد"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.7,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-18811961/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/c34d8e629f3adf6fa092d08cd9470831485efb70_1755772061.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/367c4a6ebf35a3f5b53bbc4a66bd1fcf4a7a343d_1743934545.jpg"
+      ]
+    }
+  },
+  {
+    "name": "کیبورد لاجیتک K400 Plus",
+    "slug": "demo-logitech-k400-plus-152098",
+    "brand": "Logitech",
+    "price": 4200000,
+    "discountPercent": 0,
+    "stock": 8,
+    "colors": [
+      "#000000",
+      "#424242"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "بی‌سیم"
+        },
+        {
+          "label": "نوع کلید",
+          "value": "ممبران"
+        },
+        {
+          "label": "نورپردازی",
+          "value": "بدون نورپردازی"
+        },
+        {
+          "label": "رابط",
+          "value": "دانگل USB"
+        },
+        {
+          "label": "تعداد کلید",
+          "value": "۸۳ عدد"
+        },
+        {
+          "label": "منبع تغذیه",
+          "value": "باتری آلکالاین سایز AA"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.8,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-152098/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/ed037ef3a452206fbbb60b61c82a3718ba0dda93_1786296546.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/c327c13c4f879a2fa5db6649ebe09d75adabdb9d_1789726159.jpg"
+      ]
+    }
+  },
+  {
+    "name": "کیبورد لاجیتک K380",
+    "slug": "demo-logitech-k380-5626300",
+    "brand": "Logitech",
+    "price": 3650000,
+    "discountPercent": 5,
+    "stock": 4,
+    "colors": [
+      "#000000",
+      "#424242",
+      "#4D4D4D"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "بی‌سیم"
+        },
+        {
+          "label": "نوع کلید",
+          "value": "ممبران"
+        },
+        {
+          "label": "نورپردازی",
+          "value": "بدون نورپردازی"
+        },
+        {
+          "label": "رابط",
+          "value": "بلوتوث"
+        },
+        {
+          "label": "تعداد کلید",
+          "value": "۶۸ عدد"
+        },
+        {
+          "label": "منبع تغذیه",
+          "value": "باتری AAA"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.2,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-5626300/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/f7c05938b006875db81e95ce2fce8124eb8d3a4a_1754245425.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/ee43df85a60a918d4dbe61403f7aee571a6e3b9b_1788610640.jpg"
+      ]
+    }
+  },
+  {
+    "name": "کیبورد ریزر Ornata V3 X",
+    "slug": "demo-razer-ornata-v3-x-9776819",
+    "brand": "Razer",
+    "price": 4900000,
+    "discountPercent": 10,
+    "stock": 0,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "با سیم"
+        },
+        {
+          "label": "نوع کلید",
+          "value": "ممبران"
+        },
+        {
+          "label": "نورپردازی",
+          "value": "RGB"
+        },
+        {
+          "label": "رابط",
+          "value": "USB"
+        },
+        {
+          "label": "تعداد کلید",
+          "value": "۱۰۴ عدد"
+        },
+        {
+          "label": "منبع تغذیه",
+          "value": "رابط USB"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.3,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-9776819/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/420f98be9b896da8bf13c547d589494c5276aae5_1786296564.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/9ea6ded2dcb6bbd2775905dd9204cc2b029b0d89_1788610644.jpg"
+      ]
+    }
+  },
+  {
+    "name": "کیبورد ریزر Huntsman V3 Pro TKL",
+    "slug": "demo-razer-huntsman-v3-pro-tkl-20758367",
+    "brand": "Razer",
+    "price": 18900000,
+    "discountPercent": 0,
+    "stock": 6,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "با سیم"
+        },
+        {
+          "label": "نوع کلید",
+          "value": "مکانیکال"
+        },
+        {
+          "label": "نورپردازی",
+          "value": "RGB"
+        },
+        {
+          "label": "رابط",
+          "value": "رابط USB Type-A"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.4,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20758367/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/fe22d1e1b95a2c46ee4f20b4a21d8cb0769dc869_1761985239.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/50609ca8d4cf26a2ca4fa2be047373627806246d_1761393897.jpg"
+      ]
+    }
+  },
+  {
+    "name": "ماوس و کیبورد بی‌سیم ام‌اس‌آی RF-1430w + MA004w",
+    "slug": "demo-msi-rf-1430w-ma004w-11092318",
+    "brand": "MSI",
+    "price": 1800000,
+    "discountPercent": 8,
+    "stock": 12,
+    "colors": [
+      "#000000",
+      "#FFFFFF"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "بی‌سیم"
+        },
+        {
+          "label": "رابط",
+          "value": "دانگل USB"
+        },
+        {
+          "label": "منبع تغذیه",
+          "value": "باتری نیم قلمی (سایزAAA)"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.5,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-11092318/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/fe2c259f12571a6caa4a0ff3ccc16ff3a31c01bc_1754242188.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/2b935a149351050f0d2f66518d978f75833144d8_1681667282.jpg"
+      ]
+    }
+  },
+  {
+    "name": "کیبورد ایسوس TUF Gaming K1 RGB",
+    "slug": "demo-asus-tuf-gaming-k1-rgb-9891867",
+    "brand": "ASUS",
+    "price": 4600000,
+    "discountPercent": 12,
+    "stock": 8,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "با سیم"
+        },
+        {
+          "label": "نورپردازی",
+          "value": "RGB"
+        },
+        {
+          "label": "رابط",
+          "value": "USB"
+        },
+        {
+          "label": "منبع تغذیه",
+          "value": "کابل USB"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.6,
+    "categorySlug": "mouse-keyboard",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-9891867/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/d1cb30752e489bc558121776455bda51faadbf55_1754249787.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/9d4b0a5acb9e5be4c40ddb7ff2f1b09dec4d6fd6_1668550682.jpg"
+      ]
+    }
+  },
+  {
+    "name": "هدفون ریزر Barracuda X 2022",
+    "slug": "demo-razer-barracuda-x-2022-11739554",
+    "brand": "Razer",
+    "price": 7900000,
+    "discountPercent": 0,
+    "stock": 4,
+    "colors": [
+      "#FFFFFF",
+      "#000000",
+      "#ffc0cb"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "دانگل USB و بلوتوث"
+        },
+        {
+          "label": "کاربری",
+          "value": "گیمینگ"
+        },
+        {
+          "label": "بلوتوث",
+          "value": "۵.۲"
+        },
+        {
+          "label": "نوع گوشی",
+          "value": "دو گوشی"
+        },
+        {
+          "label": "وزن",
+          "value": "۲۵۰ گرم"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.7,
+    "categorySlug": "headphone",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-11739554/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/efb0aadd52837c3ba45e49395b624d66772a0186_1754250060.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/5d108f5eeb0beefbd103e77a7e26fed8d548b5ef_1687420372.jpg"
+      ]
+    }
+  },
+  {
+    "name": "هدفون ریزر Kraken X Lite Essential",
+    "slug": "demo-razer-kraken-x-lite-essential-3154491",
+    "brand": "Razer",
+    "price": 2850000,
+    "discountPercent": 5,
+    "stock": 15,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "باسیم"
+        },
+        {
+          "label": "کاربری",
+          "value": "گیمینگ"
+        },
+        {
+          "label": "نوع گوشی",
+          "value": "دو گوشی"
+        },
+        {
+          "label": "وزن",
+          "value": "۲۳۰ گرم"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.8,
+    "categorySlug": "headphone",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-3154491/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/1d1477d1f96eaf33cf096f4824c1fc0db15a0de2_1595860508.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/120f10f5caec27cf904e5079ef339431a9c6e405_1741377173.jpg"
+      ]
+    }
+  },
+  {
+    "name": "هدفون سونی WH-CH520",
+    "slug": "demo-sony-wh-ch520-12749430",
+    "brand": "Sony",
+    "price": 3900000,
+    "discountPercent": 10,
+    "stock": 6,
+    "colors": [
+      "#FFFFFF",
+      "#e6dab3",
+      "#0000FF"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "بی‌سیم"
+        },
+        {
+          "label": "کاربری",
+          "value": "کاربری عمومی"
+        },
+        {
+          "label": "حذف نویز",
+          "value": "فاقد قابلیت نویز کنسلینگ"
+        },
+        {
+          "label": "بلوتوث",
+          "value": "۵.۲"
+        },
+        {
+          "label": "قطر درایور",
+          "value": "۳۰ میلی‌متر"
+        },
+        {
+          "label": "نوع گوشی",
+          "value": "دو گوشی"
+        },
+        {
+          "label": "وزن",
+          "value": "۱۴۷ گرم"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.2,
+    "categorySlug": "headphone",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-12749430/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/bf727fa10f8b7ab351485a95ebc6a2bf75b4919a_1786533653.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/c11054b5cdb87bee85b65504cc0bd834f23a540b_1745825003.jpg"
+      ]
+    }
+  },
+  {
+    "name": "هدفون سونی WH-1000XM6",
+    "slug": "demo-sony-wh-1000xm6-20220361",
+    "brand": "Sony",
+    "price": 28500000,
+    "discountPercent": 0,
+    "stock": 12,
+    "colors": [
+      "#000000",
+      "#002171"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "بی‌سیم / با سیم"
+        },
+        {
+          "label": "کاربری",
+          "value": "کاربری عمومی"
+        },
+        {
+          "label": "حذف نویز",
+          "value": "نویز کنسلینگ فعال (ANC)"
+        },
+        {
+          "label": "بلوتوث",
+          "value": "۵.۳"
+        },
+        {
+          "label": "قطر درایور",
+          "value": "۳۰ میلی‌متر"
+        },
+        {
+          "label": "نوع گوشی",
+          "value": "دو گوشی"
+        },
+        {
+          "label": "وزن",
+          "value": "۲۵۴ گرم"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.3,
+    "categorySlug": "headphone",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20220361/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/c74c4653e71476e7b5e4b5e97288c308b852171d_1786571906.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/94a795af612a3b9ef7e42b40b50c6cf63bf77b50_1755705916.jpg"
+      ]
+    }
+  },
+  {
+    "name": "هدفون جی‌بی‌ال Tune 720BT",
+    "slug": "demo-jbl-tune-720bt-12116065",
+    "brand": "JBL",
+    "price": 5200000,
+    "discountPercent": 8,
+    "stock": 8,
+    "colors": [
+      "#000000",
+      "#FFFFFF"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "با سیم / بی‌سیم / بلوتوث"
+        },
+        {
+          "label": "کاربری",
+          "value": "آقایان و بانوان"
+        },
+        {
+          "label": "بلوتوث",
+          "value": "۵.۳"
+        },
+        {
+          "label": "قطر درایور",
+          "value": "۴۰ میلی‌متر"
+        },
+        {
+          "label": "نوع گوشی",
+          "value": "دو گوشی"
+        },
+        {
+          "label": "وزن",
+          "value": "۲۲۰ گرم"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.4,
+    "categorySlug": "headphone",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-12116065/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/fde185012a2a8acdf23dcfb464a6de16fd5fbfb1_1786533653.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/de86306f490edcacd6b188dbb8135144b6eea0a1_1745824999.jpg"
+      ]
+    }
+  },
+  {
+    "name": "هدفون جی‌بی‌ال Tune 730BT",
+    "slug": "demo-jbl-tune-730bt-20913775",
+    "brand": "JBL",
+    "price": 6300000,
+    "discountPercent": 12,
+    "stock": 0,
+    "colors": [
+      "#002171",
+      "#FFFFFF",
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "بی‌سیم"
+        },
+        {
+          "label": "کاربری",
+          "value": "کاربری عمومی"
+        },
+        {
+          "label": "حذف نویز",
+          "value": "فاقد قابلیت نویز کنسلینگ"
+        },
+        {
+          "label": "بلوتوث",
+          "value": "۶"
+        },
+        {
+          "label": "قطر درایور",
+          "value": "۴۰ میلی‌متر"
+        },
+        {
+          "label": "نوع گوشی",
+          "value": "دو گوشی"
+        },
+        {
+          "label": "وزن",
+          "value": "۲۱۸.۲ گرم"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.5,
+    "categorySlug": "headphone",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20913775/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/a25be061c95c0aeace43fb7ce74c20c7196ef211_1786571910.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/735ba164c2335044fa4d7d0dff763910ee1ef5e2_1763390059.jpg"
+      ]
+    }
+  },
+  {
+    "name": "هدفون هایپرایکس Cloud Stinger 2 Core PS5",
+    "slug": "demo-hyperx-cloud-stinger-2-core-ps5-17686368",
+    "brand": "HyperX",
+    "price": 3500000,
+    "discountPercent": 0,
+    "stock": 15,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "با سیم"
+        },
+        {
+          "label": "کاربری",
+          "value": "گیمینگ"
+        },
+        {
+          "label": "حذف نویز",
+          "value": "نویز کنسلینگ فعال (ANC)"
+        },
+        {
+          "label": "نوع گوشی",
+          "value": "دو گوشی"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.6,
+    "categorySlug": "headphone",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-17686368/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/f342c81cb5f7e8db8d87e398cd1a56e414a7472d_1733930794.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/59c463442298777d627071a1c20dbbd2605d13c8_1733930794.jpg"
+      ]
+    }
+  },
+  {
+    "name": "هدفون هایپرایکس Cloud Stinger Core PS4",
+    "slug": "demo-hyperx-cloud-stinger-core-ps4-12784374",
+    "brand": "HyperX",
+    "price": 2800000,
+    "discountPercent": 5,
+    "stock": 6,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 0,
+      "attributes": [
+        {
+          "label": "نوع اتصال",
+          "value": "با سیم"
+        },
+        {
+          "label": "کاربری",
+          "value": "گیمینگ"
+        },
+        {
+          "label": "نوع گوشی",
+          "value": "دو گوشی"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.7,
+    "categorySlug": "headphone",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-12784374/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/c390c49a6129e9681cee9271c0433e8fbc7c28b2_1695709993.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/08a45980a375a96a221c64401bbffc57e77275f9_1744778520.jpg"
+      ]
+    }
+  },
+  {
+    "name": "مانیتور ایسوس VY229HE ۲۱.۵ اینچ",
+    "slug": "demo-asus-vy229he-15294042",
+    "brand": "ASUS",
+    "price": 8900000,
+    "discountPercent": 10,
+    "stock": 12,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 21.5,
+      "attributes": [
+        {
+          "label": "صفحه نمایش",
+          "value": "۲۱.۵ اینچ"
+        },
+        {
+          "label": "نوع پنل",
+          "value": "IPS"
+        },
+        {
+          "label": "وضوح تصویر",
+          "value": "۱۰۸۰ × ۱۹۲۰ پیکسل"
+        },
+        {
+          "label": "زمان پاسخ‌گویی",
+          "value": "۱ میلی‌ثانیه"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.8,
+    "categorySlug": "monitor",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-15294042/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/db533d83452d691789434dcfb77f5aa7bd805d10_1755788791.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/10b1697b1af0964cb89dcc5aa75480574b27e594_1777959292.jpg"
+      ]
+    }
+  },
+  {
+    "name": "مانیتور ایسوس ROG Strix XG49VQ ۴۹ اینچ",
+    "slug": "demo-asus-rog-strix-xg49vq-3303688",
+    "brand": "ASUS",
+    "price": 78500000,
+    "discountPercent": 0,
+    "stock": 8,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 49.0,
+      "attributes": [
+        {
+          "label": "صفحه نمایش",
+          "value": "۴۹ اینچ"
+        },
+        {
+          "label": "نوع پنل",
+          "value": "VA"
+        },
+        {
+          "label": "نرخ نوسازی",
+          "value": "۱۴۴ هرتز"
+        },
+        {
+          "label": "وضوح تصویر",
+          "value": "۱۰۸۰ × ۳۸۴۰ پیکسل"
+        },
+        {
+          "label": "زمان پاسخ‌گویی",
+          "value": "۴ میلی‌ثانیه"
+        },
+        {
+          "label": "طراحی صفحه",
+          "value": "خمیده"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.2,
+    "categorySlug": "monitor-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-3303688/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/ae00a5a5feb68a8ba20cac61438bfa820c74f9f8_1598508743.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/580164e145e76b710f843403ed468612624d9036_1755586120.jpg"
+      ]
+    }
+  },
+  {
+    "name": "مانیتور ام‌اس‌آی MAG 272PF X24 ۲۷ اینچ",
+    "slug": "demo-msi-mag-272pf-x24-21503550",
+    "brand": "MSI",
+    "price": 21900000,
+    "discountPercent": 8,
+    "stock": 4,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 27.0,
+      "attributes": [
+        {
+          "label": "صفحه نمایش",
+          "value": "۲۷ اینچ"
+        },
+        {
+          "label": "نوع پنل",
+          "value": "Rapid IPS"
+        },
+        {
+          "label": "نرخ نوسازی",
+          "value": "۲۴۰ هرتز"
+        },
+        {
+          "label": "وضوح تصویر",
+          "value": "۱۰۸۰ × ۱۹۲۰ پیکسل"
+        },
+        {
+          "label": "زمان پاسخ‌گویی",
+          "value": "۰.۵ میلی‌ثانیه"
+        },
+        {
+          "label": "طراحی صفحه",
+          "value": "تخت"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.3,
+    "categorySlug": "monitor-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-21503550/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/149da6d986a0235872aba3c8c27d1903f54d68f5_1771670302.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/47eaedfbdb8b2715bbc0ba9a9bfc2f071b78fffd_1789328485.jpg"
+      ]
+    }
+  },
+  {
+    "name": "مانیتور ام‌اس‌آی MAG 245PF X24 ۲۳.۸ اینچ",
+    "slug": "demo-msi-mag-245pf-x24-21283851",
+    "brand": "MSI",
+    "price": 17900000,
+    "discountPercent": 12,
+    "stock": 15,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 23.8,
+      "attributes": [
+        {
+          "label": "صفحه نمایش",
+          "value": "۲۳.۸ اینچ"
+        },
+        {
+          "label": "نوع پنل",
+          "value": "Rapid IPS"
+        },
+        {
+          "label": "نرخ نوسازی",
+          "value": "۲۴۰ هرتز"
+        },
+        {
+          "label": "وضوح تصویر",
+          "value": "۱۰۸۰ × ۱۹۲۰ پیکسل"
+        },
+        {
+          "label": "زمان پاسخ‌گویی",
+          "value": "۰.۵ میلی‌ثانیه"
+        },
+        {
+          "label": "طراحی صفحه",
+          "value": "تخت"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.4,
+    "categorySlug": "monitor-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-21283851/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/be3d6584bdd3d926d73f6ac4899b229e39278196_1768895067.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/dddfae9cf3340e6d5fed9d1a4cfa34cb4071868d_1777959319.jpg"
+      ]
+    }
+  },
+  {
+    "name": "مانیتور سامسونگ Odyssey LS32BG650 ۳۲ اینچ",
+    "slug": "demo-samsung-odyssey-ls32bg650-14265817",
+    "brand": "Samsung",
+    "price": 38500000,
+    "discountPercent": 0,
+    "stock": 0,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 32.0,
+      "attributes": [
+        {
+          "label": "صفحه نمایش",
+          "value": "۳۲ اینچ"
+        },
+        {
+          "label": "نوع پنل",
+          "value": "VA"
+        },
+        {
+          "label": "وضوح تصویر",
+          "value": "۱۴۴۰ × ۲۵۶۰ پیکسل"
+        },
+        {
+          "label": "زمان پاسخ‌گویی",
+          "value": "۱ میلی‌ثانیه"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.5,
+    "categorySlug": "monitor-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-14265817/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/df54aaf61c3eb8c6447fe520fde925005643754e_1755788639.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/d5aa2c4449640badb1c0b99636f54f01face1aa2_1777959326.jpg"
+      ]
+    }
+  },
+  {
+    "name": "مانیتور سامسونگ Odyssey LS32CG552 ۳۲ اینچ",
+    "slug": "demo-samsung-odyssey-ls32cg552-14490076",
+    "brand": "Samsung",
+    "price": 29800000,
+    "discountPercent": 5,
+    "stock": 12,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 32.0,
+      "attributes": [
+        {
+          "label": "صفحه نمایش",
+          "value": "۳۲ اینچ"
+        },
+        {
+          "label": "نوع پنل",
+          "value": "VA"
+        },
+        {
+          "label": "نرخ نوسازی",
+          "value": "۱۶۵ هرتز"
+        },
+        {
+          "label": "وضوح تصویر",
+          "value": "۱۴۴۰ × ۲۵۶۰ پیکسل"
+        },
+        {
+          "label": "زمان پاسخ‌گویی",
+          "value": "۱ میلی‌ثانیه"
+        },
+        {
+          "label": "طراحی صفحه",
+          "value": "خمیده"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.6,
+    "categorySlug": "monitor-gaming",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-14490076/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/1e91376556055263347b3be81d0a317788e7a471_1755788648.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/5d1c1ea5d0df7a5bfaca7227500817995ef77ebe_1789328484.jpg"
+      ]
+    }
+  },
+  {
+    "name": "مانیتور ال‌جی 24U411A-B ۲۳.۸ اینچ",
+    "slug": "demo-lg-24u411a-b-20710867",
+    "brand": "LG",
+    "price": 11900000,
+    "discountPercent": 10,
+    "stock": 8,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 23.8,
+      "attributes": [
+        {
+          "label": "صفحه نمایش",
+          "value": "۲۳.۸ اینچ"
+        },
+        {
+          "label": "نوع پنل",
+          "value": "IPS"
+        },
+        {
+          "label": "نرخ نوسازی",
+          "value": "۱۲۰ هرتز"
+        },
+        {
+          "label": "وضوح تصویر",
+          "value": "۱۰۸۰ × ۱۹۲۰ پیکسل"
+        },
+        {
+          "label": "زمان پاسخ‌گویی",
+          "value": "۵ میلی‌ثانیه"
+        },
+        {
+          "label": "طراحی صفحه",
+          "value": "تخت"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "گارانتی اصالت"
+    ],
+    "rating": 4.7,
+    "categorySlug": "monitor",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20710867/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/11e5d6cd0824faac9290baf0e23542717f315001_1760807253.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/55b727456eb0520ba0856730f40cc8b9fde98d15_1777959340.jpg"
+      ]
+    }
+  },
+  {
+    "name": "مانیتور ال‌جی 27U411A-B ۲۷ اینچ",
+    "slug": "demo-lg-27u411a-b-20832844",
+    "brand": "LG",
+    "price": 14900000,
+    "discountPercent": 0,
+    "stock": 4,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 27.0,
+      "attributes": [
+        {
+          "label": "صفحه نمایش",
+          "value": "۲۷ اینچ"
+        },
+        {
+          "label": "نوع پنل",
+          "value": "IPS"
+        },
+        {
+          "label": "نرخ نوسازی",
+          "value": "۱۲۰ هرتز"
+        },
+        {
+          "label": "وضوح تصویر",
+          "value": "۱۰۸۰ × ۱۹۲۰ پیکسل"
+        },
+        {
+          "label": "زمان پاسخ‌گویی",
+          "value": "۵ میلی‌ثانیه"
+        },
+        {
+          "label": "طراحی صفحه",
+          "value": "تخت"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پیشنهاد ویژه"
+    ],
+    "rating": 4.8,
+    "categorySlug": "monitor",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-20832844/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/119e6049620d80511f620e4593f8c7d5d6e2e554_1762352762.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/5f9bcbdadee915c1158fad1c2a230a5a88af9a0a_1777959288.jpg"
+      ]
+    }
+  },
+  {
+    "name": "مانیتور دل S2425H ۲۳.۸ اینچ",
+    "slug": "demo-dell-s2425h-16163800",
+    "brand": "Dell",
+    "price": 15800000,
+    "discountPercent": 8,
+    "stock": 15,
+    "colors": [
+      "#FFFFFF"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 23.8,
+      "attributes": [
+        {
+          "label": "صفحه نمایش",
+          "value": "۲۳.۸ اینچ"
+        },
+        {
+          "label": "نوع پنل",
+          "value": "IPS"
+        },
+        {
+          "label": "وضوح تصویر",
+          "value": "۱۰۸۰ × ۱۹۲۰ پیکسل"
+        },
+        {
+          "label": "زمان پاسخ‌گویی",
+          "value": "۴ میلی‌ثانیه"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "جدید"
+    ],
+    "rating": 4.2,
+    "categorySlug": "monitor",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-16163800/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/3f0718fbe584fc384d0564598ea24774f8130753_1755771223.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/b7836904d1daff0fa96c4dc78614e0ae2751f632_1721817679.jpg"
+      ]
+    }
+  },
+  {
+    "name": "مانیتور دل P2425H ۲۳.۸ اینچ",
+    "slug": "demo-dell-p2425h-16162055",
+    "brand": "Dell",
+    "price": 19800000,
+    "discountPercent": 12,
+    "stock": 6,
+    "colors": [
+      "#000000"
+    ],
+    "specs": {
+      "cpu": "",
+      "gpu": "",
+      "ram": 0,
+      "storage": "",
+      "screenSize": 23.8,
+      "attributes": [
+        {
+          "label": "صفحه نمایش",
+          "value": "۲۳.۸ اینچ"
+        },
+        {
+          "label": "نوع پنل",
+          "value": "IPS"
+        },
+        {
+          "label": "وضوح تصویر",
+          "value": "۱۰۸۰ × ۱۹۲۰ پیکسل"
+        },
+        {
+          "label": "زمان پاسخ‌گویی",
+          "value": "۵ میلی‌ثانیه"
+        }
+      ]
+    },
+    "warranty": "۱۸ ماه گارانتی شرکتی",
+    "badges": [
+      "پرفروش"
+    ],
+    "rating": 4.3,
+    "categorySlug": "monitor",
+    "source": {
+      "productUrl": "https://www.digikala.com/product/dkp-16162055/",
+      "imageUrls": [
+        "https://dkstatics-public.digikala.com/digikala-products/4d4ee5f0a2b8e82ad41990eda5ee6384161e05b7_1721809630.jpg",
+        "https://dkstatics-public.digikala.com/digikala-products/3fa83fc2941d6ea9d443d8d9f606ca9ad3dc6dfb_1741377422.jpg"
+      ]
+    }
+  }
+]

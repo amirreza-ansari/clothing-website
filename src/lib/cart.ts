@@ -52,10 +52,12 @@ interface CatalogProduct {
 }
 
 function formatCatalogRam(ram: number | string): string {
+  if (!ram) return "";
   return typeof ram === "number" ? `${ram}GB` : ram;
 }
 
 function formatCatalogScreenSize(screenSize: number | string): string {
+  if (!screenSize) return "";
   return typeof screenSize === "number" ? `${screenSize}"` : screenSize;
 }
 

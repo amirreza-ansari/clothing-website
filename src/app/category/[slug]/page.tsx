@@ -27,6 +27,7 @@ async function getCategoryData(slug: string) {
     name: category.name,
     slug: category.slug,
     ancestors,
+    laptopFilters: [category.slug, ...ancestors.map((item) => item.slug)].includes("laptop"),
   };
 }
 
@@ -65,7 +66,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             </div>
           }
         >
-          <CategoryCatalog categorySlug={category.slug} />
+          <CategoryCatalog categorySlug={category.slug} laptopFilters={category.laptopFilters} />
         </Suspense>
       </main>
 
