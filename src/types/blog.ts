@@ -6,6 +6,15 @@ export type BlogNode = {
   content?: BlogNode[];
 };
 export type BlogStatus = "draft" | "published" | "scheduled" | "trash";
+export interface BlogProduct {
+  id: string;
+  name: string;
+  slug: string;
+  image: string;
+  price: number;
+  finalPrice: number;
+  stock: number;
+}
 export interface BlogPost {
   id: string;
   slug: string;

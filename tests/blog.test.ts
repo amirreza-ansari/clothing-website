@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   defaultBlogSettings,
+  blogProductIds,
+  MAX_BLOG_PRODUCTS,
   fromTehran,
   legacyPost,
   normalizeSearch,
@@ -14,6 +16,35 @@ import {
 } from "../src/lib/blog/content";
 import { defaultSiteContent } from "../src/lib/site-defaults";
 const now = new Date("2026-09-19T10:00:00.000Z");
+test("product cards store only valid catalog references and bound embedded cards", () => {
+  const productId = "abcdef012345abcdef012345";
+  const card = {
+    type: "productCard",
+    attrs: { productId, price: 1, href: "javascript:alert(1)", name: "forged" },
+  };
+  const body = validateBody({ type: "doc", content: [card, card] });
+  assert.deepEqual(body.content?.[0].attrs, { productId });
+  assert.deepEqual(blogProductIds(body), [productId]);
+  for (const invalid of ["", "../products", { $ne: null }, "not-an-object-id"])
+    assert.throws(() =>
+      validateBody({
+        type: "doc",
+        content: [{ type: "productCard", attrs: { productId: invalid } }],
+      }),
+    );
+  assert.throws(() =>
+    validateBody({
+      type: "doc",
+      content: Array.from({ length: MAX_BLOG_PRODUCTS + 1 }, () => card),
+    }),
+  );
+  assert.throws(() =>
+    validateBody({
+      type: "doc",
+      content: [{ ...card, content: [{ type: "text", text: "injected" }] }],
+    }),
+  );
+});
 test("publication boundary excludes drafts, trash, and future posts", () => {
   for (const status of ["draft", "trash"] as const)
     assert.equal(

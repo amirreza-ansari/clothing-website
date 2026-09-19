@@ -1,7 +1,9 @@
 import { Fragment, type ReactNode } from "react";
 import type { BlogNode } from "@/types/blog";
 import BlogImage from "./BlogImage";
-import { plainText } from "@/lib/blog/content";
+import { blogProductIds, plainText } from "@/lib/blog/content";
+import { findBlogProducts } from "@/lib/blog/products";
+import BlogProductCard from "./BlogProductCard";
 export function headings(body: BlogNode) {
   const result: { id: string; text: string }[] = [];
   function visit(node: BlogNode, path: string) {
@@ -12,7 +14,13 @@ export function headings(body: BlogNode) {
   body.content?.forEach((node, i) => visit(node, String(i)));
   return result;
 }
-export default function ArticleBody({ body }: { body: BlogNode }) {
+export default async function ArticleBody({ body }: { body: BlogNode }) {
+  const products = new Map(
+    (await findBlogProducts(blogProductIds(body))).map((product) => [
+      product.id,
+      product,
+    ]),
+  );
   function render(n: BlogNode, key: string): ReactNode {
     const children = n.content?.map((c, i) => render(c, `${key}-${i}`));
     if (n.type === "text") {
@@ -33,6 +41,13 @@ export default function ArticleBody({ body }: { body: BlogNode }) {
       return <Fragment key={key}>{text}</Fragment>;
     }
     switch (n.type) {
+      case "productCard":
+        return (
+          <BlogProductCard
+            key={key}
+            product={products.get(String(n.attrs?.productId)) ?? null}
+          />
+        );
       case "paragraph":
         return <p key={key}>{children}</p>;
       case "heading": {

@@ -39,6 +39,21 @@ export function normalizeSearch(value: string) {
 export function plainText(node: BlogNode): string {
   return node.text ?? (node.content ?? []).map(plainText).join(" ");
 }
+export const MAX_BLOG_PRODUCTS = 30;
+export function blogProductIds(body: BlogNode): string[] {
+  const ids = new Set<string>();
+  function visit(node: BlogNode) {
+    if (
+      node.type === "productCard" &&
+      typeof node.attrs?.productId === "string" &&
+      /^[a-f\d]{24}$/i.test(node.attrs.productId)
+    )
+      ids.add(node.attrs.productId.toLowerCase());
+    node.content?.forEach(visit);
+  }
+  visit(body);
+  return [...ids].slice(0, MAX_BLOG_PRODUCTS);
+}
 export function readingTime(body: BlogNode) {
   return Math.max(
     1,
@@ -96,6 +111,7 @@ const nodeChildren: Record<string, string[]> = {
     "horizontalRule",
     "image",
     "table",
+    "productCard",
   ],
   paragraph: ["text", "hardBreak"],
   heading: ["text", "hardBreak"],
@@ -103,6 +119,7 @@ const nodeChildren: Record<string, string[]> = {
   bulletList: ["listItem"],
   orderedList: ["listItem"],
   listItem: [
+    "productCard",
     "paragraph",
     "heading",
     "bulletList",
@@ -114,6 +131,7 @@ const nodeChildren: Record<string, string[]> = {
     "table",
   ],
   blockquote: [
+    "productCard",
     "paragraph",
     "heading",
     "bulletList",
@@ -127,6 +145,7 @@ const nodeChildren: Record<string, string[]> = {
   table: ["tableRow"],
   tableRow: ["tableCell", "tableHeader"],
   tableCell: [
+    "productCard",
     "paragraph",
     "heading",
     "bulletList",
@@ -138,6 +157,7 @@ const nodeChildren: Record<string, string[]> = {
     "table",
   ],
   tableHeader: [
+    "productCard",
     "paragraph",
     "heading",
     "bulletList",
@@ -149,6 +169,7 @@ const nodeChildren: Record<string, string[]> = {
     "table",
   ],
   text: [],
+  productCard: [],
   image: [],
   hardBreak: [],
   horizontalRule: [],
@@ -157,6 +178,7 @@ export function validateBody(raw: unknown): BlogNode {
   if (JSON.stringify(raw)?.length > 400000)
     throw new AdminInputError("متن مقاله بیش از حد بزرگ است.");
   let count = 0;
+  let products = 0;
   function visit(value: unknown, depth: number): BlogNode {
     if (!value || typeof value !== "object" || depth > 15 || ++count > 6000)
       throw new AdminInputError("ساختار متن معتبر نیست.");
@@ -164,6 +186,15 @@ export function validateBody(raw: unknown): BlogNode {
     if (!Object.hasOwn(nodeChildren, n.type))
       throw new AdminInputError("نوع محتوای مقاله پشتیبانی نمی‌شود.");
     const out: BlogNode = { type: n.type };
+    if (n.type === "productCard") {
+      const productId = n.attrs?.productId;
+      if (typeof productId !== "string" || !/^[a-f\d]{24}$/i.test(productId))
+        throw new AdminInputError("محصول انتخاب‌شده معتبر نیست.");
+      if (++products > MAX_BLOG_PRODUCTS)
+        throw new AdminInputError("حداکثر ۳۰ کارت محصول در هر مقاله مجاز است.");
+      // Store references only. Prices, links and availability come from the catalog.
+      out.attrs = { productId: productId.toLowerCase() };
+    }
     if (
       n.type === "text" &&
       (typeof n.text !== "string" || !n.text.length || n.text.length > 30000)

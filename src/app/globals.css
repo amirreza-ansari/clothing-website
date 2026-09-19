@@ -119,6 +119,7 @@
 .blog-prose p { white-space: pre-wrap; }
 .blog-prose :is(ul,ol) { padding-inline-start: 1.75rem; } .blog-prose ul { list-style: disc; } .blog-prose ol { list-style: decimal; }
 .blog-prose a { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+.blog-prose .blog-product-card { text-decoration: none; line-height: 1.7; color: var(--foreground); }
 .blog-prose blockquote { border-inline-start: 3px solid var(--primary); background: color-mix(in srgb, var(--primary) 5%, transparent); padding: 1rem 1.5rem; border-radius: 12px; }
 .blog-prose figure { margin-block: 2rem; } .blog-prose figcaption { text-align: center; font-size: 12px; color: var(--muted-foreground); }
 .blog-prose table { border-collapse: collapse; width: 100%; } .blog-prose :is(th,td) { border: 1px solid var(--border); padding: 10px; min-width: 90px; } .blog-prose th { background: var(--muted); }

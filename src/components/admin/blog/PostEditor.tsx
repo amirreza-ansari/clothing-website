@@ -117,7 +117,7 @@ export default function PostEditor({
       action={save}
       label="ذخیره مقاله"
       blocked={editorPanelOpen}
-      blockedMessage="ابتدا تصویر یا پیوند را درج کنید یا پنجره را ببندید."
+      blockedMessage="ابتدا محتوا را درج کنید یا پنجره انتخاب را ببندید."
     >
       <input type="hidden" name="id" value={post?.id ?? ""} />
       <input type="hidden" name="version" value={version} />

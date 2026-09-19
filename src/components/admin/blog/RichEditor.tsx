@@ -5,10 +5,12 @@ import type { SelectionBookmark } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import { TableKit } from "@tiptap/extension-table";
-import type { BlogNode } from "@/types/blog";
+import type { BlogNode, BlogProduct } from "@/types/blog";
 import MediaUpload from "@/components/admin/MediaUpload";
 import { useActionFormBusy } from "@/components/admin/ActionForm";
 import { safeLink } from "@/lib/admin-validation";
+import ProductPicker from "./ProductPicker";
+import { ProductCardNode } from "./ProductCardNode";
 
 function allowedUrl(url: string) {
   try {
@@ -28,6 +30,7 @@ const extensions = [
     },
   }),
   Image,
+  ProductCardNode,
   TableKit.configure({ table: { resizable: false } }),
 ];
 export default function RichEditor({
@@ -41,7 +44,7 @@ export default function RichEditor({
   onPanelChange?: (open: boolean) => void;
   onReady?: (body: BlogNode) => void;
 }) {
-  const [panel, setPanel] = useState<"image" | "link" | null>(null);
+  const [panel, setPanel] = useState<"image" | "link" | "product" | null>(null);
   const [url, setUrl] = useState("");
   const [alt, setAlt] = useState("");
   const [caption, setCaption] = useState("");
@@ -94,6 +97,7 @@ export default function RichEditor({
             table: editor.isActive("table"),
             link: editor.isActive("link"),
             image: editor.isActive("image"),
+            product: editor.isActive("productCard"),
             undo: editor.can().undo(),
             redo: editor.can().redo(),
           }
@@ -112,6 +116,7 @@ export default function RichEditor({
     table: false,
     link: false,
     image: false,
+    product: false,
     undo: false,
     redo: false,
   };
@@ -121,7 +126,7 @@ export default function RichEditor({
   if (!editor)
     return <p className="p-6 text-sm">در حال آماده‌سازی ویرایشگر…</p>;
 
-  function openPanel(kind: "image" | "link") {
+  function openPanel(kind: "image" | "link" | "product") {
     if (!editor || busy) return;
     selection.current = editor.state.selection.getBookmark();
     setError("");
@@ -132,7 +137,7 @@ export default function RichEditor({
       setUrl(String(attrs.src ?? ""));
       setAlt(String(attrs.alt ?? ""));
       setCaption(String(attrs.title ?? ""));
-    } else {
+    } else if (kind === "link") {
       setUrl(String(editor.getAttributes("link").href ?? ""));
       setInsertLinkText(
         editor.state.selection.empty && !editor.isActive("link"),
@@ -151,7 +156,7 @@ export default function RichEditor({
     editor?.commands.focus();
   }
   function applyPanel() {
-    if (!editor || !panel || busy) return;
+    if (!editor || !panel || panel === "product" || busy) return;
     try {
       const safeUrl = safeLink(url);
       if (!safeUrl) {
@@ -201,6 +206,23 @@ export default function RichEditor({
     } catch (e) {
       setError(e instanceof Error ? e.message : "نشانی معتبر نیست.");
     }
+  }
+  function insertProduct(product: BlogProduct) {
+    if (!editor || busy) return;
+    const applied = editor
+      .chain()
+      .command(({ tr }) => {
+        if (selection.current)
+          tr.setSelection(selection.current.resolve(tr.doc));
+        return true;
+      })
+      .insertContent({ type: "productCard", attrs: { productId: product.id } })
+      .run();
+    if (applied) closePanel();
+    else
+      setError(
+        "در این بخش امکان درج کارت نیست؛ جای دیگری از متن را انتخاب کنید.",
+      );
   }
   const disabled = busy || Boolean(panel);
   const controls = [
@@ -360,6 +382,24 @@ export default function RichEditor({
             حذف پیوند
           </button>
         )}
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => openPanel("product")}
+          className="rounded-lg bg-primary/10 px-3 py-2 text-xs font-bold text-primary"
+        >
+          {state.product ? "تغییر محصول" : "کارت محصول"}
+        </button>
+        {state.product && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => editor.chain().focus().deleteSelection().run()}
+            className="rounded-lg px-3 py-2 text-xs text-destructive"
+          >
+            حذف کارت محصول
+          </button>
+        )}
         {state.table &&
           tableControls.map((c) => (
             <button
@@ -373,7 +413,25 @@ export default function RichEditor({
             </button>
           ))}
       </div>
-      {panel && (
+      {panel === "product" && (
+        <div
+          role="group"
+          aria-label="انتخاب محصول"
+          className="space-y-3 border-b border-border bg-muted/20 p-5"
+        >
+          <ProductPicker
+            onSelect={insertProduct}
+            onClose={closePanel}
+            disabled={busy}
+          />
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+      {panel && panel !== "product" && (
         <div
           role="group"
           aria-label={panel === "image" ? "تنظیمات تصویر" : "تنظیمات پیوند"}
