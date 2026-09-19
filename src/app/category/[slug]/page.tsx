@@ -1,3 +1,4 @@
+import { getBrands, getBrandCategories } from "@/lib/brands";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/landing/Navbar";
@@ -33,7 +34,7 @@ async function getCategoryData(slug: string) {
 
 export default async function CategoryPage({ params }: CategoryPageProps) {
   const { slug } = await params;
-  const category = await getCategoryData(slug);
+  const [category, brands, brandCategories] = await Promise.all([getCategoryData(slug), getBrands(), getBrandCategories()]);
 
   if (!category) {
     notFound();
@@ -66,7 +67,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             </div>
           }
         >
-          <CategoryCatalog categorySlug={category.slug} laptopFilters={category.laptopFilters} />
+          <CategoryCatalog brands={brands} brandCategories={brandCategories} categorySlug={category.slug} laptopFilters={category.laptopFilters} />
         </Suspense>
       </main>
 

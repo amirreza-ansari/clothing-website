@@ -1,3 +1,4 @@
+import { validateProductBrand } from "@/lib/brands";
 import { apiError } from "@/lib/api-error";
 import "server-only";
 
@@ -56,6 +57,8 @@ export async function POST(request: Request) {
     if (!category) {
       return NextResponse.json({ error: "دسته‌بندی یافت نشد." }, { status: 400 });
     }
+
+    input.brand = await validateProductBrand(input.brand, input.categoryId);
 
     const { price, pricing } = await resolveProductPrice(input);
     const product = await ProductModel.create({

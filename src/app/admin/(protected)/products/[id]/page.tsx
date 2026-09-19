@@ -1,3 +1,4 @@
+import { getAdminBrands, getBrandCategories } from "@/lib/brands";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Types } from "mongoose";
@@ -21,9 +22,10 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   const { id } = await params;
   if (!Types.ObjectId.isValid(id)) notFound();
 
-  const [categories, product] = await Promise.all([
+  const [categories, product, brands, brandCategories] = await Promise.all([
     getAdminCategoryOptions(),
     connectDB().then(() => ProductModel.findById(id).lean()),
+    getAdminBrands(), getBrandCategories(),
   ]);
 
   if (!product) notFound();
@@ -69,7 +71,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
         </Button>
       </div>
 
-      <ProductForm categories={categories} initial={initial} />
+      <ProductForm brands={brands} brandCategories={brandCategories} categories={categories} initial={initial} />
     </div>
   );
 }

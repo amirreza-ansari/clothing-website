@@ -11,4 +11,9 @@ export const brandLabels: Record<string, string> = {
   Huawei: "هواوی",
   Gigabyte: "گیگابایت",
   Razer: "ریزر",
+  Logitech: "لاجیتک",
+  Sony: "سونی",
+  JBL: "جی‌بی‌ال",
+  HyperX: "هایپرایکس",
+  LG: "ال‌جی",
 };

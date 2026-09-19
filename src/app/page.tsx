@@ -1,3 +1,4 @@
+import { getBrands, getBrandCategories } from "@/lib/brands";
 import type { Metadata } from "next";
 import Navbar from "@/components/landing/Navbar";
 import HeroCarousel from "@/components/landing/HeroCarousel";
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${c.storeName} | ${c.tagline}`, description: c.description };
 }
 export default async function HomePage() {
-  const content = await getSiteContent();
+  const [content, brands, brandCategories] = await Promise.all([getSiteContent(), getBrands(), getBrandCategories()]);
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -54,7 +55,8 @@ export default async function HomePage() {
                 return (
                   <BrandGrid
                     key={section.id}
-                    brands={content.brands}
+                    brands={brands.filter((b) => b.active && b.showOnHome)}
+                    categories={brandCategories}
                     title={section.title}
                   />
                 );

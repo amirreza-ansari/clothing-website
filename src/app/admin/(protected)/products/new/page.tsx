@@ -1,3 +1,4 @@
+import { getAdminBrands, getBrandCategories } from "@/lib/brands";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdminCategoryOptions } from "@/lib/admin-categories";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function NewProductPage({ searchParams }: { searchParams: Promise<{ savedProduct?: string }> }) {
   const { savedProduct } = await searchParams;
   if (savedProduct && /^[a-f\d]{24}$/i.test(savedProduct)) redirect(`/admin/products/${savedProduct}`);
-  const categories = await getAdminCategoryOptions();
+  const [categories, brands, brandCategories] = await Promise.all([getAdminCategoryOptions(), getAdminBrands(), getBrandCategories()]);
 
   return (
     <div className="space-y-6">
@@ -25,7 +26,7 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
         </Button>
       </div>
 
-      <ProductForm categories={categories} />
+      <ProductForm brands={brands} brandCategories={brandCategories} categories={categories} />
     </div>
   );
 }

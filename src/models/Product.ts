@@ -1,6 +1,6 @@
 import "server-only";
 import mongoose, { Schema, type InferSchemaType, type Model, type Types } from "mongoose";
-import { PRODUCT_BADGES, PRODUCT_BRANDS } from "@/types/product";
+import { PRODUCT_BADGES } from "@/types/product";
 
 const pricingSchema = new Schema(
   {
@@ -37,11 +37,11 @@ const specsSchema = new Schema(
     cpu: { type: String, required: requiresLaptopSpecs, default: "", trim: true },
     gpu: { type: String, required: requiresLaptopSpecs, default: "", trim: true },
     /** RAM size in gigabytes. */
-    ram: { type: Number, required: true, min: 0 },
+    ram: { type: Number, required: true, default: 0, min: 0 },
     /** Storage description, e.g. «۱ ترابایت SSD NVMe». */
     storage: { type: String, required: requiresLaptopSpecs, default: "", trim: true },
     /** Screen size in inches. */
-    screenSize: { type: Number, required: true, min: 0 },
+    screenSize: { type: Number, required: true, default: 0, min: 0 },
   },
   { _id: false },
 );
@@ -51,7 +51,7 @@ const productSchema = new Schema(
     /** Farsi display name, e.g. «لپ‌تاپ ایسوس ROG Strix G16». */
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, trim: true, lowercase: true },
-    brand: { type: String, required: true, enum: PRODUCT_BRANDS },
+    brand: { type: String, required: true, trim: true, maxlength: 100 },
     /** Base price in Tomans. */
     price: { type: Number, required: true, min: 0 },
     /** Pricing mode and, for dynamic products, FX source metadata. */
@@ -96,7 +96,7 @@ export type ProductDocument = InferSchemaType<typeof productSchema> & {
 
 const cachedProductModel = mongoose.models.Product as Model<ProductDocument> | undefined;
 
-if (cachedProductModel && (!cachedProductModel.schema.path("reservedStock") || !cachedProductModel.schema.path("specs.attributes"))) {
+if (cachedProductModel && (Boolean(cachedProductModel.schema.path("brand").options.enum) || !cachedProductModel.schema.path("reservedStock") || !cachedProductModel.schema.path("specs.attributes"))) {
   // Refresh old development models so category-specific specs are persisted.
   mongoose.deleteModel("Product");
 }

@@ -66,10 +66,16 @@ test.describe("product article generation", () => {
     await page.getByLabel("نام محصول", { exact: true }).fill("لپ‌تاپ ساخت مقاله آزمایشی");
     await page.getByLabel("اسلاگ", { exact: true }).fill("generated-blog-product");
     await page.getByLabel("دسته‌بندی", { exact: true }).selectOption(String(categoryId));
+    await page.getByLabel("برند", { exact: true }).selectOption("ASUS");
     await page.getByLabel("قیمت ثابت (تومان)", { exact: true }).fill("20000000");
     await page.getByLabel("موجودی", { exact: true }).fill("3");
     await page.getByLabel("گارانتی", { exact: true }).fill("۱۸ ماه");
-    await page.getByLabel("ویژگی‌های محصول", { exact: true }).fill("رم: ۱۶ گیگابایت\nحافظه: ۵۱۲ گیگابایت");
+    await page.getByRole("button", { name: /افزودن ویژگی/ }).click();
+    await page.getByLabel("نام ویژگی ۱", { exact: true }).fill("رم");
+    await page.getByLabel("مقدار ویژگی ۱", { exact: true }).fill("۱۶ گیگابایت");
+    await page.getByRole("button", { name: /افزودن ویژگی/ }).click();
+    await page.getByLabel("نام ویژگی ۲", { exact: true }).fill("حافظه");
+    await page.getByLabel("مقدار ویژگی ۲", { exact: true }).fill("۵۱۲ گیگابایت");
     await page.getByRole("button", { name: "ساخت مقاله برای محصول", exact: true }).click();
     await page.getByLabel("راهنمای نگارش (اختیاری)").fill("برای دانشجویان");
     await page.getByRole("button", { name: "افزودن منبع", exact: true }).click();

@@ -15,6 +15,7 @@ export async function saveSiteContent(
     if (!(await isAdminRequest()))
       throw new AdminInputError("برای ادامه وارد حساب مدیریت شوید.");
     if (data.get("scope") === "articles") throw new AdminInputError("مقاله‌ها را در بخش وبلاگ مدیریت کنید.");
+    if (data.get("scope") === "brands") throw new AdminInputError("برندها را در بخش مدیریت برندها ویرایش کنید.");
     const raw = String(data.get("payload") ?? "");
     if (raw.length > 600000)
       throw new AdminInputError("حجم محتوا بیش از حد مجاز است.");

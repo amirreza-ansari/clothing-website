@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   PRODUCT_BADGES,
-  PRODUCT_BRANDS,
   type ProductBadge,
   type ProductBrand,
   type ProductPricingCurrency,
@@ -21,6 +20,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProductImageManager } from "@/components/admin/ProductImageManager";
+import { Package, ImagePlus, ListChecks, Wallet, Palette, CheckCircle2 } from "lucide-react";
+import type { Brand, BrandCategory } from "@/types/brand";
+import { brandMatchesCategory } from "@/lib/brand-utils";
+import BrandPicker from "@/components/admin/BrandPicker";
+import FeatureEditor, { type Feature } from "@/components/admin/FeatureEditor";
+import ProductColorPicker from "@/components/admin/ProductColorPicker";
 import ProductBlogGenerator from "@/components/admin/blog/ProductBlogGenerator";
 
 interface ProductFormState {
@@ -42,16 +47,16 @@ interface ProductFormState {
   ram: string;
   storage: string;
   screenSize: string;
-  attributes: string;
+  attributes: Feature[];
   images: string[];
-  colors: string;
+  colors: string[];
   badges: ProductBadge[];
 }
 
 const EMPTY_STATE: ProductFormState = {
   name: "",
   slug: "",
-  brand: "ASUS",
+  brand: "",
   categoryId: "",
   pricingMode: "fixed",
   fixedPrice: "",
@@ -67,9 +72,9 @@ const EMPTY_STATE: ProductFormState = {
   ram: "",
   storage: "",
   screenSize: "",
-  attributes: "",
+  attributes: [],
   images: [],
-  colors: "",
+  colors: [],
   badges: [],
 };
 
@@ -95,9 +100,9 @@ function toFormState(initial?: AdminProductFormInitial): ProductFormState {
     ram: initial.specs.ram ? String(initial.specs.ram) : "",
     storage: initial.specs.storage,
     screenSize: initial.specs.screenSize ? String(initial.specs.screenSize) : "",
-    attributes: (initial.specs.attributes ?? []).map(({ label, value }) => `${label}: ${value}`).join("\n"),
+    attributes: initial.specs.attributes ?? [],
     images: initial.images,
-    colors: initial.colors.join("\n"),
+    colors: initial.colors,
     badges: initial.badges,
   };
 }
@@ -109,12 +114,18 @@ function parseNumber(value: string): number {
 
 export function ProductForm({
   categories,
+  brands,
+  brandCategories,
   initial,
 }: {
   categories: AdminCategoryOption[];
+  brands: Brand[];
+  brandCategories: BrandCategory[];
   initial?: AdminProductFormInitial;
 }) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [laptopSpecs, setLaptopSpecs] = useState(Boolean(initial?.specs.cpu || initial?.specs.gpu));
   const [state, setState] = useState<ProductFormState>(() => toFormState(initial));
   const [submitting, setSubmitting] = useState(false);
   const [savedId, setSavedId] = useState(initial?._id);
@@ -173,6 +184,12 @@ export function ProductForm({
   }
 
   async function saveProduct() {
+    if (submitting || imagesUploading || !formRef.current?.reportValidity()) return;
+    if (!state.attributes.length && !laptopSpecs) {
+      setError("حداقل یک ویژگی برای محصول اضافه کنید یا مشخصات لپ‌تاپ را فعال کنید.");
+      document.getElementById("product-features")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     setSubmitting(true);
     setError(null);
 
@@ -191,21 +208,14 @@ export function ProductForm({
       discountPercent: parseNumber(state.discountPercent),
       stock: parseNumber(state.stock),
       images: state.images,
-      colors: state.colors
-        .split(/\r?\n|,/)
-        .map((item) => item.trim())
-        .filter(Boolean),
+      colors: state.colors,
       specs: {
-        attributes: state.attributes.split(/\r?\n/).filter((line) => line.trim()).map((line) => {
-          const separator = line.indexOf(":");
-          return separator < 0 ? { label: line.trim(), value: "" }
-            : { label: line.slice(0, separator).trim(), value: line.slice(separator + 1).trim() };
-        }),
-        cpu: state.cpu,
-        gpu: state.gpu,
-        ram: parseNumber(state.ram),
-        storage: state.storage,
-        screenSize: parseNumber(state.screenSize),
+        attributes: state.attributes,
+        cpu: laptopSpecs ? state.cpu : "",
+        gpu: laptopSpecs ? state.gpu : "",
+        ram: laptopSpecs ? parseNumber(state.ram) : 0,
+        storage: laptopSpecs ? state.storage : "",
+        screenSize: laptopSpecs ? parseNumber(state.screenSize) : 0,
       },
       warranty: state.warranty,
       badges: state.badges,
@@ -254,17 +264,34 @@ export function ProductForm({
         )
       : null;
 
+  const availableBrands = brands.filter((brand) =>
+    (brand.active && brandMatchesCategory(brand, state.categoryId, brandCategories))
+    || (initial?.brand === brand.name && initial.categoryId === state.categoryId));
+  const completed = [Boolean(state.name && state.categoryId && state.brand), state.images.length > 0,
+    state.attributes.some((f) => f.label.trim() && f.value.trim()) || Boolean(state.cpu && state.gpu && state.storage),
+    state.pricingMode === "fixed" ? state.fixedPrice !== "" : Boolean(state.foreignPrice)].filter(Boolean).length;
   const inputClass = "w-full rounded-lg border border-input bg-card px-3 py-2.5 text-base";
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 text-right">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-6 pb-8 text-right">
+      <div className="overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-l from-primary/10 via-card to-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-lg font-black">{state.name || "محصول بعدی فروشگاه شما"}</p><p className="mt-2 text-sm text-muted-foreground">از انتخاب دسته‌بندی تا رنگ و ویژگی‌ها؛ همه‌چیز در یک صفحه.</p></div><span className="flex items-center gap-2 rounded-full bg-card px-4 py-2 text-sm text-primary"><CheckCircle2 className="size-4" />{completed.toLocaleString("fa-IR")} از ۴ بخش تکمیل شده</span></div>
+        <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-primary/10"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${completed * 25}%` }} /></div>
+        <nav aria-label="بخش‌های فرم محصول" className="mt-5 flex flex-wrap gap-2">{[
+          { id: "product-basics", label: "اطلاعات اصلی", icon: Package },
+          { id: "product-pricing", label: "قیمت و موجودی", icon: Wallet },
+          { id: "product-features", label: "ویژگی‌ها", icon: ListChecks },
+          { id: "product-images", label: "تصاویر", icon: ImagePlus },
+          { id: "product-colors", label: "رنگ‌ها", icon: Palette },
+        ].map(({ id, label, icon: Icon }) => <a key={id} href={`#${id}`} className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold hover:border-primary hover:text-primary"><Icon className="size-4" />{label}</a>)}</nav>
+      </div>
       {error ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
           {error}
         </div>
       ) : null}
 
-      <fieldset disabled={submitting || generationBusy} className="space-y-6">
-      <Card>
+      <fieldset disabled={submitting || generationBusy} className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
+      <Card id="product-basics" className="scroll-mt-6 lg:col-span-2">
         <CardHeader>
           <CardTitle>اطلاعات اصلی محصول</CardTitle>
           <CardDescription>نام، اسلاگ، برند و دسته‌بندی محصول را مشخص کنید.</CardDescription>
@@ -294,28 +321,15 @@ export function ProductForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="brand">برند</Label>
-            <select
-              id="brand"
-              className={inputClass}
-              value={state.brand}
-              onChange={(event) => updateField("brand", event.target.value as ProductBrand)}
-            >
-              {PRODUCT_BRANDS.map((brand) => (
-                <option key={brand} value={brand}>
-                  {brand}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="categoryId">دسته‌بندی</Label>
             <select
               id="categoryId"
               className={inputClass}
               value={state.categoryId}
-              onChange={(event) => updateField("categoryId", event.target.value)}
+              onChange={(event) => {
+                const categoryId = event.target.value;
+                setState((current) => ({ ...current, categoryId, brand: brands.some((b) => b.name === current.brand && ((b.active && brandMatchesCategory(b, categoryId, brandCategories)) || (initial?.brand === b.name && initial.categoryId === categoryId))) ? current.brand : "" }));
+              }}
               required
             >
               <option value="">انتخاب دسته‌بندی</option>
@@ -326,10 +340,11 @@ export function ProductForm({
               ))}
             </select>
           </div>
+          <div className="sm:col-span-2"><BrandPicker brands={availableBrands} value={state.brand} onChange={(brand) => updateField("brand", brand)} /></div>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="product-pricing" className="scroll-mt-6">
         <CardHeader>
           <CardTitle>قیمت‌گذاری</CardTitle>
           <CardDescription>
@@ -510,19 +525,15 @@ export function ProductForm({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="product-features" className="scroll-mt-6 lg:col-span-2">
         <CardHeader>
-          <CardTitle>مشخصات فنی</CardTitle>
-          <CardDescription>برای لوازم جانبی و مانیتور، ویژگی‌های محصول را وارد کنید. مشخصات لپ‌تاپ در این حالت اختیاری است.</CardDescription>
+          <CardTitle>ویژگی‌های محصول</CardTitle>
+          <CardDescription>هر نوع محصول را با ویژگی‌های دلخواه معرفی کنید. یک الگو انتخاب کنید یا ویژگی‌ها را خودتان بسازید.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5 sm:grid-cols-2">
-          <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor="attributes">ویژگی‌های محصول</Label>
-            <textarea id="attributes" className={inputClass} rows={5} value={state.attributes}
-              onChange={(event) => updateField("attributes", event.target.value)}
-              placeholder={"نوع اتصال: بی‌سیم\nدقت حسگر: ۱۰۰۰ DPI"} />
-            <p className="text-xs text-muted-foreground">هر ویژگی را در یک خط با قالب «نام: مقدار» وارد کنید.</p>
-          </div>
+          <div className="sm:col-span-2"><FeatureEditor value={state.attributes} onChange={(attributes) => updateField("attributes", attributes)} /></div>
+          <label className="flex items-center gap-3 rounded-xl border border-border p-4 text-sm font-bold sm:col-span-2"><input type="checkbox" checked={laptopSpecs} onChange={(e) => setLaptopSpecs(e.target.checked)} />مشخصات تخصصی لپ‌تاپ و رایانه</label>
+          {laptopSpecs && <>
           <div className="space-y-2">
             <Label htmlFor="cpu">پردازنده</Label>
             <Input
@@ -531,7 +542,7 @@ export function ProductForm({
               value={state.cpu}
               onChange={(event) => updateField("cpu", event.target.value)}
               placeholder="Intel Core i7-13650HX"
-              required={!state.attributes.trim()}
+              required={!state.attributes.length}
             />
           </div>
 
@@ -543,7 +554,7 @@ export function ProductForm({
               value={state.gpu}
               onChange={(event) => updateField("gpu", event.target.value)}
               placeholder="NVIDIA RTX 4060"
-              required={!state.attributes.trim()}
+              required={!state.attributes.length}
             />
           </div>
 
@@ -558,7 +569,7 @@ export function ProductForm({
               className="text-left"
               value={state.ram}
               onChange={(event) => updateField("ram", event.target.value)}
-              required={!state.attributes.trim()}
+              required={!state.attributes.length}
             />
           </div>
 
@@ -569,7 +580,7 @@ export function ProductForm({
               value={state.storage}
               onChange={(event) => updateField("storage", event.target.value)}
               placeholder="۱ ترابایت SSD NVMe"
-              required={!state.attributes.trim()}
+              required={!state.attributes.length}
             />
           </div>
 
@@ -584,17 +595,18 @@ export function ProductForm({
               className="text-left"
               value={state.screenSize}
               onChange={(event) => updateField("screenSize", event.target.value)}
-              required={!state.attributes.trim()}
+              required={!state.attributes.length}
             />
           </div>
+          </>}
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="product-images" className="scroll-mt-6 lg:col-span-2">
         <CardHeader>
           <CardTitle>تصاویر محصول</CardTitle>
           <CardDescription>
-            تصاویر را در Liara Object Storage آپلود کنید. اولین تصویر، تصویر اصلی محصول است.
+            تصاویر واضح از زوایای مختلف اضافه کنید. اولین تصویر در فهرست محصولات نمایش داده می‌شود.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -607,23 +619,13 @@ export function ProductForm({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="product-colors" className="scroll-mt-6 lg:col-span-2">
         <CardHeader>
           <CardTitle>رنگ‌ها و نشان‌ها</CardTitle>
-          <CardDescription>هر رنگ را در یک خط وارد کنید.</CardDescription>
+          <CardDescription>رنگ واقعی محصول را از تصویر بردارید یا با انتخاب‌گر رنگ اضافه کنید.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="colors">رنگ‌ها</Label>
-            <textarea
-              id="colors"
-              dir="ltr"
-              className="min-h-28 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm"
-              value={state.colors}
-              onChange={(event) => updateField("colors", event.target.value)}
-              placeholder={"#1F2937\nsilver"}
-            />
-          </div>
+          <ProductColorPicker images={state.images} colors={state.colors} onChange={(colors) => updateField("colors", colors)} />
 
           <div className="space-y-2">
             <Label>نشان‌های محصول</Label>
@@ -650,7 +652,8 @@ export function ProductForm({
       </fieldset>
       <ProductBlogGenerator productId={savedId} disabled={submitting || imagesUploading}
         onSave={saveProduct} onBusyChange={setGenerationBusy} />
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border bg-card/95 p-4 shadow-xl backdrop-blur">
+        <div className="me-auto hidden sm:block"><p className="text-sm font-bold">{state.name || "محصول جدید"}</p><p className="mt-1 text-xs text-muted-foreground">{state.pricingMode === "fixed" && state.fixedPrice ? formatToman(parseNumber(state.fixedPrice)) : previewPrice !== null ? formatToman(previewPrice) : "اطلاعات را تکمیل و ذخیره کنید"}</p></div>
         <Button
           type="button"
           variant="outline"

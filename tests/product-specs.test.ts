@@ -45,3 +45,12 @@ test("admin updates retain peripheral attributes and reject malformed features",
     assert.throws(() => parseAdminProductInput({ ...input, specs: { ...mouse.specs, attributes } }));
   }
 });
+
+
+test("custom features supplement existing laptop specifications", () => {
+  const items = getProductSpecItems({ cpu: "Core i7", gpu: "RTX 4060", ram: 16, storage: "SSD", screenSize: 15.6,
+    attributes: [{ label: "وزن", value: "۲ کیلوگرم" }] });
+  assert.equal(items.length, 6);
+  assert.equal(items[0].value, "Core i7");
+  assert.equal(items[5].label, "وزن");
+});

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Dialog } from "radix-ui";
 import {
   BookOpen,
+  Tags,
   LayoutDashboard,
   Package,
   Layers3,
@@ -26,6 +27,7 @@ import ThemeToggle from "@/components/landing/ThemeToggle";
 const links = [
   { href: "/admin/overview", label: "نمای کلی", icon: LayoutDashboard },
   { href: "/admin/products", label: "محصولات", icon: Package },
+  { href: "/admin/brands", label: "برندها", icon: Tags },
   { href: "/admin/categories", label: "دسته‌بندی‌ها", icon: Layers3 },
   { href: "/admin/orders", label: "سفارش‌ها", icon: ShoppingBag },
   { href: "/admin/users", label: "مشتریان", icon: Users },

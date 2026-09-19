@@ -13,7 +13,6 @@ export function getSpecAttributes(specs: unknown): { label: string; value: strin
 
 export function getProductSpecItems(specs: unknown): { label: string; value: string }[] {
   const attributes = getSpecAttributes(specs);
-  if (attributes.length) return attributes;
   if (!specs || typeof specs !== "object") return [];
   const s = specs as ProductSpecs;
   return [
@@ -22,7 +21,7 @@ export function getProductSpecItems(specs: unknown): { label: string; value: str
     { label: "صفحه نمایش", value: s.screenSize > 0 ? `${formatNumber(s.screenSize)} اینچ` : "" },
     { label: "حافظه رم", value: s.ram > 0 ? `${formatNumber(s.ram)} گیگابایت` : "" },
     { label: "حافظه داخلی", value: s.storage || "" },
-  ].filter((item) => item.value);
+  ].filter((item) => item.value && !attributes.some((attribute) => attribute.label === item.label)).concat(attributes);
 }
 
 export function getProductSpecBadges(specs: ProductSpecs): string[] {

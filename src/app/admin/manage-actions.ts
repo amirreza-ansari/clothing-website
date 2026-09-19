@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 import { revalidatePath } from "next/cache";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { connectDB } from "@/lib/db";
+import { BrandModel } from "@/models/Brand";
 import { CategoryModel } from "@/models/Category";
 import { ProductModel } from "@/models/Product";
 import { OrderModel } from "@/models/Order";
@@ -101,6 +102,7 @@ export async function deleteCategory(
       throw new AdminInputError(
         "ابتدا محصولات و زیرمجموعه‌ها را به دسته‌بندی دیگری منتقل کنید.",
       );
+    if (await BrandModel.exists({ categoryIds: id })) throw new AdminInputError("ابتدا این دسته‌بندی را از برندهای مرتبط حذف کنید.");
     await CategoryModel.findByIdAndDelete(id);
     revalidatePath("/", "layout");
     return { success: "دسته‌بندی حذف شد." };

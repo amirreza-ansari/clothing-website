@@ -12,6 +12,7 @@ export interface BrandOption {
   enName: string;
   faName: string;
   monogram: string;
+  image?: string;
 }
 
 export interface ColorOption {
@@ -20,23 +21,6 @@ export interface ColorOption {
   swatch: string;
   isLight?: boolean;
 }
-
-export const BRAND_OPTIONS: readonly BrandOption[] = [
-  { value: "asus", enName: "ASUS", faName: "ایسوس", monogram: "AS" },
-  { value: "lenovo", enName: "Lenovo", faName: "لنوو", monogram: "LE" },
-  { value: "apple", enName: "Apple", faName: "اپل (مک‌بوک)", monogram: "AP" },
-  { value: "hp", enName: "HP", faName: "اچ‌پی", monogram: "HP" },
-  { value: "dell", enName: "Dell", faName: "دل", monogram: "DE" },
-  { value: "acer", enName: "Acer", faName: "ایسر", monogram: "AC" },
-  { value: "msi", enName: "MSI", faName: "ام‌اس‌آی", monogram: "MS" },
-  { value: "samsung", enName: "Samsung", faName: "سامسونگ", monogram: "SA" },
-  { value: "razer", enName: "Razer", faName: "ریزر", monogram: "RZ" },
-  { value: "logitech", enName: "Logitech", faName: "لاجیتک", monogram: "LO" },
-  { value: "sony", enName: "Sony", faName: "سونی", monogram: "SO" },
-  { value: "jbl", enName: "JBL", faName: "جی‌بی‌ال", monogram: "JB" },
-  { value: "hyperx", enName: "HyperX", faName: "هایپرایکس", monogram: "HX" },
-  { value: "lg", enName: "LG", faName: "ال‌جی", monogram: "LG" },
-];
 
 export const PROCESSOR_OPTIONS: readonly FilterOption[] = [
   { value: "ultra", label: "Intel Core Ultra" },

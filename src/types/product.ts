@@ -18,7 +18,8 @@ export const PRODUCT_BRANDS = [
   "LG",
 ] as const;
 
-export type ProductBrand = (typeof PRODUCT_BRANDS)[number];
+/** Brand names are managed in the database; PRODUCT_BRANDS supplies legacy migration only. */
+export type ProductBrand = string;
 
 export const PRODUCT_BADGES = [
   "پیشنهاد ویژه",

@@ -94,7 +94,7 @@ export default function ContentEditor({ content }: { content: SiteContent }) {
           id={`panel-${t.id}`}
           aria-labelledby={`tab-${t.id}`}
         >
-          {t.id === "articles" ? <div className="rounded-2xl border border-border bg-card p-6"><p className="mb-4">مقاله‌ها، دسته‌بندی‌ها و دیدگاه‌ها در بخش وبلاگ مدیریت می‌شوند.</p><Link className="admin-button" href="/admin/blog">مدیریت وبلاگ</Link></div> : <SectionEditor scope={t.id} initial={content} />}
+          {t.id === "brands" ? <div className="admin-panel"><p className="mb-4">تصاویر، دسته‌بندی‌ها و برندهای صفحه اصلی در بخش برندها مدیریت می‌شوند.</p><Link className="admin-button" href="/admin/brands">مدیریت برندها</Link></div> : t.id === "articles" ? <div className="rounded-2xl border border-border bg-card p-6"><p className="mb-4">مقاله‌ها، دسته‌بندی‌ها و دیدگاه‌ها در بخش وبلاگ مدیریت می‌شوند.</p><Link className="admin-button" href="/admin/blog">مدیریت وبلاگ</Link></div> : <SectionEditor scope={t.id} initial={content} />}
         </div>
       ))}
     </div>

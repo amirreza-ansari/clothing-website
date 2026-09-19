@@ -10,7 +10,7 @@ import InStockFilter from "./filters/InStockFilter";
 import MobileFilterDrawer from "./filters/MobileFilterDrawer";
 import PriceRangeFilter from "./filters/PriceRangeFilter";
 import {
-  BRAND_OPTIONS,
+  type BrandOption,
   COLOR_OPTIONS,
   GPU_OPTIONS,
   PROCESSOR_OPTIONS,
@@ -47,7 +47,7 @@ function CheckboxOptionGroup({
   );
 }
 
-export default function FilterSidebar({ laptopFilters = true }: { laptopFilters?: boolean }) {
+export default function FilterSidebar({ laptopFilters = true, brands }: { laptopFilters?: boolean; brands: BrandOption[] }) {
   const {
     searchParams,
     getList,
@@ -83,7 +83,7 @@ export default function FilterSidebar({ laptopFilters = true }: { laptopFilters?
 
       <FilterSection title="برند">
         <BrandFilter
-          options={BRAND_OPTIONS}
+          options={brands}
           selected={selectedBrands}
           onToggle={(value, checked) => toggleListValue("brands", value, checked)}
         />

@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- Administrator-managed brand logos. */
 "use client";
 
 import CheckboxFilter from "./CheckboxFilter";
@@ -25,7 +26,7 @@ export default function BrandFilter({
         >
           <span className="flex items-center gap-3">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-[10px] font-extrabold tracking-wide text-muted-foreground">
-              {option.monogram}
+              {option.image ? <img src={option.image} alt="" className="size-full rounded bg-white object-contain p-1" /> : option.monogram}
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-sm font-semibold text-foreground">

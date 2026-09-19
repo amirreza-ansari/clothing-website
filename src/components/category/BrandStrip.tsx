@@ -1,24 +1,11 @@
+/* eslint-disable @next/next/no-img-element -- Administrator-managed brand logos. */
 "use client";
 
 import { useCallback } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-interface BrandStripItem {
-  value: string;
-  label: string;
-  monogram: string;
-}
-
-const BRAND_STRIP_ITEMS: BrandStripItem[] = [
-  { value: "asus", label: "ASUS", monogram: "ASUS" },
-  { value: "lenovo", label: "Lenovo", monogram: "LNV" },
-  { value: "apple", label: "MacBook", monogram: "MAC" },
-  { value: "hp", label: "HP", monogram: "HP" },
-  { value: "dell", label: "Dell", monogram: "DELL" },
-  { value: "acer", label: "Acer", monogram: "ACER" },
-  { value: "msi", label: "MSI", monogram: "MSI" },
-];
+import type { BrandOption } from "./filters/filter-options";
 
 function parseBrands(value: string | null): string[] {
   if (!value) return [];
@@ -28,7 +15,7 @@ function parseBrands(value: string | null): string[] {
     .filter(Boolean);
 }
 
-export default function BrandStrip() {
+export default function BrandStrip({ brands }: { brands: BrandOption[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -67,7 +54,7 @@ export default function BrandStrip() {
       </div>
 
       <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {BRAND_STRIP_ITEMS.map((brand) => {
+        {brands.map((brand) => {
           const active = selectedBrands.includes(brand.value);
 
           return (
@@ -91,9 +78,9 @@ export default function BrandStrip() {
                     : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary",
                 )}
               >
-                {brand.monogram}
+                {brand.image ? <img src={brand.image} alt="" className="size-full rounded bg-white object-contain p-1" /> : brand.monogram}
               </span>
-              <span dir="ltr">{brand.label}</span>
+              <span>{brand.faName}</span>
             </button>
           );
         })}

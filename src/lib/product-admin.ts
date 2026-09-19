@@ -3,7 +3,7 @@ import "server-only";
 import { Types } from "mongoose";
 import { getCurrencyRates } from "@/lib/services/nerkh-api";
 import { calculateDynamicPrice, serializePricing } from "@/lib/pricing";
-import { PRODUCT_BADGES, PRODUCT_BRANDS } from "@/types/product";
+import { PRODUCT_BADGES } from "@/types/product";
 import { getSpecAttributes } from "@/lib/product-specs";
 import type {
   ProductBadge,
@@ -101,7 +101,7 @@ function parseBadges(value: unknown): ProductBadge[] {
 
 function parseBrand(value: unknown): ProductBrand {
   const brand = requiredString(value, "برند");
-  if (!(PRODUCT_BRANDS as readonly string[]).includes(brand)) {
+  if (brand.length > 100) {
     throw new ProductInputError("برند انتخاب شده معتبر نیست.");
   }
   return brand as ProductBrand;
@@ -137,9 +137,9 @@ function parseSpecs(value: unknown): ProductSpecs {
     ...(attributes.length ? { attributes } : {}),
     cpu: textSpec(value.cpu, "پردازنده"),
     gpu: textSpec(value.gpu, "کارت گرافیک"),
-    ram: numberInRange(value.ram, "حافظه رم", { integer: true }),
+    ram: numberInRange(value.ram ?? 0, "حافظه رم", { integer: true }),
     storage: textSpec(value.storage, "حافظه داخلی"),
-    screenSize: numberInRange(value.screenSize, "اندازه صفحه نمایش"),
+    screenSize: numberInRange(value.screenSize ?? 0, "اندازه صفحه نمایش"),
   };
 }
 

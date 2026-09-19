@@ -1,3 +1,4 @@
+import { validateProductBrand } from "@/lib/brands";
 import { apiError } from "@/lib/api-error";
 import "server-only";
 
@@ -62,6 +63,8 @@ export async function PATCH(request: Request, { params }: AdminProductRouteConte
     if (!category) {
       return NextResponse.json({ error: "دسته‌بندی یافت نشد." }, { status: 400 });
     }
+
+    input.brand = await validateProductBrand(input.brand, input.categoryId, await ProductModel.findById(id).select("brand categoryId").lean());
 
     const { price, pricing } = await resolveProductPrice(input);
     const product = await ProductModel.findOneAndUpdate(
