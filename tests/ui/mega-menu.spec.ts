@@ -76,9 +76,120 @@ test("menu fits short desktop viewports and leaves the mobile menu usable", asyn
   expect(await menu.evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "باز کردن منوی فروشگاه" }).click();
-  await expect(page.locator("header").getByRole("link", { name: "لپ‌تاپ", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog").locator("summary").filter({ hasText: /^لپ‌تاپ$/ })).toBeVisible();
   await expect(page.getByRole("tabpanel")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test.describe("mobile drawer", () => {
+  test.use({ isMobile: true, hasTouch: true });
+
+  test("touch browsing exposes all three levels and closes after choosing a category", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/support");
+    await expect(page.locator("header").getByText("لامرد لپ‌تاپ", { exact: true })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "جستجوی محصولات" })).toBeVisible();
+    const trigger = page.getByRole("button", { name: "باز کردن منوی فروشگاه" });
+    const headerHeight = await page.locator("header").evaluate((element) => element.clientHeight);
+    await trigger.tap();
+    const drawer = page.getByRole("dialog");
+    await drawer.locator("summary").filter({ hasText: /^لپ‌تاپ$/ }).tap();
+    await expect(drawer.getByRole("link", { name: "همه محصولات لپ‌تاپ", exact: true })).toHaveAttribute("href", "/category/laptop");
+    await drawer.locator("summary").filter({ hasText: /^لپ‌تاپ گیمینگ$/ }).tap();
+    await expect(drawer.getByRole("link", { name: "همه محصولات لپ‌تاپ گیمینگ" })).toHaveAttribute("href", "/category/gaming");
+    const leaf = drawer.getByRole("link", { name: "ایسوس", exact: true });
+    await expect(leaf).toHaveAttribute("href", "/category/asus");
+    await expect(page).toHaveURL(/\/support$/);
+    expect(await page.locator("header").evaluate((element) => element.clientHeight)).toBe(headerHeight);
+    await leaf.tap();
+    await expect(drawer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/category\/asus$/);
+  });
+
+  test("traps focus, locks the page, and dismisses with Escape, backdrop, and same-page links", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/support");
+    const trigger = page.getByRole("button", { name: "باز کردن منوی فروشگاه" });
+    await trigger.tap();
+    const drawer = page.getByRole("dialog");
+    const close = drawer.getByRole("button", { name: "بستن منوی فروشگاه" });
+    await expect(close).toBeFocused();
+    await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
+    await close.press("Shift+Tab");
+    await expect(drawer.getByRole("button", { name: "تغییر به حالت تاریک" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+    await trigger.tap();
+    await page.touchscreen.tap(8, 300);
+    await expect(drawer).toHaveCount(0);
+    await trigger.tap();
+    await drawer.getByRole("link", { name: "پشتیبانی", exact: true }).tap();
+    await expect(drawer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/support$/);
+  });
+
+  test("fits narrow and short screens, scrolls long menus, and releases the page at desktop size", async ({ page }) => {
+    const longCategories = Array.from({ length: 18 }, (_, index) => ({
+      _id: `category-${index}`, name: `دسته‌بندی ${index.toLocaleString("fa-IR")}`, slug: `category-${index}`, icon: null,
+    }));
+    await page.route("**/api/categories/tree", (route) => route.fulfill({ json: longCategories }));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const viewport of [{ width: 320, height: 568 }, { width: 844, height: 390 }, { width: 768, height: 1024 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/support");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.getByRole("button", { name: "باز کردن منوی فروشگاه" }).tap();
+      const drawer = page.getByRole("dialog");
+      await expect(drawer).toHaveCSS("animation-name", "none");
+      const box = await drawer.boundingBox();
+      expect(box!.height).toBeLessThanOrEqual(viewport.height);
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+      const lastCategory = drawer.getByRole("link", { name: "دسته‌بندی ۱۷", exact: true });
+      await lastCategory.scrollIntoViewIfNeeded();
+      await expect(lastCategory).toBeInViewport();
+      await expect(drawer.getByRole("button", { name: "بستن منوی فروشگاه" })).toBeInViewport();
+      const theme = drawer.getByRole("button", { name: "تغییر به حالت تاریک" });
+      await expect(theme).toBeInViewport();
+      await theme.tap();
+      await expect(page.locator("html")).toHaveClass(/dark/);
+      await drawer.getByRole("button", { name: "تغییر به حالت روشن" }).tap();
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await expect(drawer).toHaveCount(0);
+      await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+      await page.setViewportSize(viewport);
+      await expect(drawer).toHaveCount(0);
+    }
+  });
+
+  test("loading, retry, and empty categories retain navigation and an exit", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    let recovered = false;
+    await page.route("**/api/categories/tree", async (route) => {
+      await pending;
+      await route.fulfill(recovered ? { json: [] } : { status: 503, json: { error: "unavailable" } });
+    });
+    await page.goto("/support");
+    await page.getByRole("button", { name: "باز کردن منوی فروشگاه" }).tap();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByText("در حال بارگذاری دسته‌بندی‌ها", { exact: false })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "ورود / ثبت نام" })).toBeVisible();
+    release();
+    await expect(drawer.getByRole("alert")).toBeVisible();
+    recovered = true;
+    await drawer.getByRole("button", { name: "تلاش دوباره" }).tap();
+    await expect(drawer.getByText("هنوز دسته‌بندی‌ای ثبت نشده است.")).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "همه محصولات", exact: true })).toHaveAttribute("href", "/products");
+    await drawer.getByRole("button", { name: "بستن منوی فروشگاه" }).tap();
+    await expect(drawer).toHaveCount(0);
+  });
 });
 
 test("category errors can retry and an empty catalog still offers browsing", async ({ page }) => {

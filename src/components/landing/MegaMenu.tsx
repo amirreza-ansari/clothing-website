@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import styles from "./MegaMenu.module.css";
 import Link from "next/link";
+import { Dialog } from "radix-ui";
+import ThemeToggle from "./ThemeToggle";
 import { useResource } from "@/hooks/use-resource";
 import RequestError from "@/components/feedback/RequestError";
 import { LoadingStatus } from "@/components/feedback/Loading";
@@ -29,6 +31,7 @@ import {
   Sparkles,
   Briefcase,
   User,
+  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { logoutUser } from "@/app/(auth)/actions";
@@ -59,38 +62,34 @@ function isCategories(value: unknown): value is Category[] {
 }
 
 const iconMap: Record<string, LucideIcon> = {
-  Laptop,
-  Cable,
-  Cpu,
-  Grid2X2,
-  HardDrive,
-  Keyboard,
-  LayoutGrid,
-  Smartphone,
-  Tablet,
-  Monitor,
-  Headphones,
-  Mouse,
-  Gamepad2,
-  Briefcase,
-  Sparkles,
+  laptop: Laptop,
+  cable: Cable,
+  cpu: Cpu,
+  grid2x2: Grid2X2,
+  harddrive: HardDrive,
+  keyboard: Keyboard,
+  layoutgrid: LayoutGrid,
+  smartphone: Smartphone,
+  tablet: Tablet,
+  monitor: Monitor,
+  headphones: Headphones,
+  mouse: Mouse,
+  gamepad2: Gamepad2,
+  briefcase: Briefcase,
+  sparkles: Sparkles,
 };
-
-function categoryIcon(name: string | null) {
-  return Object.entries(iconMap).find(
-    ([key]) => key.toLowerCase() === name?.toLowerCase(),
-  )?.[1] ?? LayoutGrid;
-}
 
 interface MegaMenuProps {
   navigation: { label: string; href: string }[];
-  isMobileMenuOpen: boolean;
+  onMobileNavigate: () => void;
+  storeName: string;
   user?: AuthUser | null;
 }
 
 export default function MegaMenu({
   navigation,
-  isMobileMenuOpen,
+  onMobileNavigate,
+  storeName,
   user = null,
 }: MegaMenuProps) {
   const { data, loading, error, retry } = useResource(
@@ -166,11 +165,6 @@ export default function MegaMenu({
       document.removeEventListener("keydown", dismiss);
     };
   }, [isOpen]);
-
-  const menuItems = [
-    { label: "دسته‌بندی‌ها", href: "#", icon: ChevronDown, hasDropdown: true },
-    ...navigation.map((item) => ({ ...item, icon: null, hasDropdown: false })),
-  ];
 
   return (
     <>
@@ -269,7 +263,7 @@ export default function MegaMenu({
                       }}
                     >
                       {categories.map((category) => {
-                        const Icon = categoryIcon(category.icon);
+                        const Icon = iconMap[category.icon?.toLowerCase() ?? ""] ?? LayoutGrid;
                         const selected = category._id === selectedCategory._id;
                         return (
                           <button
@@ -363,77 +357,132 @@ export default function MegaMenu({
         )}
       </nav>
 
-      {isMobileMenuOpen && (
-        <div className="border-t border-border bg-card lg:hidden">
-          <div className="space-y-1 px-4 py-4">
-            {loading && <LoadingStatus label="در حال بارگذاری دسته‌بندی‌ها" />}
-            {error && <RequestError message={error} onRetry={retry} />}
-            {categories.map((category) => (
-              <Link
-                key={category._id}
-                href={`/category/${category.slug}`}
-                className="block rounded-lg px-4 py-2 text-sm font-bold"
-              >
-                {category.name}
-              </Link>
-            ))}
-            {menuItems
-              .filter((item) => !item.hasDropdown)
-              .map((item, idx) => (
-                <a
-                  key={idx}
-                  href={item.href}
-                  className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
-                >
-                  <span>{item.label}</span>
-                  {item.icon && <item.icon className="size-4" />}
-                </a>
-              ))}
+      <Dialog.Portal>
+        <Dialog.Overlay className={styles.mobileBackdrop} />
+        <Dialog.Content dir="rtl" className={styles.mobileDrawer}>
+          <div className={styles.mobileHeader}>
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+              <Laptop className="size-6" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="truncate text-base font-extrabold">{storeName}</Dialog.Title>
+              <Dialog.Description className="mt-1 text-[11px] text-muted-foreground">
+                دسته‌بندی‌ها و راهنمای خرید
+              </Dialog.Description>
+            </div>
+            <Dialog.Close asChild>
+              <Button variant="ghost" size="icon" aria-label="بستن منوی فروشگاه">
+                <X className="size-5" aria-hidden="true" />
+              </Button>
+            </Dialog.Close>
+          </div>
+
+          <div className={styles.mobileScroll}>
             {user ? (
-              <div className="pt-4 border-t border-border mt-4">
-                <div className="mb-3 flex items-center gap-3 rounded-xl bg-muted p-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <User className="size-5" />
-                  </span>
-                  <div className="min-w-0 text-right">
-                    <p className="truncate text-sm font-black text-foreground">
-                      {user.name}
-                    </p>
-                    <p
-                      className="mt-1 truncate text-xs text-muted-foreground"
-                      dir="ltr"
-                    >
-                      {user.mobileNumber}
-                    </p>
-                  </div>
+              <div className="mb-5 flex items-center gap-3 rounded-2xl border border-border bg-muted/50 p-3">
+                <User className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold">{user.name}</p>
+                  <p className="mt-1 text-right text-xs text-muted-foreground" dir="ltr">{user.mobileNumber}</p>
                 </div>
-                <Button
-                  asChild
-                  variant="ghost"
-                  className="mb-2 w-full justify-start"
-                >
-                  <Link href="/favorites">
-                    <Heart className="size-4" />
-                    علاقه‌مندی‌های من
-                  </Link>
-                </Button>
                 <form action={logoutUser}>
-                  <Button type="submit" variant="outline" className="w-full">
-                    <LogOut className="size-4" />
-                    خروج از حساب
+                  <Button type="submit" variant="ghost" size="icon" aria-label="خروج از حساب کاربری">
+                    <LogOut className="size-4" aria-hidden="true" />
                   </Button>
                 </form>
               </div>
             ) : (
-              <div className="pt-4 border-t border-border mt-4">
-                <Button asChild variant="outline" className="w-full">
-                  <Link href="/login">ورود / ثبت نام</Link>
-                </Button>
-              </div>
+              <Link href="/login" onClick={onMobileNavigate} className={styles.mobileAccount}>
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <User className="size-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold">ورود / ثبت نام</span>
+                  <span className="mt-1 block text-[11px] text-muted-foreground">پیگیری سفارش‌ها و خرید آسان‌تر</span>
+                </span>
+                <ChevronLeft className="size-4 text-primary" aria-hidden="true" />
+              </Link>
             )}
+
+            <nav aria-label="دسته‌بندی محصولات موبایل">
+              <div className="mb-3 flex items-center justify-between gap-2 px-1">
+                <h2 className="text-xs font-bold text-muted-foreground">دسته‌بندی محصولات</h2>
+                <Link href="/products" onClick={onMobileNavigate} className="flex min-h-11 items-center gap-1 text-xs font-bold text-primary">
+                  همه محصولات <ChevronLeft className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+              {loading ? <LoadingStatus label="در حال بارگذاری دسته‌بندی‌ها" />
+                : error ? <RequestError message={error} onRetry={retry} />
+                : categories.length ? (
+                  <ul className="space-y-2">
+                    {categories.map((category) => (
+                      <MobileCategory key={category._id} category={category} onNavigate={onMobileNavigate} />
+                    ))}
+                  </ul>
+                ) : <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">هنوز دسته‌بندی‌ای ثبت نشده است.</p>}
+            </nav>
+
+            <nav aria-label="پیوندهای فروشگاه موبایل" className="mt-6 border-t border-border pt-5">
+              <h2 className="mb-2 px-3 text-xs font-bold text-muted-foreground">دسترسی سریع</h2>
+              {navigation.map((item) => (
+                <Link key={item.href} href={item.href} onClick={onMobileNavigate}
+                  aria-current={pathname === item.href ? "page" : undefined}
+                  className={styles.mobileQuickLink}>
+                  {item.label}<ChevronLeft className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                </Link>
+              ))}
+              <Link href="/favorites" onClick={onMobileNavigate} className={styles.mobileQuickLink}>
+                علاقه‌مندی‌های من <Heart className="size-4 text-muted-foreground" aria-hidden="true" />
+              </Link>
+            </nav>
           </div>
-        </div>
-      )}
+
+          <div className={styles.mobileFooter}>
+            <span className="text-xs font-medium text-muted-foreground">حالت نمایش</span>
+            <ThemeToggle />
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
     </>
+  );
+}
+
+function MobileCategory({ category, onNavigate, nested = false }: {
+  category: Category;
+  onNavigate: () => void;
+  nested?: boolean;
+}) {
+  const Icon = iconMap[category.icon?.toLowerCase() ?? ""] ?? LayoutGrid;
+  const label = (
+    <>
+      {!nested && <span className={styles.mobileCategoryIcon}><Icon className="size-5" strokeWidth={1.7} aria-hidden="true" /></span>}
+      <span className="min-w-0 flex-1">{category.name}</span>
+    </>
+  );
+
+  return (
+    <li className={nested ? styles.mobileNestedCategory : styles.mobileCategory}>
+      {category.children?.length ? (
+        <details>
+          <summary className={styles.mobileCategoryRow}>
+            {label}<ChevronDown className={styles.mobileChevron} aria-hidden="true" />
+          </summary>
+          <div className={styles.mobileChildren}>
+            <Link href={`/category/${category.slug}`} onClick={onNavigate} className={styles.mobileBrowseLink}>
+              همه محصولات {category.name}<ChevronLeft className="size-3.5 shrink-0" aria-hidden="true" />
+            </Link>
+            <ul>
+              {category.children.map((child) => (
+                <MobileCategory key={child._id} category={child} onNavigate={onNavigate} nested />
+              ))}
+            </ul>
+          </div>
+        </details>
+      ) : (
+        <Link href={`/category/${category.slug}`} onClick={onNavigate} className={styles.mobileCategoryRow}>
+          {label}<ChevronLeft className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Link>
+      )}
+    </li>
   );
 }

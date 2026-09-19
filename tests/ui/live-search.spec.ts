@@ -85,8 +85,8 @@ test("mobile suggestions fit the viewport and pointer selection navigates", asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/products/search?**", (route) => route.fulfill({ json: [product] }));
   await page.goto("/products");
-  await page.getByRole("button", { name: "باز کردن جستجو" }).click();
   const input = page.getByRole("combobox", { name: "جستجوی محصولات" });
+  await input.click();
   await expect(input).toBeFocused();
   await input.fill("ایسوس");
   await expect(page.getByRole("option")).toBeVisible();

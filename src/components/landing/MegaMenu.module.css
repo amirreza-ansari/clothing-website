@@ -260,7 +260,161 @@
   .backdrop { display: none; }
 }
 
+.mobileBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgb(7 18 35 / 48%);
+  backdrop-filter: blur(4px);
+  animation: backdrop-in 180ms ease-out;
+}
+
+.mobileDrawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100% - 28px));
+  height: 100dvh;
+  overflow: hidden;
+  border-inline-end: 1px solid var(--border);
+  border-radius: 24px 0 0 24px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: -20px 0 70px rgb(0 15 40 / 20%);
+  outline: none;
+  animation: drawer-in 220ms ease-out;
+}
+
+.mobileDrawer :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+
+.mobileHeader {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  padding: max(20px, env(safe-area-inset-top)) 16px 20px;
+}
+
+.mobileScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 20px 16px;
+}
+
+.mobileAccount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+  background: color-mix(in srgb, var(--primary) 3%, var(--card));
+}
+
+.mobileCategory {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.mobileCategoryRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.mobileCategoryRow::-webkit-details-marker { display: none; }
+.mobileCategoryRow:hover, .mobileQuickLink:hover { background: var(--muted); }
+.mobileCategory details[open] > summary { color: var(--primary); }
+:global(.dark) .mobileCategory details[open] > summary { color: var(--ring); }
+
+.mobileCategoryIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+  color: var(--primary);
+}
+
+:global(.dark) .mobileCategoryIcon { color: var(--ring); }
+.mobileChevron { width: 16px; height: 16px; flex-shrink: 0; transition: transform 160ms; }
+details[open] > summary > .mobileChevron { transform: rotate(180deg); }
+
+.mobileChildren {
+  margin: 0 14px 12px;
+  border-inline-start: 2px solid color-mix(in srgb, var(--primary) 16%, var(--border));
+  padding-inline-start: 8px;
+}
+
+.mobileBrowseLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+
+:global(.dark) .mobileBrowseLink { color: var(--ring); }
+.mobileNestedCategory .mobileCategoryRow { min-height: 46px; font-size: 12px; font-weight: 500; }
+.mobileNestedCategory .mobileChildren { margin-inline: 8px 0; }
+
+.mobileQuickLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.mobileQuickLink[aria-current="page"] { background: var(--muted); font-weight: 700; }
+
+.mobileFooter {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding: 8px 20px max(8px, env(safe-area-inset-bottom));
+  background: var(--card);
+}
+
+@keyframes drawer-in {
+  from { opacity: 0; transform: translateX(100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .menu, .backdrop { animation: none; }
+  .menu, .backdrop, .mobileDrawer, .mobileBackdrop { animation: none; }
+  .mobileChevron { transition: none; }
   .navigation *, .navigation *::after { transition: none; }
 }
