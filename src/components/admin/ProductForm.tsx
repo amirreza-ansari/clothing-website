@@ -20,7 +20,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProductImageManager } from "@/components/admin/ProductImageManager";
-import { Package, ImagePlus, ListChecks, Wallet, Palette, CheckCircle2 } from "lucide-react";
+import { Package, ImagePlus, ListChecks, Wallet, Palette, CheckCircle2, Sparkles, LoaderCircle, Undo2 } from "lucide-react";
+import type { ProductAiResult } from "@/types/product-ai";
 import type { Brand, BrandCategory } from "@/types/brand";
 import { brandMatchesCategory } from "@/lib/brand-utils";
 import BrandPicker from "@/components/admin/BrandPicker";
@@ -134,6 +135,75 @@ export function ProductForm({
   const [error, setError] = useState<string | null>(null);
   const [fxStatus, setFxStatus] = useState<AdminPricingStatus | null>(null);
   const [fxError, setFxError] = useState<string | null>(null);
+  const [aiDescription, setAiDescription] = useState("");
+  const [aiBusy, setAiBusy] = useState<"autofill" | "slug" | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
+  const [aiWarnings, setAiWarnings] = useState<string[]>([]);
+  const [beforeAi, setBeforeAi] = useState<{ state: ProductFormState; laptopSpecs: boolean } | null>(null);
+  const aiController = useRef<AbortController | null>(null);
+
+  useEffect(() => () => aiController.current?.abort(), []);
+
+  async function generateWithAi(mode: "autofill" | "slug") {
+    if (aiController.current || submitting || generationBusy || imagesUploading) return;
+    const description = mode === "autofill" ? aiDescription.trim() : JSON.stringify({
+      name: state.name.slice(0, 300), brand: state.brand,
+      category: categories.find((c) => c.value === state.categoryId)?.label,
+      ...(laptopSpecs ? { cpu: state.cpu.slice(0, 300), gpu: state.gpu.slice(0, 300), ram: state.ram, storage: state.storage.slice(0, 300), screenSize: state.screenSize } : {}),
+      attributes: state.attributes.slice(0, 6),
+    });
+    if ((mode === "autofill" && !description) || (mode === "slug" && !state.name.trim())) return;
+    const controller = new AbortController();
+    aiController.current = controller;
+    setAiBusy(mode);
+    setAiError(null);
+    setAiNotice(null);
+    setAiWarnings([]);
+    try {
+      const response = await fetch("/api/admin/products/ai", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
+        body: JSON.stringify({ mode, description, ...(savedId ? { productId: savedId } : {}) }),
+      });
+      const data = await response.json() as ProductAiResult & { error?: string };
+      if (!response.ok) throw new Error(data.error || "تکمیل هوشمند انجام نشد.");
+      if (!data.fields || !Array.isArray(data.warnings) || (mode === "slug" && !data.fields.slug))
+        throw new Error("پاسخ هوش مصنوعی معتبر نبود. دوباره تلاش کنید.");
+      if (mode === "slug") {
+        updateField("slug", data.fields.slug!);
+        setAiNotice("اسلاگ ساخته شد؛ آن را بررسی و سپس محصول را ذخیره کنید.");
+      } else {
+        setBeforeAi({ state, laptopSpecs });
+        setState((current) => {
+          const next = { ...current, ...data.fields, images: current.images, colors: current.colors };
+          if (!brands.some((b) => b.name === next.brand && ((b.active && brandMatchesCategory(b, next.categoryId, brandCategories))
+            || (initial?.brand === b.name && initial.categoryId === next.categoryId)))) next.brand = "";
+          return next;
+        });
+        if (["cpu", "gpu", "ram", "storage", "screenSize"].some((key) => key in data.fields)) setLaptopSpecs(true);
+        setAiNotice("اطلاعات پیشنهادی وارد فرم شد. همه فیلدها را بررسی کنید، تصاویر و رنگ‌ها را اضافه کنید و سپس محصول را ذخیره کنید.");
+      }
+      setAiWarnings(data.warnings);
+    } catch (error) {
+      if (!controller.signal.aborted) setAiError(error instanceof Error && error.name === "TimeoutError"
+        ? "زمان پاسخ هوش مصنوعی به پایان رسید. دوباره تلاش کنید."
+        : error instanceof Error && !(error instanceof TypeError) && !(error instanceof SyntaxError) ? error.message : "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.");
+    } finally {
+      aiController.current = null;
+      if (!controller.signal.aborted) setAiBusy(null);
+    }
+  }
+
+  function undoAutofill() {
+    if (!beforeAi) return;
+    setState((current) => ({ ...beforeAi.state, images: current.images, colors: current.colors }));
+    setLaptopSpecs(beforeAi.laptopSpecs);
+    setBeforeAi(null);
+    setAiError(null);
+    setAiWarnings([]);
+    setAiNotice("اطلاعات فرم به قبل از تکمیل هوشمند بازگشت.");
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -176,7 +246,7 @@ export function ProductForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting || generationBusy || imagesUploading) return;
+    if (submitting || generationBusy || imagesUploading || aiBusy) return;
     if (await saveProduct()) {
       router.push("/admin/products");
       router.refresh();
@@ -184,7 +254,7 @@ export function ProductForm({
   }
 
   async function saveProduct() {
-    if (submitting || imagesUploading || !formRef.current?.reportValidity()) return;
+    if (submitting || imagesUploading || aiBusy || !formRef.current?.reportValidity()) return;
     if (!state.attributes.length && !laptopSpecs) {
       setError("حداقل یک ویژگی برای محصول اضافه کنید یا مشخصات لپ‌تاپ را فعال کنید.");
       document.getElementById("product-features")?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -290,7 +360,37 @@ export function ProductForm({
         </div>
       ) : null}
 
-      <fieldset disabled={submitting || generationBusy} className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
+      <Card className="border-primary/25 bg-primary/5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Sparkles className="size-5 text-primary" />تکمیل محصول با هوش مصنوعی</CardTitle>
+          <CardDescription>محصول را توضیح دهید تا اطلاعات آن وارد فرم شود. فیلدهای پیشنهادی قابل ویرایش‌اند؛ تصاویر و رنگ‌ها را خودتان اضافه کنید.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Label htmlFor="ai-product-description">توضیح محصول برای هوش مصنوعی</Label>
+          <textarea id="ai-product-description" value={aiDescription} onChange={(event) => setAiDescription(event.target.value)}
+            maxLength={6000} rows={4} disabled={Boolean(aiBusy) || submitting || generationBusy}
+            className={`${inputClass} resize-y text-right`} aria-describedby="ai-product-help"
+            placeholder="مثلاً لپ‌تاپ ایسوس ویووبوک ۱۵، پردازنده Core i5-1235U، رم ۱۶ گیگ، حافظه ۵۱۲ گیگ SSD، نمایشگر ۱۵.۶ اینچ، قیمت ۴۲ میلیون تومان، موجودی ۳ عدد و گارانتی ۱۸ ماهه سازگار" />
+          <p id="ai-product-help" className="text-xs leading-6 text-muted-foreground">قیمت را همراه واحد بنویسید. اطلاعات نامشخص را بعداً تکمیل کنید. اجرای دوباره، فیلدهای پیشنهادی را جایگزین می‌کند. می‌توانید این بخش را خالی بگذارید و فرم را دستی پر کنید.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" onClick={() => void generateWithAi("autofill")}
+              disabled={!aiDescription.trim() || Boolean(aiBusy) || submitting || generationBusy || imagesUploading}>
+              {aiBusy === "autofill" ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {aiBusy === "autofill" ? "در حال تکمیل فرم..." : "تکمیل فرم با هوش مصنوعی"}
+            </Button>
+            {beforeAi && <Button type="button" variant="outline" onClick={undoAutofill} disabled={Boolean(aiBusy) || submitting || generationBusy}>
+              <Undo2 className="size-4" />بازگردانی فرم قبل از تکمیل هوشمند
+            </Button>}
+          </div>
+        </CardContent>
+      </Card>
+      {aiError && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">{aiError}</p>}
+      {aiNotice && <div role="status" className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm leading-7">
+        <p>{aiNotice}</p>
+        {aiWarnings.length > 0 && <ul className="mt-2 list-inside list-disc">{aiWarnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
+      </div>}
+
+      <fieldset disabled={submitting || generationBusy || Boolean(aiBusy)} className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
       <Card id="product-basics" className="scroll-mt-6 lg:col-span-2">
         <CardHeader>
           <CardTitle>اطلاعات اصلی محصول</CardTitle>
@@ -310,14 +410,23 @@ export function ProductForm({
 
           <div className="space-y-2">
             <Label htmlFor="slug">اسلاگ</Label>
+            <div className="flex flex-wrap gap-2">
             <Input
               id="slug"
               dir="ltr"
+              className="min-w-0 flex-1 basis-40"
               value={state.slug}
               onChange={(event) => updateField("slug", event.target.value)}
               placeholder="asus-rog-strix-g16"
               required
             />
+            <Button type="button" variant="outline" onClick={() => void generateWithAi("slug")}
+              disabled={!state.name.trim() || Boolean(aiBusy) || submitting || generationBusy || imagesUploading}>
+              {aiBusy === "slug" ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {aiBusy === "slug" ? "در حال ساخت..." : "ساخت اسلاگ با هوش مصنوعی"}
+            </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">برای ساخت اسلاگ، ابتدا نام محصول را بنویسید.</p>
           </div>
 
           <div className="space-y-2">
@@ -650,7 +759,7 @@ export function ProductForm({
       </Card>
 
       </fieldset>
-      <ProductBlogGenerator productId={savedId} disabled={submitting || imagesUploading}
+      <ProductBlogGenerator productId={savedId} disabled={submitting || imagesUploading || Boolean(aiBusy)}
         onSave={saveProduct} onBusyChange={setGenerationBusy} />
       <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border bg-card/95 p-4 shadow-xl backdrop-blur">
         <div className="me-auto hidden sm:block"><p className="text-sm font-bold">{state.name || "محصول جدید"}</p><p className="mt-1 text-xs text-muted-foreground">{state.pricingMode === "fixed" && state.fixedPrice ? formatToman(parseNumber(state.fixedPrice)) : previewPrice !== null ? formatToman(previewPrice) : "اطلاعات را تکمیل و ذخیره کنید"}</p></div>
@@ -658,11 +767,11 @@ export function ProductForm({
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/products")}
-          disabled={submitting || generationBusy}
+          disabled={submitting || generationBusy || Boolean(aiBusy)}
         >
           انصراف
         </Button>
-        <Button type="submit" disabled={submitting || imagesUploading || generationBusy}>
+        <Button type="submit" disabled={submitting || imagesUploading || generationBusy || Boolean(aiBusy)}>
           {submitting
             ? "در حال ذخیره..."
             : imagesUploading
