@@ -40,14 +40,7 @@ test(
       "Integration database must be empty",
     );
     try {
-      for (const model of [
-        BlogPostModel,
-        BlogCategoryModel,
-        BlogCommentModel,
-        BlogGuardModel,
-        SiteContentModel,
-      ])
-        await model.createIndexes();
+      await SiteContentModel.createIndexes();
       await SiteContentModel.create({
         _id: "storefront",
         key: "storefront",
@@ -56,6 +49,22 @@ test(
           navigation: [{ href: "/blog", label: "مجله لامرد" }],
         },
       });
+      // First saves can arrive together without a deployment migration command.
+      const imports = await Promise.all(
+        Array.from({ length: 4 }, () => migrateBlog()),
+      );
+      assert.equal(
+        imports.reduce((total, count) => total + count, 0),
+        3,
+      );
+      assert.equal(await BlogPostModel.countDocuments(), 3);
+      for (const model of [
+        BlogPostModel,
+        BlogCategoryModel,
+        BlogCommentModel,
+        BlogGuardModel,
+      ])
+        assert.ok((await model.collection.indexes()).length > 1);
       const permits = await Promise.all(
         Array.from({ length: 8 }, () =>
           consumeCommentLimit("integration-client", 1800000000000),
@@ -66,7 +75,7 @@ test(
         await consumeCommentLimit("integration-client", 1800000600000),
         true,
       );
-      assert.equal(await migrateBlog(), 3);
+      assert.equal(await migrateBlog(), 0);
       const first = await BlogPostModel.findOne({ slug: "choose-a-laptop" });
       assert.ok(first);
       assert.equal(

@@ -269,24 +269,38 @@ export function legacyPost(
     commentCount: 0,
   };
 }
-export function validatePost(raw: Record<string, unknown>) {
+export function validatePost(
+  raw: Record<string, unknown>,
+  previous?: Pick<BlogPost, "publishAt" | "status">,
+  now = new Date(),
+) {
   const body = validateBody(raw.body);
-  const status = String(raw.status);
+  let status = String(raw.status);
   if (!["draft", "published", "scheduled", "trash"].includes(status))
     throw new AdminInputError("وضعیت انتشار معتبر نیست.");
-  const publishAt = raw.publishAt
-    ? fromTehran(String(raw.publishAt))
-    : status === "published"
-      ? new Date().toISOString()
-      : "";
-  if (status === "published" && publishAt && new Date(publishAt) > new Date())
+  const unchangedTime =
+    Boolean(previous?.publishAt) &&
+    raw.publishAt === tehranInput(previous!.publishAt);
+  const publishAt = unchangedTime
+    ? previous!.publishAt
+    : raw.publishAt
+      ? fromTehran(String(raw.publishAt))
+      : status === "published"
+        ? now.toISOString()
+        : "";
+  // An editor opened before the release must still save after it becomes public.
+  if (
+    status === "scheduled" &&
+    previous?.status === "scheduled" &&
+    unchangedTime &&
+    new Date(publishAt) <= now
+  )
+    status = "published";
+  if (status === "published" && publishAt && new Date(publishAt) > now)
     throw new AdminInputError(
       "برای زمان آینده، وضعیت انتشار زمان‌بندی‌شده را انتخاب کنید.",
     );
-  if (
-    status === "scheduled" &&
-    (!publishAt || new Date(publishAt) <= new Date())
-  )
+  if (status === "scheduled" && (!publishAt || new Date(publishAt) <= now))
     throw new AdminInputError("زمان انتشار باید در آینده باشد.");
   if (["scheduled", "published"].includes(status) && !plainText(body).trim())
     throw new AdminInputError("برای انتشار، متن مقاله را بنویسید.");

@@ -147,3 +147,6 @@
   .blog-featured-5 .blog-feature:first-child { grid-column: span 2; grid-row: span 2; }
 }
 @media (prefers-reduced-motion: reduce) { .blog-feature img { transition: none; } }
+
+.blog-prose .tiptap .ProseMirror-selectednode { outline: 2px solid var(--primary); outline-offset: 3px; }
+.blog-prose .tiptap .selectedCell { background: color-mix(in srgb, var(--primary) 12%, var(--card)); }

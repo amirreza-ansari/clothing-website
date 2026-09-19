@@ -16,11 +16,7 @@ export default async function Page({
     <>
       <BlogNav />
       <h1 className="mb-6 text-2xl font-black">ویرایش مقاله</h1>
-      <PostEditor
-        key={`${post.id}-${post.updatedAt}`}
-        post={post}
-        categories={categories}
-      />
+      <PostEditor key={post.id} post={post} categories={categories} />
     </>
   );
 }

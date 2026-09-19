@@ -16,6 +16,7 @@ export default function PostEditor({
   categories: BlogCategory[];
 }) {
   const router = useRouter();
+  const [editorPanelOpen, setEditorPanelOpen] = useState(false);
   const [value, setValue] = useState({
     title: post?.title ?? "",
     slug: post?.slug ?? "",
@@ -37,7 +38,8 @@ export default function PostEditor({
     commentsEnabled: post?.commentsEnabled ?? true,
   });
   const [baseline, setBaseline] = useState(JSON.stringify(value));
-  const dirty = JSON.stringify(value) !== baseline;
+  const [version, setVersion] = useState(post?.updatedAt ?? "");
+  const dirty = editorPanelOpen || JSON.stringify(value) !== baseline;
   useEffect(() => {
     if (!dirty) return;
     const before = (e: BeforeUnloadEvent) => {
@@ -65,9 +67,15 @@ export default function PostEditor({
   async function save(state: ActionResult, data: FormData) {
     const result = await saveBlogPost(state, data);
     if (result.id && !result.error) {
-      setBaseline(JSON.stringify(value));
+      const saved = {
+        ...value,
+        status: result.status ?? value.status,
+        publishAt: tehranInput(result.publishAt ?? ""),
+      };
+      setValue(saved);
+      setBaseline(JSON.stringify(saved));
+      setVersion(result.version ?? version);
       if (!post) router.replace(`/admin/blog/${result.id}`);
-      else router.refresh();
     }
     return result;
   }
@@ -105,9 +113,14 @@ export default function PostEditor({
     );
   }
   return (
-    <ActionForm action={save} label="ذخیره مقاله">
+    <ActionForm
+      action={save}
+      label="ذخیره مقاله"
+      blocked={editorPanelOpen}
+      blockedMessage="ابتدا تصویر یا پیوند را درج کنید یا پنجره را ببندید."
+    >
       <input type="hidden" name="id" value={post?.id ?? ""} />
-      <input type="hidden" name="version" value={post?.updatedAt ?? ""} />
+      <input type="hidden" name="version" value={version} />
       <input type="hidden" name="payload" value={JSON.stringify(value)} />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
@@ -117,6 +130,13 @@ export default function PostEditor({
           <div>
             <p className="mb-3 text-xs font-bold">متن مقاله</p>
             <RichEditor
+              onReady={(body) => {
+                setValue((current) => ({ ...current, body }));
+                setBaseline((initial) =>
+                  JSON.stringify({ ...JSON.parse(initial), body }),
+                );
+              }}
+              onPanelChange={setEditorPanelOpen}
               value={value.body}
               onChange={(body) => setValue((v) => ({ ...v, body }))}
             />

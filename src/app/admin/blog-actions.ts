@@ -11,6 +11,9 @@ import {
 } from "@/models/Blog";
 import { SiteContentModel } from "@/models/SiteContent";
 import { defaultSiteContent } from "@/lib/site-defaults";
+import { serializePost } from "@/lib/blog/data";
+import { migrateBlog } from "@/lib/blog/migrate";
+import type { BlogStatus } from "@/types/blog";
 import type { ActionResult } from "@/components/admin/ActionForm";
 async function admin() {
   if (!(await isAdminRequest()))
@@ -39,44 +42,65 @@ function refresh() {
 export async function saveBlogPost(
   _: ActionResult,
   data: FormData,
-): Promise<ActionResult & { id?: string }> {
+): Promise<
+  ActionResult & {
+    id?: string;
+    version?: string;
+    publishAt?: string;
+    status?: BlogStatus;
+  }
+> {
   try {
     await admin();
-    const config = await SiteContentModel.findById("storefront").lean();
-    if (!config?.content.blogMigratedAt)
-      throw new AdminInputError(
-        "ابتدا انتقال وبلاگ را طبق راهنمای استقرار اجرا کنید.",
-      );
+    // Prepare legacy articles and indexes before accepting the first new post.
+    // Completed migrations are a read-only no-op on subsequent saves.
+    await migrateBlog();
     const raw = payload(data);
-    const input = validatePost(raw);
     const id = String(data.get("id") ?? "");
+    const current = id ? await BlogPostModel.findById(id) : null;
+    if (id && !current) throw new AdminInputError("مقاله یافت نشد.");
+    const input = validatePost(
+      raw,
+      current ? serializePost(current.toObject()) : undefined,
+    );
     if (
       input.categoryId &&
       !(await BlogCategoryModel.exists({ _id: input.categoryId }))
     )
       throw new AdminInputError("دسته‌بندی وجود ندارد.");
     if (id) {
-      const current = await BlogPostModel.findById(id);
-      if (!current) throw new AdminInputError("مقاله یافت نشد.");
       if (String(data.get("version")) !== current.updatedAt.toISOString())
         throw new AdminInputError(
           "این مقاله در پنجره دیگری تغییر کرده است. صفحه را تازه کنید.",
         );
-      const result = await BlogPostModel.updateOne(
+      const result = await BlogPostModel.findOneAndUpdate(
         { _id: id, updatedAt: current.updatedAt },
         { $set: input, $addToSet: { slugs: input.slug } },
+        { returnDocument: "after" },
       );
-      if (!result.modifiedCount)
+      if (!result)
         throw new AdminInputError("مقاله تغییر کرده است. صفحه را تازه کنید.");
       refresh();
-      return { success: "مقاله ذخیره شد.", id };
+      return {
+        success: "مقاله ذخیره شد.",
+        id,
+        version: result.updatedAt.toISOString(),
+        publishAt: result.publishAt?.toISOString() ?? "",
+        status: result.status as BlogStatus,
+      };
     }
     const created = await BlogPostModel.create({
       ...input,
       slugs: [input.slug],
     });
     refresh();
-    return { success: "مقاله ساخته شد.", id: String(created._id) };
+    return {
+      success: "مقاله ساخته شد.",
+      id: String(created._id),
+      version: created.updatedAt.toISOString(),
+      publishAt: created.publishAt?.toISOString() ?? "",
+      status: created.status as BlogStatus,
+    };
   } catch (e) {
     return errorResult(e);
   }

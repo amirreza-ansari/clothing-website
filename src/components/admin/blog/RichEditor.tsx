@@ -1,18 +1,29 @@
 "use client";
-import { useEffect, useState } from "react";
-import { useFormStatus } from "react-dom";
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEffect, useRef, useState } from "react";
+import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
+import type { SelectionBookmark } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import { TableKit } from "@tiptap/extension-table";
 import type { BlogNode } from "@/types/blog";
 import MediaUpload from "@/components/admin/MediaUpload";
+import { useActionFormBusy } from "@/components/admin/ActionForm";
+import { safeLink } from "@/lib/admin-validation";
+
+function allowedUrl(url: string) {
+  try {
+    return Boolean(safeLink(url));
+  } catch {
+    return false;
+  }
+}
 const extensions = [
   StarterKit.configure({
     heading: { levels: [2, 3, 4] },
     link: {
       openOnClick: false,
-      protocols: ["https"],
+      defaultProtocol: "https",
+      isAllowedUri: allowedUrl,
       HTMLAttributes: { rel: "noopener noreferrer" },
     },
   }),
@@ -22,15 +33,24 @@ const extensions = [
 export default function RichEditor({
   value,
   onChange,
+  onPanelChange,
+  onReady,
 }: {
   value: BlogNode;
   onChange: (node: BlogNode) => void;
+  onPanelChange?: (open: boolean) => void;
+  onReady?: (body: BlogNode) => void;
 }) {
-  const [panel, setPanel] = useState<"image" | "link" | null>(null),
-    [url, setUrl] = useState(""),
-    [alt, setAlt] = useState(""),
-    [caption, setCaption] = useState("");
-  const { pending } = useFormStatus();
+  const [panel, setPanel] = useState<"image" | "link" | null>(null);
+  const [url, setUrl] = useState("");
+  const [alt, setAlt] = useState("");
+  const [caption, setCaption] = useState("");
+  const [linkText, setLinkText] = useState("");
+  const [insertLinkText, setInsertLinkText] = useState(false);
+  const [editingImage, setEditingImage] = useState(false);
+  const [error, setError] = useState("");
+  const selection = useRef<SelectionBookmark | null>(null);
+  const busy = useActionFormBusy();
   const editor = useEditor({
     extensions,
     content: value,
@@ -43,62 +63,200 @@ export default function RichEditor({
         "aria-multiline": "true",
       },
     },
+    onCreate: ({ editor }) => {
+      // Apply schema defaults and the trailing paragraph before establishing the
+      // saved baseline. A later selection must not look like a user edit.
+      editor.commands.command(({ tr }) => {
+        tr.setMeta("preventUpdate", true).setMeta("addToHistory", false);
+        return true;
+      });
+      onReady?.(editor.getJSON() as BlogNode);
+    },
     onUpdate: ({ editor }) => onChange(editor.getJSON() as BlogNode),
   });
+  // Selection changes do not emit onUpdate. Subscribe explicitly so toolbar
+  // state and table/image controls follow the caret without modifying content.
+  const state = useEditorState({
+    editor,
+    selector: ({ editor }) =>
+      editor
+        ? {
+            paragraph: editor.isActive("paragraph"),
+            h2: editor.isActive("heading", { level: 2 }),
+            h3: editor.isActive("heading", { level: 3 }),
+            h4: editor.isActive("heading", { level: 4 }),
+            bold: editor.isActive("bold"),
+            italic: editor.isActive("italic"),
+            underline: editor.isActive("underline"),
+            bulletList: editor.isActive("bulletList"),
+            orderedList: editor.isActive("orderedList"),
+            blockquote: editor.isActive("blockquote"),
+            table: editor.isActive("table"),
+            link: editor.isActive("link"),
+            image: editor.isActive("image"),
+            undo: editor.can().undo(),
+            redo: editor.can().redo(),
+          }
+        : null,
+  }) ?? {
+    paragraph: true,
+    h2: false,
+    h3: false,
+    h4: false,
+    bold: false,
+    italic: false,
+    underline: false,
+    bulletList: false,
+    orderedList: false,
+    blockquote: false,
+    table: false,
+    link: false,
+    image: false,
+    undo: false,
+    redo: false,
+  };
   useEffect(() => {
-    editor?.setEditable(!pending);
-  }, [editor, pending]);
+    editor?.setEditable(!busy && !panel, false);
+  }, [editor, busy, panel]);
   if (!editor)
     return <p className="p-6 text-sm">در حال آماده‌سازی ویرایشگر…</p>;
+
+  function openPanel(kind: "image" | "link") {
+    if (!editor || busy) return;
+    selection.current = editor.state.selection.getBookmark();
+    setError("");
+    if (kind === "image") {
+      const editing = editor.isActive("image");
+      const attrs = editing ? editor.getAttributes("image") : {};
+      setEditingImage(editing);
+      setUrl(String(attrs.src ?? ""));
+      setAlt(String(attrs.alt ?? ""));
+      setCaption(String(attrs.title ?? ""));
+    } else {
+      setUrl(String(editor.getAttributes("link").href ?? ""));
+      setInsertLinkText(
+        editor.state.selection.empty && !editor.isActive("link"),
+      );
+      setLinkText("");
+    }
+    setPanel(kind);
+    onPanelChange?.(true);
+  }
+  function closePanel() {
+    if (busy) return;
+    setPanel(null);
+    onPanelChange?.(false);
+    setError("");
+    editor?.setEditable(true, false);
+    editor?.commands.focus();
+  }
+  function applyPanel() {
+    if (!editor || !panel || busy) return;
+    try {
+      const safeUrl = safeLink(url);
+      if (!safeUrl) {
+        setError("نشانی را وارد کنید.");
+        return;
+      }
+      if (alt.length > 250 || caption.length > 500) {
+        setError("متن جایگزین حداکثر ۲۵۰ و زیرنویس حداکثر ۵۰۰ نویسه است.");
+        return;
+      }
+      const chain = editor.chain().command(({ tr }) => {
+        if (selection.current)
+          tr.setSelection(selection.current.resolve(tr.doc));
+        return true;
+      });
+      let applied: boolean;
+      if (panel === "image") {
+        const attrs = { src: safeUrl, alt, title: caption };
+        applied = editingImage
+          ? chain.updateAttributes("image", attrs).run()
+          : chain.setImage(attrs).run();
+      } else if (insertLinkText) {
+        applied = chain
+          .insertContent({
+            type: "text",
+            text: linkText.trim() || safeUrl,
+            marks: [{ type: "link", attrs: { href: safeUrl } }],
+          })
+          .command(({ tr }) => {
+            tr.removeStoredMark(editor.schema.marks.link);
+            return true;
+          })
+          .run();
+      } else {
+        applied = chain
+          .extendMarkRange("link")
+          .setLink({ href: safeUrl })
+          .run();
+      }
+      if (!applied) {
+        setError(
+          "در این بخش امکان درج وجود ندارد؛ جای دیگری از متن را انتخاب کنید.",
+        );
+        return;
+      }
+      closePanel();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "نشانی معتبر نیست.");
+    }
+  }
+  const disabled = busy || Boolean(panel);
   const controls = [
     {
       label: "متن",
-      active: editor.isActive("paragraph"),
+      active: state.paragraph,
       run: () => editor.chain().focus().setParagraph().run(),
     },
     {
       label: "عنوان ۲",
-      active: editor.isActive("heading", { level: 2 }),
+      active: state.h2,
       run: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
     },
     {
       label: "عنوان ۳",
-      active: editor.isActive("heading", { level: 3 }),
+      active: state.h3,
       run: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
     },
     {
+      label: "عنوان ۴",
+      active: state.h4,
+      run: () => editor.chain().focus().toggleHeading({ level: 4 }).run(),
+    },
+    {
       label: "درشت",
-      active: editor.isActive("bold"),
+      active: state.bold,
       run: () => editor.chain().focus().toggleBold().run(),
     },
     {
       label: "مورب",
-      active: editor.isActive("italic"),
+      active: state.italic,
       run: () => editor.chain().focus().toggleItalic().run(),
     },
     {
       label: "زیرخط",
-      active: editor.isActive("underline"),
+      active: state.underline,
       run: () => editor.chain().focus().toggleUnderline().run(),
     },
     {
       label: "فهرست",
-      active: editor.isActive("bulletList"),
+      active: state.bulletList,
       run: () => editor.chain().focus().toggleBulletList().run(),
     },
     {
       label: "شماره‌دار",
-      active: editor.isActive("orderedList"),
+      active: state.orderedList,
       run: () => editor.chain().focus().toggleOrderedList().run(),
     },
     {
       label: "نقل‌قول",
-      active: editor.isActive("blockquote"),
+      active: state.blockquote,
       run: () => editor.chain().focus().toggleBlockquote().run(),
     },
     {
       label: "جدول",
-      active: editor.isActive("table"),
+      active: state.table,
       run: () =>
         editor
           .chain()
@@ -106,15 +264,24 @@ export default function RichEditor({
           .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
           .run(),
     },
+  ];
+  const tableControls = [
     {
-      label: "واگرد",
-      active: false,
-      run: () => editor.chain().focus().undo().run(),
+      label: "افزودن سطر",
+      run: () => editor.chain().focus().addRowAfter().run(),
     },
     {
-      label: "بازانجام",
-      active: false,
-      run: () => editor.chain().focus().redo().run(),
+      label: "افزودن ستون",
+      run: () => editor.chain().focus().addColumnAfter().run(),
+    },
+    { label: "حذف سطر", run: () => editor.chain().focus().deleteRow().run() },
+    {
+      label: "حذف ستون",
+      run: () => editor.chain().focus().deleteColumn().run(),
+    },
+    {
+      label: "حذف جدول",
+      run: () => editor.chain().focus().deleteTable().run(),
     },
   ];
   return (
@@ -123,11 +290,15 @@ export default function RichEditor({
         className="flex flex-wrap gap-1 border-b border-border bg-muted/30 p-3"
         role="toolbar"
         aria-label="قالب‌بندی مقاله"
+        onMouseDown={(e) => {
+          if ((e.target as HTMLElement).closest("button")) e.preventDefault();
+        }}
       >
         {controls.map((c) => (
           <button
             type="button"
             key={c.label}
+            disabled={disabled}
             aria-pressed={c.active}
             onClick={c.run}
             className={`rounded-lg px-3 py-2 text-xs ${c.active ? "bg-primary text-white" : "hover:bg-muted"}`}
@@ -136,141 +307,176 @@ export default function RichEditor({
           </button>
         ))}
         <button
-          className="rounded-lg px-3 py-2 text-xs"
           type="button"
-          onClick={() => {
-            setUrl("");
-            setPanel("image");
-          }}
+          disabled={disabled || !state.undo}
+          onClick={() => editor.chain().focus().undo().run()}
+          className="rounded-lg px-3 py-2 text-xs"
         >
-          تصویر
+          واگرد
         </button>
         <button
-          className="rounded-lg px-3 py-2 text-xs"
           type="button"
-          onClick={() => {
-            setUrl(editor.getAttributes("link").href || "");
-            setPanel("link");
-          }}
+          disabled={disabled || !state.redo}
+          onClick={() => editor.chain().focus().redo().run()}
+          className="rounded-lg px-3 py-2 text-xs"
+        >
+          بازانجام
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => openPanel("image")}
+          className="rounded-lg px-3 py-2 text-xs"
+        >
+          {state.image ? "ویرایش تصویر" : "تصویر"}
+        </button>
+        {state.image && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => editor.chain().focus().deleteSelection().run()}
+            className="rounded-lg px-3 py-2 text-xs text-destructive"
+          >
+            حذف تصویر از متن
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => openPanel("link")}
+          className="rounded-lg px-3 py-2 text-xs"
         >
           پیوند / محصول
         </button>
-        {editor.isActive("link") && (
+        {state.link && (
           <button
             type="button"
-            className="px-3 text-xs"
-            onClick={() => editor.chain().focus().unsetLink().run()}
+            disabled={disabled}
+            onClick={() =>
+              editor.chain().focus().extendMarkRange("link").unsetLink().run()
+            }
+            className="rounded-lg px-3 py-2 text-xs"
           >
             حذف پیوند
           </button>
         )}
-        {editor.isActive("table") && (
-          <>
+        {state.table &&
+          tableControls.map((c) => (
             <button
               type="button"
-              className="px-3 text-xs"
-              onClick={() => editor.chain().focus().addRowAfter().run()}
+              disabled={disabled}
+              key={c.label}
+              onClick={c.run}
+              className="rounded-lg px-3 py-2 text-xs"
             >
-              افزودن سطر
+              {c.label}
             </button>
-            <button
-              type="button"
-              className="px-3 text-xs"
-              onClick={() => editor.chain().focus().addColumnAfter().run()}
-            >
-              افزودن ستون
-            </button>
-            <button
-              type="button"
-              className="px-3 text-xs"
-              onClick={() => editor.chain().focus().deleteRow().run()}
-            >
-              حذف سطر
-            </button>
-            <button
-              type="button"
-              className="px-3 text-xs"
-              onClick={() => editor.chain().focus().deleteColumn().run()}
-            >
-              حذف ستون
-            </button>
-            <button
-              type="button"
-              className="px-3 text-xs text-destructive"
-              onClick={() => editor.chain().focus().deleteTable().run()}
-            >
-              حذف جدول
-            </button>
-          </>
-        )}
+          ))}
       </div>
       {panel && (
-        <div className="space-y-3 border-b border-border bg-muted/20 p-5">
+        <div
+          role="group"
+          aria-label={panel === "image" ? "تنظیمات تصویر" : "تنظیمات پیوند"}
+          className="space-y-3 border-b border-border bg-muted/20 p-5"
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (
+              e.key === "Enter" &&
+              (e.target as HTMLElement).tagName === "INPUT"
+            ) {
+              e.preventDefault();
+              applyPanel();
+            }
+            if (e.key === "Escape") {
+              e.preventDefault();
+              closePanel();
+            }
+          }}
+        >
           {panel === "image" ? (
             <>
               <MediaUpload
+                name="inlineImage"
                 hint="حداکثر ۱۰ مگابایت · تصویر داخل مقاله"
                 value={url}
-                onChange={setUrl}
+                onChange={(next) => {
+                  setUrl(next);
+                  setError("");
+                }}
               />
               <label className="block text-xs">
                 متن جایگزین تصویر
-                <input value={alt} onChange={(e) => setAlt(e.target.value)} />
+                <input
+                  value={alt}
+                  onChange={(e) => setAlt(e.target.value)}
+                  maxLength={250}
+                />
               </label>
               <label className="block text-xs">
                 زیرنویس تصویر
                 <input
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
+                  maxLength={500}
                 />
               </label>
             </>
           ) : (
-            <label className="block text-xs">
-              نشانی پیوند یا صفحه محصول
-              <input
-                dir="ltr"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="/product/…"
-              />
-            </label>
+            <>
+              <label className="block text-xs">
+                نشانی پیوند یا صفحه محصول
+                <input
+                  dir="ltr"
+                  value={url}
+                  onChange={(e) => {
+                    setUrl(e.target.value);
+                    setError("");
+                  }}
+                  placeholder="/product/…"
+                  maxLength={2000}
+                />
+              </label>
+              {insertLinkText && (
+                <label className="block text-xs">
+                  متن پیوند (اختیاری)
+                  <input
+                    value={linkText}
+                    onChange={(e) => setLinkText(e.target.value)}
+                    maxLength={1000}
+                    placeholder="در صورت خالی بودن، نشانی نمایش داده می‌شود"
+                  />
+                </label>
+              )}
+            </>
           )}
           <div className="flex gap-2">
             <button
-              className="admin-button"
               type="button"
-              disabled={!url}
-              onClick={() => {
-                if (panel === "image")
-                  editor
-                    .chain()
-                    .focus()
-                    .setImage({ src: url, alt, title: caption })
-                    .run();
-                else
-                  editor
-                    .chain()
-                    .focus()
-                    .extendMarkRange("link")
-                    .setLink({ href: url })
-                    .run();
-                setPanel(null);
-              }}
+              disabled={busy || !url.trim()}
+              onClick={applyPanel}
+              className="admin-button"
             >
-              درج
+              {panel === "image" && editingImage
+                ? "اعمال تغییرات تصویر"
+                : "درج"}
             </button>
             <button
               type="button"
+              disabled={busy}
+              onClick={closePanel}
               className="admin-secondary"
-              onClick={() => setPanel(null)}
             >
               بستن
             </button>
           </div>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
         </div>
       )}
-      <div className="blog-prose">
+      <div className="blog-prose min-w-0 overflow-x-auto">
         <EditorContent editor={editor} />
       </div>
     </div>

@@ -6,7 +6,7 @@ The storefront blog is `/blog`; article URLs remain `/blog/[slug]`. Manage posts
 
 1. Back up the `SiteContent` collection before deployment. Retain the previous application release for rollback.
 2. Install dependencies and build the application with `npm ci` and `npm run build`.
-3. With the deployment's `MONGODB_URI` available, run `npm run blog:migrate` before opening the new editor to administrators. The command creates blog indexes and migrates existing articles. Existing articles remain readable through a compatibility reader until migration finishes; new article saves are blocked until then.
+3. Optionally run `npm run blog:migrate` with the deployment's `MONGODB_URI` to prepare the blog ahead of time. Otherwise the first authenticated article save automatically creates the blog indexes and migrates existing articles before saving the new post. No terminal command is required for administrators. Existing articles remain readable through a compatibility reader until migration finishes.
 4. Deploy/start the new application and verify `/blog` and `/admin/blog`. The normal `npm run db:sync-indexes` command also includes blog collections.
 
 The migration reads the existing storefront articles, or the project's original defaults when no storefront record exists. It preserves slugs, summaries, section text, and draft/public visibility; converts sections to editor JSON; and records the import time as the publication/creation date because the old format had no dates. It assigns editable existing project images and the default editorial author. It changes magazine/guide navigation labels pointing to `/blog` to «وبلاگ».
@@ -70,3 +70,5 @@ PLAYWRIGHT_BASE_URL=http://localhost:3115 \
 ```
 
 Use fresh UI fixtures for each full run; browser tests intentionally create, publish, schedule, and edit content. Upload responses are mocked in browser tests, avoiding writes to the live storage bucket. Screenshots are written to `/tmp/lamerd-blog-*.png` and cover desktop, mobile, dark mode, article pages, and the mobile editor. Production MongoDB migration and actual Liara uploads remain deployment operations.
+
+To verify automatic setup, start the test application against a separate **empty** local `_test` database without running the seed or migration commands. Point `BLOG_SETUP_TEST_MONGODB_URI` at that same database, set `ADMIN_E2E_PASSWORD` and `PLAYWRIGHT_BASE_URL` to match the test server, and run `npx playwright test tests/ui/blog-setup.spec.ts --workers=1`. This suite checks first saves with legacy content and with no storefront record; it creates and removes its own fixtures.

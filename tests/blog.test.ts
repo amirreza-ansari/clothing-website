@@ -132,3 +132,38 @@ test("settings enforce limits, safe links and editorial selection order", () => 
     }),
   );
 });
+
+test("editing an article preserves the publication timestamp's seconds and milliseconds", () => {
+  const previous = legacyPost(
+    defaultSiteContent.articles[0],
+    0,
+    "2026-09-17T10:00:37.123Z",
+  );
+  const result = validatePost(
+    { ...previous, publishAt: tehranInput(previous.publishAt) },
+    previous,
+    now,
+  );
+  assert.equal(result.publishAt?.toISOString(), previous.publishAt);
+});
+
+test("an unchanged scheduled release can be saved after its publication time passes", () => {
+  const previous = {
+    ...legacyPost(
+      defaultSiteContent.articles[0],
+      0,
+      "2026-09-17T10:00:37.123Z",
+    ),
+    status: "scheduled" as const,
+  };
+  const result = validatePost(
+    { ...previous, publishAt: tehranInput(previous.publishAt) },
+    previous,
+    now,
+  );
+  assert.equal(result.status, "published");
+  assert.equal(result.publishAt?.toISOString(), previous.publishAt);
+  assert.throws(() =>
+    validatePost({ ...previous, publishAt: "2026-09-17T14:00" }, previous, now),
+  );
+});

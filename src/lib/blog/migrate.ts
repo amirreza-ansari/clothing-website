@@ -2,12 +2,26 @@ import "server-only";
 import { connectDB } from "@/lib/db";
 import { defaultSiteContent } from "@/lib/site-defaults";
 import { SiteContentModel } from "@/models/SiteContent";
-import { BlogPostModel } from "@/models/Blog";
+import {
+  BlogPostModel,
+  BlogCategoryModel,
+  BlogCommentModel,
+  BlogGuardModel,
+} from "@/models/Blog";
 import { legacyPost, normalizeSearch, plainText } from "./content";
 export async function migrateBlog() {
   await connectDB();
   const stored = await SiteContentModel.findById("storefront").lean();
   if (stored?.content.blogMigratedAt) return 0;
+  // autoIndex is disabled in production. Enforce slug ownership and unique
+  // legacy imports before any writes, including concurrent first saves.
+  for (const model of [
+    BlogPostModel,
+    BlogCategoryModel,
+    BlogCommentModel,
+    BlogGuardModel,
+  ])
+    await model.createIndexes();
   const content = stored?.content ?? defaultSiteContent;
   const timestamp = new Date().toISOString();
   let imported = 0;
