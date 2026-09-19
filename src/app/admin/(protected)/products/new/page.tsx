@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getAdminCategoryOptions } from "@/lib/admin-categories";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewProductPage() {
+export default async function NewProductPage({ searchParams }: { searchParams: Promise<{ savedProduct?: string }> }) {
+  const { savedProduct } = await searchParams;
+  if (savedProduct && /^[a-f\d]{24}$/i.test(savedProduct)) redirect(`/admin/products/${savedProduct}`);
   const categories = await getAdminCategoryOptions();
 
   return (

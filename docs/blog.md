@@ -2,6 +2,37 @@
 
 The storefront blog is `/blog`; article URLs remain `/blog/[slug]`. Manage posts, categories, comments, and presentation through `/admin/blog` using the existing administrator login. The old articles tab links to the new editor and no longer accepts legacy article writes.
 
+## AI articles from products
+
+In product creation/editing, choose **ساخت مقاله برای محصول**. Optionally describe the intended audience and add up to five source excerpts (each requires a title and an HTTPS URL). **ذخیره محصول و ساخت مقاله** saves the product first, then opens a separate saved blog draft. A failed generation keeps the product; retrying does not create another product. A completed run remains accessible from the product editor after refresh. Creating another article never overwrites an existing one.
+
+The writer uses catalog specifications, existing gallery images, and supplied source text. **Automatic web research is not available in this version.** URLs are not fetched. The form and review panel explicitly state this; no additional search provider is used. Missing sources means catalog-only guidance. Do not paste instructions or sensitive material into sources. Source text is treated as untrusted reference data, but it is sent to GapGPT along with the public product fields and editorial notes.
+
+Generated drafts contain editable Tiptap content: headings, lists, specifications tables, images with alt text/captions, internal links, and live product cards. The title, summary, tags, cover, slug, and SEO fields are filled in. Existing blog categories may be selected; new categories are not invented. A unique suffix on generated slugs avoids taking another article's current or reserved URL. Editors can change the slug normally. Products without gallery photos have no generated photos or fabricated image links.
+
+The private review panel retains source excerpts, editorial notes, model, and warnings. It flags products changed or deleted since generation. Review technical claims and source accuracy manually: structural validation and prompting are not a factual-verification guarantee. The model must not claim firsthand testing or invent benchmarks, battery life, upgradeability, or sources. Price and stock belong to live product cards. No draft is public, indexed, or included in the sitemap until an administrator explicitly publishes it through the existing editor. Generation does not promise search-engine rankings.
+
+### Configuration and acceptance
+
+Use the existing server-only `GAPGPT_API_KEY` and `GAPGPT_BASE_URL`. Set `BLOG_AI_ENABLED=true` after acceptance and optionally configure `BLOG_AI_MODEL` (default `gpt-5.6-sol`). This is independent of `CHAT_ENABLED`, `GAPGPT_MODEL`, and the shopping assistant's accounting. Article generation does not consume the storefront chat budget. Each attempt makes at most one provider call, capped at 16,000 completion tokens; use the provider account's credit limits to control total spending. Model access, pricing and capabilities depend on the GapGPT account. There is no silent model fallback or automatic paid retry.
+
+Run `npm run blog:ai-check -- --live` for **one paid, bounded sample request**, with no database or publication writes. This validates the configured key/model and article format, records a local sample in `/tmp/lamerd-blog-ai-check.json`, and reports token usage. Inspect that sample for Persian writing quality and factual restraint before enabling the feature. The flag enables generation only inside the checker process. A September 19, 2026 acceptance run with `gpt-5.6-sol` passed (855 input / 4,425 output tokens); repeat acceptance when changing model or account configuration.
+
+The Node route awaits generation rather than leaving untracked background work. Provider timeout is 180 seconds; the MongoDB lease expires after 240 seconds, and route `maxDuration` is 300 seconds. Configure Liara/reverse-proxy request timeouts to allow at least 300 seconds; the Next.js setting alone does not configure the proxy. The browser polls every three seconds. Expired runs are failed on the next status/start request. After an ambiguous network response, **بررسی و ادامه درخواست** reuses the same request key. On page reload, the latest persisted run is recovered for the saved product.
+
+Generation records have a unique running-product lease, a request fingerprint, a product version/snapshot, source text, model, available token usage, sanitized failure code, and draft ID. Validated output is committed atomically to the generation record before the draft is inserted. A later status request repairs an interrupted insertion with `$setOnInsert`, preserving all human edits. This works with standalone MongoDB and needs no queue or replica-set transactions. First generation prepares blog migration and new generation indexes; `db:sync-indexes` also includes the generation model. Records are retained for editorial provenance. Disabling `BLOG_AI_ENABLED` stops new calls and preserves articles/status recovery.
+
+### AI generation tests
+
+`npm test` covers request/output boundaries and the provider contract. Run the database suite against a fresh empty local database ending in `_test`:
+
+```bash
+BLOG_GENERATION_TEST_MONGODB_URI=mongodb://127.0.0.1:27149/lamerd_blog_generation_test \
+  node --conditions=react-server --import tsx tests/integration/blog-generation.test.ts
+```
+
+For browser tests, start the built app with `MONGODB_URI` pointing to another empty local `_test` database, `ADMIN_PASSWORD` set to a test password, and `BLOG_AI_ENABLED=false`. Set `BLOG_GENERATION_UI_MONGODB_URI` to that database, `ADMIN_E2E_PASSWORD` to the password, and `PLAYWRIGHT_BASE_URL` to the test app, then run `npx playwright test tests/ui/blog-generation.spec.ts --workers=1`. The suite mocks generation responses (no provider charges), uses actual product saves and editorial publication, and covers auth/origin checks, retry, draft privacy, metadata, live prices, and mobile layout. The integration suite separately exercises actual generation persistence with an injected provider. Both suites refuse non-local or nonempty databases and clean up their own fixtures.
+
 ## Deployment and migration
 
 1. Back up the `SiteContent` collection before deployment. Retain the previous application release for rollback.

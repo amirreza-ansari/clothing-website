@@ -5,6 +5,8 @@ const postSchema = new Schema(
     slug: { type: String, required: true },
     slugs: { type: [String], required: true },
     legacyKey: { type: String },
+    sourceProductId: { type: String },
+    generationId: { type: String },
     title: { type: String, required: true },
     summary: String,
     body: { type: Schema.Types.Mixed, required: true },
@@ -61,6 +63,7 @@ const guardSchema = new Schema({
   expiresAt: Date,
 });
 guardSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+if (mongoose.models.BlogPost && !mongoose.models.BlogPost.schema.path("generationId")) mongoose.deleteModel("BlogPost");
 export const BlogPostModel =
   mongoose.models.BlogPost || mongoose.model("BlogPost", postSchema);
 export const BlogCategoryModel =

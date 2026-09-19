@@ -21,6 +21,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProductImageManager } from "@/components/admin/ProductImageManager";
+import ProductBlogGenerator from "@/components/admin/blog/ProductBlogGenerator";
 
 interface ProductFormState {
   name: string;
@@ -116,6 +117,8 @@ export function ProductForm({
   const router = useRouter();
   const [state, setState] = useState<ProductFormState>(() => toFormState(initial));
   const [submitting, setSubmitting] = useState(false);
+  const [savedId, setSavedId] = useState(initial?._id);
+  const [generationBusy, setGenerationBusy] = useState(false);
   const [imagesUploading, setImagesUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fxStatus, setFxStatus] = useState<AdminPricingStatus | null>(null);
@@ -162,6 +165,14 @@ export function ProductForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting || generationBusy || imagesUploading) return;
+    if (await saveProduct()) {
+      router.push("/admin/products");
+      router.refresh();
+    }
+  }
+
+  async function saveProduct() {
     setSubmitting(true);
     setError(null);
 
@@ -203,22 +214,26 @@ export function ProductForm({
 
     try {
       const response = await fetch(
-        initial?._id ? `/api/admin/products/${initial._id}` : "/api/admin/products",
+        savedId ? `/api/admin/products/${savedId}` : "/api/admin/products",
         {
-          method: initial?._id ? "PATCH" : "POST",
+          method: savedId ? "PATCH" : "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(payload),
         },
       );
-      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      const data = (await response.json().catch(() => ({}))) as { error?: string; product?: { _id: string; updatedAt: string } };
 
       if (!response.ok) {
         setError(data.error ?? "خطایی هنگام ذخیره محصول رخ داد.");
         return;
       }
 
-      router.push("/admin/products");
-      router.refresh();
+      if (!data.product) throw new Error("Missing saved product");
+      setSavedId(data.product._id);
+      // Keep the current route tree while generation runs. A reload of this
+      // recovery URL redirects to the saved product rather than creating again.
+      if (!savedId) window.history.replaceState(null, "", `/admin/products/new?savedProduct=${data.product._id}`);
+      return { id: data.product._id, version: data.product.updatedAt };
     } catch {
       setError("ارتباط با سرور برقرار نشد.");
     } finally {
@@ -248,6 +263,7 @@ export function ProductForm({
         </div>
       ) : null}
 
+      <fieldset disabled={submitting || generationBusy} className="space-y-6">
       <Card>
         <CardHeader>
           <CardTitle>اطلاعات اصلی محصول</CardTitle>
@@ -631,21 +647,24 @@ export function ProductForm({
         </CardContent>
       </Card>
 
+      </fieldset>
+      <ProductBlogGenerator productId={savedId} disabled={submitting || imagesUploading}
+        onSave={saveProduct} onBusyChange={setGenerationBusy} />
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/products")}
-          disabled={submitting}
+          disabled={submitting || generationBusy}
         >
           انصراف
         </Button>
-        <Button type="submit" disabled={submitting || imagesUploading}>
+        <Button type="submit" disabled={submitting || imagesUploading || generationBusy}>
           {submitting
             ? "در حال ذخیره..."
             : imagesUploading
               ? "در حال آپلود تصاویر..."
-              : initial?._id
+              : savedId
                 ? "به‌روزرسانی محصول"
                 : "ایجاد محصول"}
         </Button>

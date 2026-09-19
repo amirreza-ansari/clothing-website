@@ -21,7 +21,8 @@
     "orders:reconcile": "node --conditions=react-server --import tsx scripts/orders-reconcile.ts",
     "orders:migrate": "node --conditions=react-server --import tsx scripts/orders-migrate.ts",
     "chat:evaluate": "node --conditions=react-server --import tsx scripts/chat-evaluate.ts",
-    "blog:migrate": "node --conditions=react-server --import tsx scripts/blog-migrate.ts"
+    "blog:migrate": "node --conditions=react-server --import tsx scripts/blog-migrate.ts",
+    "blog:ai-check": "node --conditions=react-server --import tsx scripts/blog-ai-check.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1130.0",
