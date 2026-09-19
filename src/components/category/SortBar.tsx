@@ -54,7 +54,7 @@ export default function SortBar() {
   return (
     <div
       aria-label="مرتب‌سازی محصولات"
-      className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {SORT_OPTIONS.map((option) => {
         const Icon = option.icon;

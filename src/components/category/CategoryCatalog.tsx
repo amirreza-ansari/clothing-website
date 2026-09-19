@@ -2,7 +2,8 @@
 
 import type { Brand, BrandCategory } from "@/types/brand";
 import { brandMatchesCategory } from "@/lib/brand-utils";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { X } from "lucide-react";
 import FilterSidebar from "./FilterSidebar";
 import BrandStrip from "./BrandStrip";
 import SortBar from "./SortBar";
@@ -22,6 +23,8 @@ export default function CategoryCatalog({
   laptopFilters = true,
 }: CategoryCatalogProps) {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
   const query = searchParams.toString();
   const activeCategory = brandCategories.find((c) => c.slug === (categorySlug || searchParams.get("category")));
   const brandOptions = brands.filter((b) => b.active && brandMatchesCategory(b, activeCategory?.id ?? "", brandCategories))
@@ -29,9 +32,13 @@ export default function CategoryCatalog({
 
   return (
     <div className="space-y-6">
+      {searchParams.get("q") && <div className="flex flex-wrap items-center gap-3 text-sm"><span className="text-muted-foreground">عبارت جستجو:</span><button type="button" aria-label="حذف عبارت جستجو" className="flex max-w-full items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary" onClick={() => {
+        const next = new URLSearchParams(query); next.delete("q"); next.delete("page");
+        router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
+      }}><span className="truncate">{searchParams.get("q")}</span><X className="size-3.5 shrink-0" /></button></div>}
       {brandOptions.length > 0 && <BrandStrip brands={brandOptions} />}
 
-      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
         <FilterSidebar brands={brandOptions} laptopFilters={laptopFilters} />
 
         <section className="min-w-0 space-y-4">

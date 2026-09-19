@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const badgeVariants = cva("inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold", {
   variants: { variant: {
     default: "bg-primary text-primary-foreground",
-    accent: "bg-accent text-accent-foreground",
+    accent: "bg-accent-action text-accent-foreground",
     secondary: "bg-muted text-muted-foreground",
   } }, defaultVariants: { variant: "default" },
 });

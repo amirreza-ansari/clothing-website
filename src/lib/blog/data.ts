@@ -176,6 +176,22 @@ export async function findPost(slug: string) {
   }).lean();
   return row ? (await withCounts([serializePost(row)]))[0] : null;
 }
+
+export async function productPosts(productId: string): Promise<BlogPost[]> {
+  if (!/^[a-f\d]{24}$/i.test(productId) || !(await blogMigrated())) return [];
+  // The editor permits product cards in nested lists, tables and blockquotes,
+  // with a maximum document depth of 15. Match the card and ID on one node.
+  const embeddedCards = Array.from({ length: 15 }, (_, depth) => ({
+    [`body.${"content.".repeat(depth)}content`]: {
+      $elemMatch: { type: "productCard", "attrs.productId": productId.toLowerCase() },
+    },
+  }));
+  const rows = await BlogPostModel.find({
+    ...publicFilter(),
+    $or: [{ sourceProductId: productId }, ...embeddedCards],
+  }).sort({ publishAt: -1, _id: -1 }).limit(3).lean();
+  return rows.map((row) => serializePost(row));
+}
 export async function findAdminPost(id: string) {
   await connectDB();
   if (!/^[a-f\d]{24}$/i.test(id)) return null;

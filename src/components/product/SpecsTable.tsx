@@ -7,11 +7,11 @@ interface SpecsTableProps {
 
 export default function SpecsTable({ specs }: SpecsTableProps) {
   return (
-    <section id="specs" className="mt-8">
+    <section id="specs" className="mt-10 scroll-mt-48">
       <h2 className="mb-4 text-xl font-black text-foreground">جدول مشخصات فنی</h2>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
-        <table className="w-full border-collapse text-sm">
+        <table className="w-full table-fixed border-collapse text-sm">
           <tbody>
             {specs.map((spec, index) => {
               const isLast = index === specs.length - 1;
@@ -23,7 +23,7 @@ export default function SpecsTable({ specs }: SpecsTableProps) {
                   </th>
                   <td
                     className={cn(
-                      "border-b border-border px-4 py-3.5 text-left text-sm leading-7 text-muted-foreground",
+                      "border-b border-border px-4 py-3.5 break-words text-left text-sm leading-7 text-muted-foreground",
                       isLast && "border-b-0",
                     )}
                     dir="ltr"

@@ -34,15 +34,17 @@ export default function ProductResults({
 
   const resetFilters = () => {
     const next = new URLSearchParams();
-    const section = new URLSearchParams(query).get("section");
-    if (section) next.set("section", section);
+    for (const key of ["section", "q", "category"]) {
+      const value = new URLSearchParams(query).get(key);
+      if (value) next.set(key, value);
+    }
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 shadow-card">
-        <span className="text-sm font-extrabold text-foreground">محصولات</span>
+      <div className="flex items-center justify-between gap-3 px-1 py-2">
+        <span className="text-sm font-extrabold text-foreground">{params.get("q") ? "نتایج جستجو" : "محصولات"}</span>
         <span className="text-xs font-bold text-muted-foreground">
           {loading ? "در حال بارگذاری..." : error ? "اطلاعات در دسترس نیست" : `${formatNumber(totalCount)} کالا`}
         </span>
@@ -73,7 +75,7 @@ export default function ProductResults({
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-3">
           {products.map((product) => (
             <ProductCard key={product._id} product={product} />
           ))}

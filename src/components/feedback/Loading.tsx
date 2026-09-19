@@ -21,17 +21,17 @@ export function ProductSkeletons({ count = 8, carousel = false, className }: { c
   return (
     <div aria-busy="true" aria-label="در حال بارگذاری محصولات">
       <LoadingStatus />
-      <div aria-hidden="true" className={cn(carousel ? "flex gap-4 overflow-hidden pb-4" : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4", className)}>
+      <div aria-hidden="true" className={cn(carousel ? "flex gap-3 overflow-hidden pb-4 sm:gap-4" : "grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-3", className)}>
         {Array.from({ length: count }, (_, index) => (
-          <div key={index} className={cn("overflow-hidden rounded-2xl border border-border bg-card shadow-card", carousel && "w-64 shrink-0")}>
-            <Skeleton className="aspect-[16/10] rounded-none" />
-            <div className="space-y-3 p-4">
+          <div key={index} className={cn("overflow-hidden rounded-2xl border border-border bg-card shadow-card", carousel && "w-48 shrink-0 sm:w-64")}>
+            <Skeleton className="m-2 mb-0 aspect-[4/3] rounded-xl sm:aspect-[16/9]" />
+            <div className="space-y-2 p-2.5 sm:p-4">
               <Skeleton className="h-3 w-1/4" />
               <Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-3/4" />
-              <div className="flex gap-2"><Skeleton className="h-6 w-1/3" /><Skeleton className="h-6 w-1/3" /></div>
-              <Skeleton className="mt-6 h-6 w-1/2" />
+              <div className="flex gap-2"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-5 w-1/3" /></div>
+              <Skeleton className="mt-3 h-5 w-1/2" />
             </div>
-            <div className="border-t border-border p-3"><Skeleton className="h-9 w-full" /></div>
+            <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3"><Skeleton className="h-11 w-full sm:h-10" /></div>
           </div>
         ))}
       </div>

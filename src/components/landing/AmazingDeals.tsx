@@ -12,7 +12,7 @@ export default function AmazingDeals({ title = "پیشنهادهای شگفت‌
   const { data, loading, error, retry } = useResource(`/api/products/featured?section=deals&limit=${limit}`, isProductList);
   const products = data ?? [];
   return (
-    <section className="my-12 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0d1b3d] to-[#0d1117] p-6 sm:p-8">
+    <section className="my-12 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0d1b3d] to-[#0d1117] p-3 sm:p-8">
       <div className="mb-8 flex flex-col items-center justify-between gap-6 lg:flex-row">
         <div className="flex items-center gap-4">
           <div className="flex size-14 items-center justify-center rounded-full bg-accent">
@@ -37,7 +37,7 @@ export default function AmazingDeals({ title = "پیشنهادهای شگفت‌
         <RequestError message={error} onRetry={retry} />
       ) : products.length === 0 ? (
         <p className="py-10 text-center text-white/80">در حال حاضر پیشنهاد ویژه‌ای موجود نیست.</p>
-      ) : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      ) : <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         {products.map((product) => (
           <ProductCard key={product._id} product={product} />
         ))}

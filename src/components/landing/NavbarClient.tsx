@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { logoutUser } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import LiveSearch from "./LiveSearch";
+import { usePathname } from "next/navigation";
 import { formatNumber } from "@/lib/format";
 import type { AuthUser } from "@/types/user";
 import { useCartStore } from "@/store/useCartStore";
@@ -35,6 +36,7 @@ export default function NavbarClient({
   user?: AuthUser | null;
   favoriteCount?: number;
 }) {
+  const pathname = usePathname();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [cartItemsCount, setCartItemsCount] = useState(0);
@@ -88,14 +90,7 @@ export default function NavbarClient({
           </Link>
 
           <div className="hidden flex-1 max-w-xl lg:block">
-            <div className="relative">
-              <Search className="absolute right-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="جستجوی لپ‌تاپ، موبایل، قطعات و ..."
-                className="w-full pr-10 text-sm"
-              />
-            </div>
+            <LiveSearch key={pathname} />
           </div>
 
           <div className="flex items-center gap-2">
@@ -103,6 +98,8 @@ export default function NavbarClient({
               variant="ghost"
               size="icon"
               className="lg:hidden"
+              aria-label={isSearchOpen ? "بستن جستجو" : "باز کردن جستجو"}
+              aria-expanded={isSearchOpen}
               onClick={() => setIsSearchOpen(!isSearchOpen)}
             >
               <Search className="size-5" />
@@ -118,7 +115,7 @@ export default function NavbarClient({
               <Link href="/favorites">
                 <Heart className="size-5" />
                 {favoriteCount > 0 ? (
-                  <span className="absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground">
+                  <span className="absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full bg-accent-action text-[10px] font-bold text-accent-foreground">
                     {formatNumber(favoriteCount)}
                   </span>
                 ) : null}
@@ -201,15 +198,7 @@ export default function NavbarClient({
 
         {isSearchOpen && (
           <div className="mt-3 lg:hidden">
-            <div className="relative">
-              <Search className="absolute right-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="جستجوی محصولات..."
-                className="w-full pr-10"
-                autoFocus
-              />
-            </div>
+            <LiveSearch key={pathname} autoFocus />
           </div>
         )}
       </div>

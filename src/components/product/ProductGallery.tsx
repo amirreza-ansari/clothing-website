@@ -15,7 +15,7 @@ export default function ProductGallery({ images, name }: ProductGalleryProps) {
   const goTo = (next: number) => { setZoomed(false); setActiveIndex(next); };
   return (
     <div>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+      <div className="relative aspect-square overflow-hidden rounded-3xl border border-border/70 bg-white">
         <button type="button" disabled={!images.length} onClick={() => setZoomed((value) => !value)} aria-label={zoomed ? "کوچک‌نمایی تصویر" : "بزرگنمایی تصویر"} aria-pressed={zoomed} className="absolute inset-0">
           <ProductImage src={images[index]} alt={name} sizes="(max-width: 1024px) 100vw, 40vw" priority zoomed={zoomed} />
         </button>

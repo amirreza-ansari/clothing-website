@@ -71,10 +71,10 @@ export default function ProductCarousel({
             ref={scrollRef}
             tabIndex={0}
             aria-label={`فهرست افقی ${title}`}
-            className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex snap-x snap-mandatory gap-3 sm:gap-4 overflow-x-auto overscroll-x-contain py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {products.map((product) => (
-              <div key={product._id} className="w-64 shrink-0 snap-start">
+              <div key={product._id} className="w-48 shrink-0 snap-start sm:w-64">
                 <ProductCard product={product} />
               </div>
             ))}

@@ -16,7 +16,7 @@ export default function ColorSelector({ colors }: ColorSelectorProps) {
     <div>
       <div className="mb-2.5 flex items-center justify-between text-sm">
         <span className="font-bold text-foreground">انتخاب رنگ</span>
-        <span className="text-xs text-muted-foreground" dir="ltr">
+        <span className="text-xs text-muted-foreground" dir="auto">
           {colors.find((color) => color.value === selectedColor)?.name}
         </span>
       </div>
@@ -48,7 +48,7 @@ export default function ColorSelector({ colors }: ColorSelectorProps) {
               >
                 {isSelected ? <Check className="size-3 text-white drop-shadow" /> : null}
               </span>
-              <span dir="ltr">{color.name}</span>
+              <span dir="auto">{color.name}</span>
             </button>
           );
         })}

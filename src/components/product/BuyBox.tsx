@@ -19,7 +19,7 @@ export default function BuyBox({ product, isFavorite = false }: BuyBoxProps) {
   const hasDiscount = product.discountPercent > 0 && product.finalPrice < product.price;
 
   return (
-    <aside className="rounded-2xl border border-border bg-card p-5 shadow-card lg:sticky lg:top-40">
+    <aside className="rounded-3xl border border-primary/15 bg-card p-5 shadow-xl shadow-primary/5 sm:p-6">
       <div className="space-y-4 border-b border-border pb-5">
         <div className="flex items-center gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
@@ -37,13 +37,13 @@ export default function BuyBox({ product, isFavorite = false }: BuyBoxProps) {
           </div>
           <div>
             <div className="text-xs text-muted-foreground">گارانتی</div>
-            <div className="text-sm font-extrabold text-foreground">گارانتی اصلی ۲۴ ماهه</div>
+            <div className="text-sm font-extrabold text-foreground">{product.warranty || "اطلاعات گارانتی ثبت نشده"}</div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
-          <span className="size-2.5 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgb(16_185_129/0.14)]" />
-          <span className="text-sm font-extrabold">موجود در انبار</span>
+        <div className={`flex items-center gap-2 rounded-xl px-3 py-2.5 ${product.stock > 0 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400" : "bg-muted text-muted-foreground"}`}>
+          <span className="size-2 rounded-full bg-current" />
+          <span className="text-sm font-extrabold">{product.stock > 0 ? "موجود در انبار" : "در حال حاضر ناموجود"}</span>
         </div>
       </div>
 
@@ -63,7 +63,7 @@ export default function BuyBox({ product, isFavorite = false }: BuyBoxProps) {
           <div>
             <div className="text-[11px] text-muted-foreground">قیمت نهایی</div>
             <div className="mt-1 flex items-end gap-1.5">
-              <span className="text-3xl font-black leading-none text-accent">
+              <span className="text-2xl font-black leading-none tracking-tight text-foreground">
                 {formatNumber(product.finalPrice)}
               </span>
               <span className="text-sm font-bold text-muted-foreground">تومان</span>
@@ -72,7 +72,7 @@ export default function BuyBox({ product, isFavorite = false }: BuyBoxProps) {
         </div>
 
         <div className="mt-5 grid grid-cols-[minmax(0,1fr)_3.25rem] gap-2">
-          <AddToCartButton product={product} className="h-12 text-base" />
+          <AddToCartButton product={product} className="h-12 text-sm" />
           <FavoriteButton
             productId={product._id}
             isFavorite={isFavorite}

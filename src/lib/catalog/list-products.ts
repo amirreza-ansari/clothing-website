@@ -9,6 +9,7 @@ import { ProductModel, type ProductDocument } from "@/models/Product";
 import { ensureFreshDynamicProductPrices } from "@/lib/pricing";
 import { serializeProduct } from "@/lib/catalog/serialize";
 import { getCurrentFavoriteProductIds } from "@/lib/favorites";
+import { productSearchConditions } from "./search";
 
 
 const DEFAULT_LIMIT = 16;
@@ -17,6 +18,7 @@ const MAX_LIMIT = 100;
 type SortOption = "popular" | "cheapest" | "expensive" | "discount" | "newest";
 
 type ProductFilters = {
+  q: string;
   categoryIds: Types.ObjectId[] | null;
   section: string | null;
   brands: string[];
@@ -117,6 +119,7 @@ function parseSearchParams(searchParams: URLSearchParams): SearchFilters {
   const limit = Math.min(parsePositiveInt(searchParams.get("limit"), DEFAULT_LIMIT), MAX_LIMIT);
 
   return {
+    q: (searchParams.get("q") ?? "").slice(0, 120),
     categorySlug: searchParams.get("category")?.trim().toLowerCase() || null,
     brands: parseCsv(searchParams.get("brands")),
     minPrice: parseOptionalNumber(searchParams.get("minPrice")),
@@ -164,7 +167,7 @@ function buildProductQuery(
   filters: ProductFilters,
   { excludeBrands = false } = {},
 ): QueryFilter<ProductDocument> {
-  const conditions: QueryFilter<ProductDocument>[] = [];
+  const conditions: QueryFilter<ProductDocument>[] = [...productSearchConditions(filters.q)];
   if (filters.section === "deals") conditions.push({ discountPercent: { $gt: 0 }, $expr: { $gt: [availableStockExpression, 0] } });
   else if (filters.section === "popular" || filters.section === "bestsellers") conditions.push({ $expr: { $gt: [availableStockExpression, 0] } });
 

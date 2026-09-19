@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { ReviewModel } from "@/models/Review";
 import { UserModel } from "@/models/User";
-import { CheckCircle2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, BookOpen, ShieldCheck, Star } from "lucide-react";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import ProductBreadcrumb from "@/components/product/ProductBreadcrumb";
@@ -16,6 +17,9 @@ import { getSessionUserId } from "@/lib/auth";
 import { isProductFavorite } from "@/lib/favorites";
 
 import { getProductDetail } from "@/lib/catalog/product-detail";
+import { productPosts } from "@/lib/blog/data";
+import { ArticleCard } from "@/components/blog/BlogUI";
+import { formatNumber } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +31,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
   const product = await getProductDetail(slug);
   if (!product) notFound();
-  const userId = await getSessionUserId();
+  const [userId, articles] = await Promise.all([getSessionUserId(), productPosts(product._id)]);
   const isFavorite = userId ? await isProductFavorite(userId, product._id) : false;
   const storedReviews = await ReviewModel.find({ productId: product._id, isApproved: true }).sort({ createdAt: -1 }).limit(20).lean();
   const authors = await UserModel.find({ _id: { $in: storedReviews.map((review) => review.userId) } }).select("name").lean();
@@ -45,42 +49,32 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-6">
         <ProductBreadcrumb items={product.breadcrumbs} />
 
-        <section className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1.15fr)_minmax(0,380px)]">
-          <div className="order-2 lg:order-1">
-            <div className="flex items-start gap-3">
-              <div
-                className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary text-xl font-black tracking-[0.12em] text-primary-foreground shadow-card"
-                dir="ltr"
-              >
-                {product.brand}
-              </div>
+        <div className="mt-6 mb-7 border-b border-border pb-6">
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <Link href={`/products?brands=${encodeURIComponent(product.brand.toLowerCase())}`} className="rounded-lg border border-primary/15 bg-primary/5 px-3 py-1.5 text-xs font-bold text-primary" dir="ltr">{product.brand}</Link>
+            {product.rating > 0 && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Star className="size-4 fill-amber-400 text-amber-400" />{formatNumber(product.rating)} از ۵</span>}
+          </div>
+          <h1 className="max-w-4xl text-xl font-black leading-relaxed tracking-tight sm:text-3xl sm:leading-relaxed">{product.name}</h1>
+        </div>
 
-              <div className="min-w-0">
-                <h1 className="text-xl font-black leading-8 text-foreground sm:text-2xl">
-                  {product.name}
-                </h1>
-                <p
-                  className="mt-1 text-xs font-semibold text-muted-foreground"
-                  dir="ltr"
-                >
-                  {product.englishName}
-                </p>
-              </div>
-            </div>
-
-            <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+        <section aria-label="معرفی محصول" className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_310px]">
+          <div className="min-w-0">
+            <ProductGallery images={product.images} name={product.name} brand={product.brand} />
+          </div>
+          <div className="min-w-0 rounded-3xl border border-border/70 bg-card p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2"><h2 className="text-base font-extrabold">در یک نگاه</h2><a href="#specs" className="text-xs font-semibold text-primary">همه مشخصات</a></div>
+            <ul className="mt-5 grid gap-3">
               {product.highlights.map((highlight) => (
                 <li
                   key={highlight.label}
-                  className="flex min-w-0 items-center gap-2 rounded-xl bg-muted px-3 py-2.5"
+                  className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-muted/60 px-4 py-3"
                 >
-                  <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <span className="shrink-0 text-xs font-bold text-muted-foreground">
                     {highlight.label}:
                   </span>
                   <span
-                    className="truncate text-xs font-extrabold text-foreground"
-                    dir="ltr"
+                    className="break-words text-sm font-semibold leading-6 text-foreground"
+                    dir="auto"
                   >
                     {highlight.value}
                   </span>
@@ -101,25 +95,28 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <div className="mt-5">
               {product.colors.length > 0 && <ColorSelector colors={product.colors} />}
             </div>
+            {articles.length > 0 && <a href="#product-articles" className="mt-5 flex items-center gap-2 rounded-xl border border-primary/20 p-3 text-xs font-bold leading-6 text-primary"><BookOpen className="size-4 shrink-0" />پیش از خرید، نقد و بررسی این محصول را بخوانید<ArrowLeft className="mr-auto size-4 shrink-0" /></a>}
           </div>
 
-          <div className="order-1 lg:order-2">
-            <ProductGallery
-              images={product.images}
-              name={product.name}
-              brand={product.brand}
-            />
-          </div>
-
-          <div className="order-3">
+          <div className="min-w-0 lg:col-span-2 xl:sticky xl:top-44 xl:col-span-1">
             <BuyBox product={product} isFavorite={isFavorite} />
           </div>
         </section>
 
         <TrustBar />
+        <nav aria-label="بخش‌های محصول" className="mt-8 flex gap-6 overflow-x-auto border-b border-border pb-4 text-sm font-bold">
+          <a href="#specs" className="shrink-0 text-primary">مشخصات فنی</a>
+          {articles.length > 0 && <a href="#product-articles" className="shrink-0 text-muted-foreground hover:text-primary">نقد و بررسی</a>}
+          <a href="#product-reviews" className="shrink-0 text-muted-foreground hover:text-primary">دیدگاه کاربران</a>
+        </nav>
         <SpecsTable specs={product.specs} />
 
-        <section className="mt-8 grid items-start gap-6 lg:grid-cols-2">
+        {articles.length > 0 && <section id="product-articles" className="mt-10 scroll-mt-48 rounded-3xl border border-primary/15 bg-primary/5 p-5 sm:p-7">
+          <div className="mb-6 flex items-start gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><BookOpen className="size-5" /></span><div><h2 className="text-lg font-black">بیشتر بخوانید، دقیق‌تر انتخاب کنید</h2><p className="mt-1 text-sm leading-7 text-muted-foreground">نقد و بررسی و راهنماهای مرتبط با این محصول در مجله لامرد</p></div></div>
+          <div className="grid gap-4 lg:grid-cols-2">{articles.map((post) => <ArticleCard key={post.id} post={post} category="مرتبط با این محصول" />)}</div>
+        </section>}
+
+        <section id="product-reviews" className="mt-10 scroll-mt-48">
 
           <ReviewSection reviews={reviews} rating={product.rating} />
         </section>

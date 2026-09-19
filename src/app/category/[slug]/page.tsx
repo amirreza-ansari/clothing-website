@@ -5,6 +5,7 @@ import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import CategoryBreadcrumb from "@/components/category/CategoryBreadcrumb";
 import CategoryCatalog from "@/components/category/CategoryCatalog";
+import CatalogHeading from "@/components/category/CatalogHeading";
 import ProductGridSkeleton from "@/components/category/ProductGridSkeleton";
 import { getCategoryAncestors } from "@/lib/catalog/categories";
 import { connectDB } from "@/lib/db";
@@ -44,20 +45,13 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pb-12">
         <CategoryBreadcrumb
           ancestors={category.ancestors}
           currentName={category.name}
         />
 
-        <div className="mb-6 mt-5">
-          <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">
-            {category.name}
-          </h1>
-          <p className="mt-2 text-sm leading-7 text-muted-foreground">
-            انتخاب هوشمند لپ‌تاپ و تجهیزات جانبی از معتبرترین برندها
-          </p>
-        </div>
+        <CatalogHeading title={category.name} />
 
         <Suspense
           fallback={

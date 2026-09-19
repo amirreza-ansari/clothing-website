@@ -13,12 +13,12 @@ export default function MobileBuyBar({
   isFavorite = false,
 }: MobileBuyBarProps) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 p-3 backdrop-blur lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
         <div>
           <div className="text-[10px] text-muted-foreground">قیمت نهایی</div>
           <div className="flex items-end gap-1">
-            <span className="text-lg font-black leading-none text-accent">
+            <span className="text-base font-black leading-none text-foreground">
               {formatNumber(product.finalPrice)}
             </span>
             <span className="text-[10px] font-bold text-muted-foreground">تومان</span>
@@ -28,9 +28,9 @@ export default function MobileBuyBar({
           <FavoriteButton
             productId={product._id}
             isFavorite={isFavorite}
-            className="size-11 shrink-0"
+            className="hidden size-11 shrink-0 min-[400px]:inline-flex"
           />
-          <AddToCartButton product={product} className="h-11 max-w-52" />
+          <AddToCartButton product={product} className="h-11 max-w-52 px-3 text-xs" />
         </div>
       </div>
     </div>

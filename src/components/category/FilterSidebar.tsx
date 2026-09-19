@@ -185,7 +185,7 @@ export default function FilterSidebar({ laptopFilters = true, brands }: { laptop
         <SlidersHorizontal className="size-5" />
         فیلترها
         {activeCount > 0 ? (
-          <span className="flex size-6 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground">
+          <span className="flex size-6 items-center justify-center rounded-full bg-accent-action text-xs font-bold text-accent-foreground">
             {activeCount}
           </span>
         ) : null}
