@@ -9,6 +9,7 @@ import {
   normalizeSearch,
   plainText,
   publicPost,
+  publicationMessage,
   tehranInput,
   validateBody,
   validatePost,
@@ -16,6 +17,52 @@ import {
 } from "../src/lib/blog/content";
 import { defaultSiteContent } from "../src/lib/site-defaults";
 const now = new Date("2026-09-19T10:00:00.000Z");
+test("publication guidance distinguishes saved drafts, schedules and visible articles", () => {
+  assert.match(
+    publicationMessage({ status: "draft", publishAt: "" }, now),
+    /پیش‌نویس/,
+  );
+  assert.match(
+    publicationMessage({ status: "published", publishAt: "" }, now),
+    /زمان انتشار ثبت نشده/,
+  );
+  assert.match(
+    publicationMessage(
+      { status: "scheduled", publishAt: new Date(+now + 60000).toISOString() },
+      now,
+    ),
+    /به وقت تهران/,
+  );
+  assert.match(
+    publicationMessage(
+      { status: "scheduled", publishAt: now.toISOString() },
+      now,
+    ),
+    /قابل مشاهده/,
+  );
+  assert.match(
+    publicationMessage({ status: "trash", publishAt: now.toISOString() }, now),
+    /زباله‌دان/,
+  );
+});
+test("publishing validation identifies the field that needs attention", () => {
+  const post = {
+    ...legacyPost(defaultSiteContent.articles[0], 0, now.toISOString()),
+    publishAt: "",
+  };
+  assert.throws(
+    () => validatePost({ ...post, summary: " " }),
+    /خلاصه مقاله را وارد کنید/,
+  );
+  assert.throws(
+    () => validatePost({ ...post, title: "x".repeat(181) }),
+    /عنوان مقاله باید حداکثر/,
+  );
+  assert.throws(
+    () => validatePost({ ...post, author: "" }),
+    /نام نویسنده را وارد کنید/,
+  );
+});
 test("product cards store only valid catalog references and bound embedded cards", () => {
   const productId = "abcdef012345abcdef012345";
   const card = {

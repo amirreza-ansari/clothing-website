@@ -184,6 +184,20 @@ test(
       assert.ok(
         (await popularPosts(4)).every((p) => p.id !== String(first._id)),
       );
+      const latestDraft = await BlogPostModel.create({
+        title: "پیش‌نویس تازه",
+        slug: "latest-draft",
+        slugs: ["latest-draft"],
+        status: "draft",
+        body: { type: "doc" },
+        publishAt: null,
+      });
+      const adminPage = await listPosts({ admin: true, limit: 1 });
+      assert.equal(adminPage.posts[0].id, String(latestDraft._id));
+      const lastPage = await listPosts({ page: 999, limit: 1 });
+      assert.equal(lastPage.page, lastPage.pages);
+      assert.equal(lastPage.posts.length, 1);
+      assert.equal((await listPosts({ q: "no-results", page: 999 })).page, 1);
     } finally {
       await mongoose.connection.dropDatabase();
       await mongoose.disconnect();

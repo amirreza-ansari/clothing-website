@@ -2,12 +2,34 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import ActionForm, { type ActionResult } from "@/components/admin/ActionForm";
+import ActionForm, {
+  useActionFormBusy,
+  type ActionResult,
+} from "@/components/admin/ActionForm";
 import MediaUpload from "@/components/admin/MediaUpload";
 import RichEditor from "./RichEditor";
 import { saveBlogPost } from "@/app/admin/blog-actions";
-import { tehranInput } from "@/lib/blog/content";
+import {
+  publicationMessage,
+  publicPost,
+  tehranInput,
+} from "@/lib/blog/content";
 import type { BlogCategory, BlogPost, BlogStatus } from "@/types/blog";
+function PublishButton({ blocked }: { blocked: boolean }) {
+  const busy = useActionFormBusy();
+  return (
+    <button
+      type="submit"
+      name="intent"
+      value="publish"
+      formNoValidate
+      disabled={busy || blocked}
+      className="admin-button"
+    >
+      انتشار اکنون
+    </button>
+  );
+}
 export default function PostEditor({
   post,
   categories,
@@ -39,6 +61,11 @@ export default function PostEditor({
   });
   const [baseline, setBaseline] = useState(JSON.stringify(value));
   const [version, setVersion] = useState(post?.updatedAt ?? "");
+  const [savedPublication, setSavedPublication] = useState(
+    post
+      ? { status: post.status, publishAt: post.publishAt, slug: post.slug }
+      : null,
+  );
   const dirty = editorPanelOpen || JSON.stringify(value) !== baseline;
   useEffect(() => {
     if (!dirty) return;
@@ -69,12 +96,18 @@ export default function PostEditor({
     if (result.id && !result.error) {
       const saved = {
         ...value,
+        slug: result.slug ?? value.slug,
         status: result.status ?? value.status,
         publishAt: tehranInput(result.publishAt ?? ""),
       };
       setValue(saved);
       setBaseline(JSON.stringify(saved));
       setVersion(result.version ?? version);
+      setSavedPublication({
+        status: saved.status,
+        publishAt: result.publishAt ?? "",
+        slug: saved.slug,
+      });
       if (!post) router.replace(`/admin/blog/${result.id}`);
     }
     return result;
@@ -100,6 +133,7 @@ export default function PostEditor({
             value={value[key]}
             onChange={(e) => setValue({ ...value, [key]: e.target.value })}
             rows={3}
+            maxLength={key === "summary" || key === "authorBio" ? 1000 : 350}
           />
         ) : (
           <input
@@ -118,6 +152,12 @@ export default function PostEditor({
       label="ذخیره مقاله"
       blocked={editorPanelOpen}
       blockedMessage="ابتدا محتوا را درج کنید یا پنجره انتخاب را ببندید."
+      focusErrors
+      additionalActions={
+        !savedPublication || !publicPost(savedPublication) ? (
+          <PublishButton blocked={editorPanelOpen} />
+        ) : undefined
+      }
     >
       <input type="hidden" name="id" value={post?.id ?? ""} />
       <input type="hidden" name="version" value={version} />
@@ -127,6 +167,10 @@ export default function PostEditor({
           {text("title", "عنوان مقاله")}
           {text("slug", "نامک (نشانی مقاله)")}
           {text("summary", "خلاصه مقاله", true)}
+          <p className="text-xs text-muted-foreground">
+            خلاصه مقاله برای انتشار الزامی است و در فهرست وبلاگ نمایش داده
+            می‌شود.
+          </p>
           <div>
             <p className="mb-3 text-xs font-bold">متن مقاله</p>
             <RichEditor
@@ -154,6 +198,23 @@ export default function PostEditor({
         <div className="space-y-5">
           <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
             <h2 className="font-bold">انتشار</h2>
+            <div
+              className="rounded-xl bg-primary/5 p-3 text-xs leading-7"
+              aria-label="وضعیت نسخه ذخیره‌شده"
+            >
+              {savedPublication
+                ? publicationMessage(savedPublication)
+                : "مقاله هنوز ذخیره نشده است. ذخیره پیش‌نویس آن را در وبلاگ منتشر نمی‌کند."}
+              {savedPublication && publicPost(savedPublication) && (
+                <Link
+                  className="mt-2 block font-bold text-primary"
+                  href={`/blog/${encodeURIComponent(savedPublication.slug)}`}
+                  target="_blank"
+                >
+                  مشاهده مقاله در سایت
+                </Link>
+              )}
+            </div>
             <label className="block space-y-2 text-xs">
               وضعیت
               <select
@@ -206,7 +267,11 @@ export default function PostEditor({
               </Link>
             )}
             <p className="text-xs text-muted-foreground">
-              {dirty ? "تغییرات ذخیره نشده" : "نسخه ذخیره‌شده"}
+              {dirty
+                ? "تغییرات ذخیره نشده"
+                : post
+                  ? "نسخه ذخیره‌شده"
+                  : "مقاله هنوز ذخیره نشده است"}
             </p>
           </section>
           <section className="space-y-4 rounded-2xl border border-border bg-card p-5">

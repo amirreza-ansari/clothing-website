@@ -8,7 +8,7 @@ export default function BlogSettingsForm({
   posts,
 }: {
   settings: BlogSettings;
-  posts: { id: string; title: string }[];
+  posts: { id: string; title: string; published: boolean }[];
 }) {
   const [value, setValue] = useState(settings);
   return (
@@ -43,6 +43,12 @@ export default function BlogSettingsForm({
         </section>
         <section className="space-y-5 rounded-2xl border border-border bg-card p-6">
           <h2 className="font-bold">نمایش بخش‌ها</h2>
+          {!value.latestVisible && (
+            <p className="rounded-xl bg-orange-500/10 p-3 text-xs leading-6">
+              فهرست جدیدترین مقاله‌ها پنهان است. مقاله‌های خارج از پیشنهاد
+              سردبیر از پیوند «همه مقالات» قابل دسترسی خواهند بود.
+            </p>
+          )}
           {(
             [
               ["featuredVisible", "پیشنهاد سردبیر"],
@@ -108,6 +114,7 @@ export default function BlogSettingsForm({
           <p className="text-xs leading-6 text-muted-foreground">
             اولویت نمایش از بالا به پایین است. جایگاه‌های خالی با مقاله‌های جدید
             پر می‌شوند. پیش‌نویس‌ها و مقاله‌های منتشرنشده نمایش داده نمی‌شوند.
+            انتخاب مقاله در این بخش، آن را منتشر نمی‌کند.
           </p>
           {Array.from({ length: 6 }, (_, i) => (
             <label key={i} className="block space-y-2 text-xs">
@@ -124,9 +131,19 @@ export default function BlogSettingsForm({
                 {posts.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.title}
+                    {p.published ? "" : " — هنوز منتشر نشده"}
                   </option>
                 ))}
               </select>
+              {value.featuredIds[i] &&
+                posts.some(
+                  (p) => p.id === value.featuredIds[i] && !p.published,
+                ) && (
+                  <p className="text-xs leading-6 text-orange-600">
+                    این مقاله هنوز منتشر نشده است؛ ابتدا آن را از ویرایشگر منتشر
+                    کنید.
+                  </p>
+                )}
             </label>
           ))}
         </section>

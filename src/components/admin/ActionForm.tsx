@@ -1,5 +1,12 @@
 "use client";
-import { createContext, useContext, useState, useActionState } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useActionState,
+  useEffect,
+  useRef,
+} from "react";
 const BusyContext = createContext(false);
 export function useActionFormBusy() {
   return useContext(BusyContext);
@@ -17,6 +24,8 @@ export default function ActionForm({
   className = "",
   blocked = false,
   blockedMessage,
+  focusErrors = false,
+  additionalActions,
 }: {
   action: (state: ActionResult, data: FormData) => Promise<ActionResult>;
   children?: React.ReactNode;
@@ -25,9 +34,15 @@ export default function ActionForm({
   className?: string;
   blocked?: boolean;
   blockedMessage?: string;
+  focusErrors?: boolean;
+  additionalActions?: React.ReactNode;
 }) {
   const [uploads, setUploads] = useState(0);
   const [state, formAction, pending] = useActionState(action, {});
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (focusErrors && state.error && !pending) errorRef.current?.focus();
+  }, [state, pending, focusErrors]);
   return (
     <BusyContext.Provider value={pending || uploads > 0}>
       <UploadContext.Provider
@@ -60,6 +75,7 @@ export default function ActionForm({
                     ? "در حال ذخیره…"
                     : label}
               </button>
+              {additionalActions}
               {blocked && blockedMessage && (
                 <p role="status" className="text-xs text-muted-foreground">
                   {blockedMessage}
@@ -77,6 +93,8 @@ export default function ActionForm({
           </fieldset>
           {state.error && (
             <p
+              ref={errorRef}
+              tabIndex={-1}
               role="alert"
               className="mt-3 rounded-xl bg-destructive/10 p-3 text-sm leading-6 text-destructive"
             >

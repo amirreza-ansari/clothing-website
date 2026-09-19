@@ -3,7 +3,7 @@ import BlogNav from "@/components/admin/blog/BlogNav";
 import ActionForm from "@/components/admin/ActionForm";
 import { Pagination } from "@/components/blog/BlogUI";
 import { listPosts, blogMigrated } from "@/lib/blog/data";
-import { dateLabel, publicPost } from "@/lib/blog/content";
+import { dateLabel, publicationMessage, publicPost } from "@/lib/blog/content";
 import { changePostStatus } from "@/app/admin/blog-actions";
 export const dynamic = "force-dynamic";
 export default async function Page({
@@ -41,8 +41,8 @@ export default async function Page({
           role="alert"
           className="mb-6 rounded-xl bg-orange-500/10 p-4 text-sm"
         >
-          انتقال مقاله‌های قبلی هنوز انجام نشده است. پیش از انتشار، فرمان انتقال
-          وبلاگ را طبق راهنمای استقرار اجرا کنید.
+          مقاله‌های قبلی با اولین ذخیره مقاله به‌صورت خودکار به بخش وبلاگ منتقل
+          می‌شوند.
         </p>
       )}
       <form className="mb-6 flex flex-wrap gap-3">
@@ -83,6 +83,11 @@ export default async function Page({
                 {publicPost(post) ? "منتشرشده" : labels[post.status]} ·{" "}
                 {dateLabel(post.publishAt)} · {post.author}
               </p>
+              {!publicPost(post) && (
+                <p className="mt-2 max-w-xl text-xs leading-6 text-muted-foreground">
+                  {publicationMessage(post)}
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap gap-2">
               <Link className="admin-secondary" href={`/admin/blog/${post.id}`}>
@@ -95,6 +100,15 @@ export default async function Page({
               >
                 پیش‌نمایش
               </Link>
+              {publicPost(post) && (
+                <Link
+                  className="admin-secondary"
+                  href={`/blog/${encodeURIComponent(post.slug)}`}
+                  target="_blank"
+                >
+                  مشاهده در سایت
+                </Link>
+              )}
               <ActionForm
                 action={changePostStatus}
                 label={
@@ -107,6 +121,7 @@ export default async function Page({
                 }
               >
                 <input type="hidden" name="id" value={post.id} />
+                <input type="hidden" name="version" value={post.updatedAt} />
                 <input
                   type="hidden"
                   name="status"

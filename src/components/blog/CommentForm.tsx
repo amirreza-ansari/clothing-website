@@ -1,7 +1,8 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { submitBlogComment } from "@/app/blog/actions";
 export default function CommentForm({ postId }: { postId: string }) {
+  const [fields, setFields] = useState({ name: "", email: "", text: "" });
   const [state, action, pending] = useActionState(submitBlogComment, {});
   return (
     <form
@@ -22,7 +23,15 @@ export default function CommentForm({ postId }: { postId: string }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <label>
           نام شما
-          <input name="name" required maxLength={100} autoComplete="name" />
+          <input
+            name="name"
+            required
+            maxLength={100}
+            autoComplete="name"
+            value={fields.name}
+            onChange={(e) => setFields({ ...fields, name: e.target.value })}
+            disabled={pending || !!state.success}
+          />
         </label>
         <label>
           ایمیل (اختیاری)
@@ -32,12 +41,23 @@ export default function CommentForm({ postId }: { postId: string }) {
             dir="ltr"
             maxLength={254}
             autoComplete="email"
+            value={fields.email}
+            onChange={(e) => setFields({ ...fields, email: e.target.value })}
+            disabled={pending || !!state.success}
           />
         </label>
       </div>
       <label className="mt-4 block">
         متن دیدگاه
-        <textarea name="text" required maxLength={3000} rows={5} />
+        <textarea
+          name="text"
+          required
+          maxLength={3000}
+          rows={5}
+          value={fields.text}
+          onChange={(e) => setFields({ ...fields, text: e.target.value })}
+          disabled={pending || !!state.success}
+        />
       </label>
       <button
         className="admin-button mt-4"

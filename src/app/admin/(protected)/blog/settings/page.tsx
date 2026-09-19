@@ -3,12 +3,13 @@ import BlogSettingsForm from "@/components/admin/blog/BlogSettingsForm";
 import { getBlogSettings } from "@/lib/blog/data";
 import { connectDB } from "@/lib/db";
 import { BlogPostModel } from "@/models/Blog";
+import { publicPost } from "@/lib/blog/content";
 export default async function Page() {
   await connectDB();
   const [settings, posts] = await Promise.all([
     getBlogSettings(),
     BlogPostModel.find({ status: { $ne: "trash" } })
-      .select("title")
+      .select("title status publishAt")
       .sort({ title: 1 })
       .lean(),
   ]);
@@ -21,6 +22,10 @@ export default async function Page() {
         posts={posts.map((p) => ({
           id: String(p._id),
           title: String(p.title),
+          published: publicPost({
+            status: p.status,
+            publishAt: p.publishAt?.toISOString() ?? "",
+          }),
         }))}
       />
     </>

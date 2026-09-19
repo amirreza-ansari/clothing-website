@@ -3,7 +3,12 @@ import { revalidatePath } from "next/cache";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { connectDB } from "@/lib/db";
 import { AdminInputError, slugField } from "@/lib/admin-validation";
-import { field, validatePost, validateSettings } from "@/lib/blog/content";
+import {
+  field,
+  publicationMessage,
+  validatePost,
+  validateSettings,
+} from "@/lib/blog/content";
 import {
   BlogPostModel,
   BlogCategoryModel,
@@ -45,6 +50,7 @@ export async function saveBlogPost(
 ): Promise<
   ActionResult & {
     id?: string;
+    slug?: string;
     version?: string;
     publishAt?: string;
     status?: BlogStatus;
@@ -56,6 +62,10 @@ export async function saveBlogPost(
     // Completed migrations are a read-only no-op on subsequent saves.
     await migrateBlog();
     const raw = payload(data);
+    if (data.get("intent") === "publish") {
+      raw.status = "published";
+      raw.publishAt = "";
+    }
     const id = String(data.get("id") ?? "");
     const current = id ? await BlogPostModel.findById(id) : null;
     if (id && !current) throw new AdminInputError("مقاله یافت نشد.");
@@ -82,8 +92,9 @@ export async function saveBlogPost(
         throw new AdminInputError("مقاله تغییر کرده است. صفحه را تازه کنید.");
       refresh();
       return {
-        success: "مقاله ذخیره شد.",
+        success: `مقاله ذخیره شد. ${publicationMessage({ status: result.status as BlogStatus, publishAt: result.publishAt?.toISOString() ?? "" })}`,
         id,
+        slug: result.slug,
         version: result.updatedAt.toISOString(),
         publishAt: result.publishAt?.toISOString() ?? "",
         status: result.status as BlogStatus,
@@ -95,8 +106,9 @@ export async function saveBlogPost(
     });
     refresh();
     return {
-      success: "مقاله ساخته شد.",
+      success: `مقاله ساخته شد. ${publicationMessage({ status: created.status as BlogStatus, publishAt: created.publishAt?.toISOString() ?? "" })}`,
       id: String(created._id),
+      slug: created.slug,
       version: created.updatedAt.toISOString(),
       publishAt: created.publishAt?.toISOString() ?? "",
       status: created.status as BlogStatus,
@@ -114,10 +126,17 @@ export async function changePostStatus(
     const status = String(data.get("status"));
     if (!["draft", "trash"].includes(status))
       throw new AdminInputError("وضعیت معتبر نیست.");
-    await BlogPostModel.updateOne(
-      { _id: String(data.get("id")) },
+    const version = new Date(String(data.get("version") ?? ""));
+    if (!Number.isFinite(version.getTime()))
+      throw new AdminInputError("نسخه مقاله معتبر نیست. صفحه را تازه کنید.");
+    const result = await BlogPostModel.updateOne(
+      { _id: String(data.get("id")), updatedAt: version },
       { $set: { status } },
     );
+    if (!result.matchedCount)
+      throw new AdminInputError(
+        "مقاله تغییر کرده یا حذف شده است. صفحه را تازه کنید.",
+      );
     refresh();
     return {
       success:

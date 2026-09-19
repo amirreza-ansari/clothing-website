@@ -111,7 +111,7 @@ export async function listPosts({
   status = "",
 } = {}) {
   page = Math.max(1, Math.min(10000, Math.floor(Number(page)) || 1));
-  limit = Math.max(1, Math.min(48, limit));
+  limit = Math.max(1, Math.min(48, Math.floor(Number(limit)) || 12));
   const search = normalizeSearch(q.slice(0, 150));
   if (!admin && !(await blogMigrated())) {
     let posts = (await legacyFallback()).filter(
@@ -123,6 +123,7 @@ export async function listPosts({
       );
     if (category || tag) posts = [];
     const total = posts.length;
+    page = Math.min(page, Math.max(1, Math.ceil(total / limit)));
     return {
       posts: posts.slice((page - 1) * limit, page * limit),
       total,
@@ -147,14 +148,13 @@ export async function listPosts({
     };
   if (category) filter.categoryId = category;
   if (tag) filter.tags = tag;
-  const [rows, total] = await Promise.all([
-    BlogPostModel.find(filter)
-      .sort({ publishAt: -1, _id: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean(),
-    BlogPostModel.countDocuments(filter),
-  ]);
+  const total = await BlogPostModel.countDocuments(filter);
+  page = Math.min(page, Math.max(1, Math.ceil(total / limit)));
+  const rows = await BlogPostModel.find(filter)
+    .sort(admin ? { updatedAt: -1, _id: -1 } : { publishAt: -1, _id: -1 })
+    .skip((page - 1) * limit)
+    .limit(limit)
+    .lean();
   return {
     posts: await withCounts(rows.map((row) => serializePost(row))),
     total,

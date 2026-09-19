@@ -54,11 +54,14 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
     popularPosts(settings.sidebarLimit),
   ]);
   const filtered = Boolean(q || category || tag);
+  const all = value("all") === "1" || Number(value("page")) > 1;
+  const showLatest = settings.latestVisible || filtered || all;
   function pageHref(page: number) {
     const p = new URLSearchParams();
     if (q) p.set("q", q);
     if (category) p.set("category", category);
     if (tag) p.set("tag", tag);
+    if (all) p.set("all", "1");
     p.set("page", String(page));
     return `/blog?${p}`;
   }
@@ -96,16 +99,20 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
             <ArrowLeft size={15} />
           </Link>
         </header>
-        {!filtered && result.page === 1 && settings.featuredVisible && (
+        {!filtered && !all && result.page === 1 && settings.featuredVisible && (
           <FeaturedGrid posts={featured} title={settings.featuredTitle} />
         )}
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
           <section className="min-w-0">
-            {(settings.latestVisible || filtered) && (
+            {showLatest && (
               <SectionTitle
                 label={`${result.total.toLocaleString("fa-IR")} مقاله`}
               >
-                {filtered ? "نتایج جستجو" : settings.latestTitle}
+                {filtered
+                  ? "نتایج جستجو"
+                  : all
+                    ? "همه مقالات"
+                    : settings.latestTitle}
               </SectionTitle>
             )}
             <form className="mb-5 flex flex-wrap gap-3" action="/blog">
@@ -134,8 +141,14 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
                 ))}
               </select>
               {tag && <input type="hidden" name="tag" value={tag} />}
+              <input type="hidden" name="all" value="1" />
               <button className="admin-button">جستجو</button>
             </form>
+            {!showLatest && (
+              <Link href="/blog?all=1" className="admin-secondary mb-5">
+                همه مقالات
+              </Link>
+            )}
             {filtered && (
               <div className="mb-5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                 <span>{tag ? `برچسب: ${tag}` : "فیلتر فعال"}</span>
@@ -144,7 +157,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
                 </Link>
               </div>
             )}
-            {(settings.latestVisible || filtered) &&
+            {showLatest &&
               (result.posts.length ? (
                 <div className="grid gap-4 xl:grid-cols-2">
                   {result.posts.map((post) => (
@@ -160,7 +173,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
               ) : (
                 <EmptyBlog />
               ))}
-            {(settings.latestVisible || filtered) && (
+            {showLatest && (
               <Pagination
                 page={result.page}
                 pages={result.pages}

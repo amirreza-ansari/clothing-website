@@ -70,6 +70,20 @@ export function publicPost(
     new Date(post.publishAt).getTime() <= now.getTime()
   );
 }
+export function publicationMessage(
+  post: Pick<BlogPost, "status" | "publishAt">,
+  now = new Date(),
+) {
+  if (post.status === "draft")
+    return "پیش‌نویس است و در وبلاگ نمایش داده نمی‌شود. برای نمایش عمومی، «انتشار اکنون» را بزنید.";
+  if (post.status === "trash")
+    return "در زباله‌دان است و در وبلاگ نمایش داده نمی‌شود.";
+  if (publicPost(post, now))
+    return "منتشر شده و برای بازدیدکنندگان وبلاگ قابل مشاهده است.";
+  if (post.publishAt && new Date(post.publishAt) > now)
+    return `از ${new Intl.DateTimeFormat("fa-IR", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(post.publishAt))} به وقت تهران در وبلاگ نمایش داده می‌شود.`;
+  return "زمان انتشار ثبت نشده است؛ برای نمایش در وبلاگ، «انتشار اکنون» را بزنید.";
+}
 export function dateLabel(value: string) {
   return value
     ? new Intl.DateTimeFormat("fa-IR", {
@@ -305,6 +319,20 @@ export function validatePost(
   previous?: Pick<BlogPost, "publishAt" | "status">,
   now = new Date(),
 ) {
+  function postField(
+    value: unknown,
+    label: string,
+    max: number,
+    required = false,
+  ) {
+    if (typeof value !== "string" || (required && !value.trim()))
+      throw new AdminInputError(`${label} را وارد کنید.`);
+    if (value.length > max)
+      throw new AdminInputError(
+        `${label} باید حداکثر ${max.toLocaleString("fa-IR")} نویسه باشد.`,
+      );
+    return value.trim();
+  }
   const body = validateBody(raw.body);
   let status = String(raw.status);
   if (!["draft", "published", "scheduled", "trash"].includes(status))
@@ -338,16 +366,16 @@ export function validatePost(
   if (!Array.isArray(raw.tags) || raw.tags.length > 20)
     throw new AdminInputError("حداکثر ۲۰ برچسب مجاز است.");
   return {
-    title: field(raw.title, 180, true),
+    title: postField(raw.title, "عنوان مقاله", 180, true),
     slug: slugField(raw.slug),
-    summary: field(raw.summary, 1000, status !== "draft"),
+    summary: postField(raw.summary, "خلاصه مقاله", 1000, status !== "draft"),
     body,
     searchText: normalizeSearch(
       `${raw.title} ${raw.summary} ${plainText(body)} ${raw.tags.join(" ")}`,
     ),
     cover: safeLink(field(raw.cover ?? "", 2000)),
     coverAlt: field(raw.coverAlt ?? "", 250),
-    author: field(raw.author, 120, true),
+    author: postField(raw.author, "نام نویسنده", 120, true),
     authorBio: field(raw.authorBio ?? "", 1000),
     categoryId: field(raw.categoryId ?? "", 100),
     tags: [...new Set(raw.tags.map((t) => field(t, 60, true)))],
