@@ -142,10 +142,18 @@ If installation fails before the Next.js build, check the remote Node/npm versio
 in the deployment log first. An `EBADENGINE` warning showing Node 22 means the
 Node 24 configuration was not applied. Keep the committed `package-lock.json`;
 deleting it changes dependency resolution and does not diagnose npm's
-`Exit handler never called!` error. If that error persists on Node 24, retry with
-`liara deploy --debug` and obtain the npm debug log named in the remote output
-through Liara support. Check that log for the underlying failure before changing
-the registry, build location, or dependencies.
+`Exit handler never called!` error.
+
+The install failure also occurred on the Node 24 builder while using Liara's
+package mirror. `next.mirror=false` now bypasses that mirror; the same lockfile
+installed successfully from the public npm registry in a local Node 24 check.
+This is a diagnostic workaround, not confirmation of a mirror outage. Redeploy
+with `liara deploy --debug` and verify that the log no longer says
+`Using Liara mirror to install packages`. The Iran builder still needs network
+access to the public npm registry. If installation fails again, obtain the npm
+debug log named in the remote output through Liara support before changing the
+build location or dependencies. A local install does not verify the builder's
+network access or npm version.
 
 Attach the domain in Liara, apply the DNS records displayed there, issue TLS, and
 redirect HTTP and alternate hostnames to the canonical HTTPS origin. Confirm
