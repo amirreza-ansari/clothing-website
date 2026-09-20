@@ -1,16 +1,8 @@
 {
-  "platform": "next",
+  "app": "lapiran",
   "port": 3000,
-  "build": { "location": "germany" },
-  "next": { "nodeVersion": "24", "modifyConfig": false },
-  "healthCheck": {
-    "command": ["node", "scripts/healthcheck.mjs"],
-    "interval": 30000,
-    "timeout": 5000,
-    "startPeriod": 60000
+  "build": {
+    "location": "iran"
   },
-  "cron": [
-    "* * * * * node /app/scripts/cron-request.mjs fulfillment",
-    "*/5 * * * * node /app/scripts/cron-request.mjs pricing"
-  ]
+  "disks": []
 }
