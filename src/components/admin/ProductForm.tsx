@@ -15,6 +15,7 @@ import type {
   AdminProductFormInitial,
 } from "@/types/admin";
 import { formatToman } from "@/lib/format";
+import { calculateDynamicPrice, calculateFinalPrice, roundProductPrice } from "@/lib/price-rounding";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ interface ProductFormState {
   categoryId: string;
   pricingMode: ProductPricingMode;
   fixedPrice: string;
+  roundingZeros: number;
   currency: ProductPricingCurrency;
   foreignPrice: string;
   markupPercent: string;
@@ -61,6 +63,7 @@ const EMPTY_STATE: ProductFormState = {
   categoryId: "",
   pricingMode: "fixed",
   fixedPrice: "",
+  roundingZeros: 0,
   currency: "USD",
   foreignPrice: "",
   markupPercent: "0",
@@ -89,6 +92,7 @@ function toFormState(initial?: AdminProductFormInitial): ProductFormState {
     categoryId: initial.categoryId,
     pricingMode: initial.pricingMode,
     fixedPrice: initial.fixedPrice ? String(initial.fixedPrice) : "",
+    roundingZeros: initial.roundingZeros ?? 0,
     currency: initial.currency ?? "USD",
     foreignPrice: initial.foreignPrice ? String(initial.foreignPrice) : "",
     markupPercent: String(initial.markupPercent),
@@ -269,6 +273,7 @@ export function ProductForm({
       brand: state.brand,
       categoryId: state.categoryId,
       pricingMode: state.pricingMode,
+      roundingZeros: state.roundingZeros,
       fixedPrice: state.pricingMode === "fixed" ? parseNumber(state.fixedPrice) : 0,
       currency: state.pricingMode === "dynamic" ? state.currency : null,
       foreignPrice:
@@ -326,13 +331,19 @@ export function ProductForm({
       ? (fxStatus?.rates[state.currency] ?? null)
       : null;
   const previewPrice =
-    liveRate !== null && Number.isFinite(parseNumber(state.foreignPrice))
-      ? Math.round(
-          parseNumber(state.foreignPrice) *
-            liveRate *
-            (1 + (parseNumber(state.markupPercent) || 0) / 100),
-        )
-      : null;
+    state.pricingMode === "fixed"
+      ? state.fixedPrice !== "" && Number.isFinite(parseNumber(state.fixedPrice))
+        ? roundProductPrice(parseNumber(state.fixedPrice), state.roundingZeros)
+        : null
+      : liveRate !== null && Number.isFinite(parseNumber(state.foreignPrice))
+        ? calculateDynamicPrice(
+            parseNumber(state.foreignPrice), liveRate,
+            parseNumber(state.markupPercent) || 0, state.roundingZeros,
+          )
+        : null;
+
+  const previewFinalPrice = previewPrice === null ? null
+    : calculateFinalPrice(previewPrice, parseNumber(state.discountPercent), state.roundingZeros);
 
   const availableBrands = brands.filter((brand) =>
     (brand.active && brandMatchesCategory(brand, state.categoryId, brandCategories))
@@ -549,26 +560,53 @@ export function ProductForm({
                   onChange={(event) => updateField("markupPercent", event.target.value)}
                 />
               </div>
-
-              <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 sm:col-span-3">
-                <div className="text-sm font-bold text-foreground">پیش‌نمایش قیمت پویا</div>
-                {liveRate !== null && previewPrice !== null ? (
-                  <div className="mt-2 text-lg font-black text-primary">
-                    {formatToman(previewPrice)}
-                  </div>
-                ) : (
-                  <div className="mt-2 text-sm text-muted-foreground">
-                    {fxError ?? "در حال دریافت نرخ زنده..."}
-                  </div>
-                )}
-                {liveRate !== null ? (
-                  <div className="mt-1 text-xs text-muted-foreground" dir="ltr">
-                    1 {state.currency} = {liveRate.toLocaleString("en-US")}
-                  </div>
-                ) : null}
-              </div>
             </div>
           )}
+
+          <div className="space-y-2">
+            <Label htmlFor="roundingZeros">تعداد صفرهای گرد کردن قیمت</Label>
+            <select
+              id="roundingZeros"
+              className={inputClass}
+              value={state.roundingZeros}
+              onChange={(event) => updateField("roundingZeros", Number(event.target.value))}
+              aria-describedby="rounding-help"
+            >
+              <option value={0}>بدون گرد کردن</option>
+              {[1, 2, 3, 4, 5].map((zeros) => (
+                <option key={zeros} value={zeros}>
+                  {zeros.toLocaleString("fa-IR")} صفر — نزدیک‌ترین {(10 ** zeros).toLocaleString("fa-IR")} تومان
+                </option>
+              ))}
+            </select>
+            <p id="rounding-help" className="text-xs text-muted-foreground">
+              قیمت پایه و قیمت نهایی پس از تخفیف گرد می‌شوند. مثلاً با ۲ صفر، ۹۸٬۷۴۳٬۵۳۳ به ۹۸٬۷۴۳٬۵۰۰ تومان تبدیل می‌شود. مقدار نیمه به بالا گرد می‌شود.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-primary/15 bg-primary/5 p-4" aria-live="polite">
+            <div className="text-sm font-bold text-foreground">پیش‌نمایش قیمت پایه</div>
+            {previewPrice !== null ? (
+              <div className="mt-2 text-lg font-black text-primary">
+                {formatToman(previewPrice)}
+              </div>
+            ) : (
+              <div className="mt-2 text-sm text-muted-foreground">
+                {state.pricingMode === "fixed" ? "قیمت محصول را وارد کنید." : fxError ?? "در حال دریافت نرخ زنده..."}
+              </div>
+            )}
+            {liveRate !== null ? (
+              <div className="mt-1 text-xs text-muted-foreground" dir="ltr">
+                1 {state.currency} = {liveRate.toLocaleString("en-US")}
+              </div>
+            ) : null}
+            {previewFinalPrice !== null && parseNumber(state.discountPercent) > 0 ? (
+              <div className="mt-3 border-t border-primary/15 pt-3">
+                <div className="text-sm font-bold">قیمت نهایی پس از تخفیف و گرد کردن</div>
+                <div className="mt-2 text-lg font-black text-primary">{formatToman(previewFinalPrice)}</div>
+              </div>
+            ) : null}
+          </div>
         </CardContent>
       </Card>
 
@@ -762,7 +800,7 @@ export function ProductForm({
       <ProductBlogGenerator productId={savedId} disabled={submitting || imagesUploading || Boolean(aiBusy)}
         onSave={saveProduct} onBusyChange={setGenerationBusy} />
       <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border bg-card/95 p-4 shadow-xl backdrop-blur">
-        <div className="me-auto hidden sm:block"><p className="text-sm font-bold">{state.name || "محصول جدید"}</p><p className="mt-1 text-xs text-muted-foreground">{state.pricingMode === "fixed" && state.fixedPrice ? formatToman(parseNumber(state.fixedPrice)) : previewPrice !== null ? formatToman(previewPrice) : "اطلاعات را تکمیل و ذخیره کنید"}</p></div>
+        <div className="me-auto hidden sm:block"><p className="text-sm font-bold">{state.name || "محصول جدید"}</p><p className="mt-1 text-xs text-muted-foreground">{previewFinalPrice !== null ? formatToman(previewFinalPrice) : "اطلاعات را تکمیل و ذخیره کنید"}</p></div>
         <Button
           type="button"
           variant="outline"

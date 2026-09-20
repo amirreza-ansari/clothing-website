@@ -41,6 +41,7 @@ export interface AdminProductFormInitial {
   categoryId: string;
   pricingMode: ProductPricingMode;
   fixedPrice: number;
+  roundingZeros: number;
   currency: ProductPricingCurrency | null;
   foreignPrice: number;
   markupPercent: number;

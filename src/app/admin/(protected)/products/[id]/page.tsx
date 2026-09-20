@@ -1,5 +1,6 @@
 import { getAdminBrands, getBrandCategories } from "@/lib/brands";
 import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
@@ -42,6 +43,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
     currency: pricing.currency,
     foreignPrice: pricing.foreignPrice,
     markupPercent: pricing.markupPercent,
+    roundingZeros: pricing.roundingZeros,
     discountPercent: Number(product.discountPercent ?? 0),
     stock: Number(product.stock ?? 0),
     images: (product.images ?? []).map(String),
@@ -66,9 +68,17 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
           <h1 className="text-2xl font-black text-foreground">ویرایش محصول</h1>
           <p className="mt-1 text-sm text-muted-foreground">{product.name}</p>
         </div>
-        <Button asChild variant="outline">
-          <Link href="/admin/products">بازگشت به محصولات</Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline">
+            <Link href={`/product/${encodeURIComponent(product.slug)}`} target="_blank" rel="noopener noreferrer" title="مشاهده محصول در زبانه جدید">
+              <ExternalLink className="size-4" aria-hidden="true" />
+              مشاهده محصول
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/admin/products">بازگشت به محصولات</Link>
+          </Button>
+        </div>
       </div>
 
       <ProductForm brands={brands} brandCategories={brandCategories} categories={categories} initial={initial} />

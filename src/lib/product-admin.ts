@@ -3,6 +3,7 @@ import "server-only";
 import { Types } from "mongoose";
 import { getCurrencyRates } from "@/lib/services/nerkh-api";
 import { calculateDynamicPrice, serializePricing } from "@/lib/pricing";
+import { roundProductPrice } from "@/lib/price-rounding";
 import { PRODUCT_BADGES } from "@/types/product";
 import { getSpecAttributes } from "@/lib/product-specs";
 import type {
@@ -21,6 +22,7 @@ export type AdminProductInput = {
   categoryId: string;
   pricingMode: ProductPricingMode;
   fixedPrice: number;
+  roundingZeros: number;
   currency: ProductPricingCurrency | null;
   foreignPrice: number;
   markupPercent: number;
@@ -164,6 +166,9 @@ export function parseAdminProductInput(value: unknown): AdminProductInput {
     brand: parseBrand(value.brand),
     categoryId,
     pricingMode,
+    roundingZeros: numberInRange(value.roundingZeros ?? 0, "تعداد صفرهای گرد کردن قیمت", {
+      min: 0, max: 5, integer: true,
+    }),
     fixedPrice:
       pricingMode === "fixed"
         ? numberInRange(value.fixedPrice, "قیمت ثابت")
@@ -196,12 +201,13 @@ export async function resolveProductPrice(
 ): Promise<{ price: number; pricing: ProductPricing }> {
   if (input.pricingMode === "fixed") {
     return {
-      price: input.fixedPrice,
+      price: roundProductPrice(input.fixedPrice, input.roundingZeros),
       pricing: {
         mode: "fixed",
         currency: null,
         foreignPrice: 0,
         markupPercent: 0,
+        roundingZeros: input.roundingZeros,
         fxRate: null,
         fxUpdatedAt: null,
       },
@@ -216,12 +222,13 @@ export async function resolveProductPrice(
   }
 
   return {
-    price: calculateDynamicPrice(input.foreignPrice, rate, input.markupPercent),
+    price: calculateDynamicPrice(input.foreignPrice, rate, input.markupPercent, input.roundingZeros),
     pricing: {
       mode: "dynamic",
       currency: input.currency,
       foreignPrice: input.foreignPrice,
       markupPercent: input.markupPercent,
+      roundingZeros: input.roundingZeros,
       fxRate: rate,
       fxUpdatedAt: fetchedAt.toISOString(),
     },
@@ -261,6 +268,7 @@ export function serializeAdminProduct(product: {
         : null,
     foreignPrice: Number(product.pricing?.foreignPrice ?? 0),
     markupPercent: Number(product.pricing?.markupPercent ?? 0),
+    roundingZeros: serializePricing(product.pricing).roundingZeros,
     discountPercent: product.discountPercent,
     stock: product.stock,
     images: product.images ?? [],

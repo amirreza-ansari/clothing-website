@@ -6,7 +6,7 @@ import { serializeProduct } from "@/lib/catalog/serialize";
 import { MAX_BLOG_PRODUCTS, normalizeSearch } from "./content";
 import type { BlogProduct } from "@/types/blog";
 
-const projection = "name slug images price discountPercent stock reservedStock";
+const projection = "name slug images price discountPercent pricing stock reservedStock";
 function card(row: Record<string, unknown>): BlogProduct {
   const product = serializeProduct(row);
   return {

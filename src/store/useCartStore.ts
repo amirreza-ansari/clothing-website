@@ -15,6 +15,7 @@ interface CartState {
     options?: { giftWrap?: boolean },
   ) => void;
   removeItem: (productId: string) => void;
+  syncPrices: (products: Pick<CartProductInput, "productId" | "originalPrice" | "finalPrice" | "discountPercent">[]) => void;
   updateQuantity: (productId: string, newQuantity: number) => void;
   toggleGiftWrap: (productId: string) => void;
   clearCart: () => void;
@@ -82,6 +83,18 @@ export const useCartStore = create<CartState>()(
           };
 
           return { items: [...state.items, newItem] };
+        }),
+
+      syncPrices: (products) =>
+        set((state) => {
+          const prices = new Map(products.map((product) => [product.productId, product]));
+          return {
+            items: state.items.map((item) => {
+              const price = prices.get(item.productId);
+              return price ? { ...item, originalPrice: price.originalPrice,
+                finalPrice: price.finalPrice, discountPercent: price.discountPercent } : item;
+            }),
+          };
         }),
 
       removeItem: (productId) =>

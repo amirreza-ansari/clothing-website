@@ -62,15 +62,22 @@ const SORT_STAGES: Record<SortOption, Record<string, 1 | -1>> = {
 };
 
 export const FINAL_PRICE_EXPRESSION = {
-  $round: [
-    {
+  // Match Math.round's halfway-up rule; MongoDB $round uses halfway-to-even.
+  $let: {
+    vars: { increment: { $pow: [10, { $ifNull: ["$pricing.roundingZeros", 0] }] } },
+    in: {
       $multiply: [
-        "$price",
-        { $subtract: [1, { $divide: ["$discountPercent", 100] }] },
+        { $floor: { $add: [
+          { $divide: [
+            { $multiply: ["$price", { $subtract: [1, { $divide: [{ $ifNull: ["$discountPercent", 0] }, 100] }] }] },
+            "$$increment",
+          ] },
+          0.5,
+        ] } },
+        "$$increment",
       ],
     },
-    0,
-  ],
+  },
 };
 
 function parseCsv(param: string | null, normalize = true): string[] {

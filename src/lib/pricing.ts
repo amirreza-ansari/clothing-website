@@ -3,6 +3,8 @@ import "server-only";
 import { connectDB } from "@/lib/db";
 import { ProductModel } from "@/models/Product";
 import { getCurrencyRates } from "@/lib/services/nerkh-api";
+import { calculateDynamicPrice } from "@/lib/price-rounding";
+export { calculateDynamicPrice } from "@/lib/price-rounding";
 import type {
   ProductPricing,
   ProductPricingCurrency,
@@ -14,6 +16,7 @@ export const DEFAULT_PRICING: ProductPricing = {
   currency: null,
   foreignPrice: 0,
   markupPercent: 0,
+  roundingZeros: 0,
   fxRate: null,
   fxUpdatedAt: null,
 };
@@ -23,6 +26,7 @@ interface PricingLike {
   currency?: unknown;
   foreignPrice?: unknown;
   markupPercent?: unknown;
+  roundingZeros?: unknown;
   fxRate?: unknown;
   fxUpdatedAt?: unknown;
 }
@@ -38,6 +42,7 @@ export function serializePricing(pricing?: PricingLike | null): ProductPricing {
   const mode: ProductPricingMode = pricing.mode === "dynamic" ? "dynamic" : "fixed";
   const currency =
     pricing.currency === "USD" || pricing.currency === "AED" ? pricing.currency : null;
+  const roundingZeros = toNumber(pricing.roundingZeros, 0);
   const fxUpdatedAt =
     pricing.fxUpdatedAt instanceof Date
       ? pricing.fxUpdatedAt.toISOString()
@@ -50,18 +55,11 @@ export function serializePricing(pricing?: PricingLike | null): ProductPricing {
     currency,
     foreignPrice: toNumber(pricing.foreignPrice, 0),
     markupPercent: toNumber(pricing.markupPercent, 0),
+    roundingZeros: Number.isInteger(roundingZeros) && roundingZeros >= 0 && roundingZeros <= 5
+      ? roundingZeros : 0,
     fxRate: pricing.fxRate == null ? null : toNumber(pricing.fxRate, 0),
     fxUpdatedAt,
   };
-}
-
-/** Converts a foreign-currency price into whole Tomans. */
-export function calculateDynamicPrice(
-  foreignPrice: number,
-  fxRate: number,
-  markupPercent: number,
-): number {
-  return Math.max(0, Math.round(foreignPrice * fxRate * (1 + markupPercent / 100)));
 }
 
 interface UpdateOptions {
@@ -94,7 +92,7 @@ async function updateProductsWithRates(
 
     if (!currency || !rate || foreignPrice <= 0) return [];
 
-    const price = calculateDynamicPrice(foreignPrice, rate, markupPercent);
+    const price = calculateDynamicPrice(foreignPrice, rate, markupPercent, serializePricing(pricing).roundingZeros);
 
     return [
       {

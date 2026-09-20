@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     await connectDB();
     // Suggestions use stored prices; the product page refreshes dynamic prices.
     const products = await ProductModel.find({ $and: conditions })
-      .select("name slug brand images price discountPercent stock reservedStock rating specs warranty badges colors")
+      .select("name slug brand images price discountPercent pricing stock reservedStock rating specs warranty badges colors")
       .sort({ rating: -1, _id: 1 }).limit(6).maxTimeMS(3000).lean();
     return NextResponse.json(products.map((product) => serializeProduct(product)), {
       headers: { "Cache-Control": "no-store" },

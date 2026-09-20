@@ -5,6 +5,7 @@ import { connectDB } from "@/lib/db";
 import { CategoryModel } from "@/models/Category";
 import { ProductModel } from "@/models/Product";
 import { serializePricing } from "@/lib/pricing";
+import { calculateFinalPrice } from "@/lib/price-rounding";
 import { AdminProductList } from "@/components/admin/AdminProductList";
 import { Button } from "@/components/ui/button";
 import type { AdminProductListItem } from "@/types/admin";
@@ -59,7 +60,7 @@ export default async function AdminProductsPage({
       categoryName:
         categoryNames.get(product.categoryId.toString()) ?? "نامشخص",
       price,
-      finalPrice: Math.round(price * (1 - discountPercent / 100)),
+      finalPrice: calculateFinalPrice(price, discountPercent, pricing.roundingZeros),
       stock: Number(product.stock ?? 0),
       reservedStock: Number(product.reservedStock ?? 0),
       image: product.images[0] ?? "",

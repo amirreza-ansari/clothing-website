@@ -4,7 +4,8 @@ import { getCategoryAncestors } from "@/lib/catalog/categories";
 import { connectDB } from "@/lib/db";
 import { CategoryModel } from "@/models/Category";
 import { ProductModel } from "@/models/Product";
-import { ensureFreshDynamicProductPrices } from "@/lib/pricing";
+import { ensureFreshDynamicProductPrices, serializePricing } from "@/lib/pricing";
+import { calculateFinalPrice } from "@/lib/price-rounding";
 import type { BreadcrumbItem, ProductColor, ProductDetail } from "@/types/product-detail";
 
 async function getBreadcrumbs(productName: string, categoryId: unknown): Promise<BreadcrumbItem[]> {
@@ -42,7 +43,8 @@ function mapProduct(
 ): ProductDetail {
   const price = Number(product.price ?? 0);
   const discountPercent = Number(product.discountPercent ?? 0);
-  const finalPrice = Math.round(price * (1 - discountPercent / 100));
+  const pricing = serializePricing(product.pricing as Parameters<typeof serializePricing>[0]);
+  const finalPrice = calculateFinalPrice(price, discountPercent, pricing.roundingZeros);
   const specs = getProductSpecItems(product.specs);
   const images = Array.isArray(product.images)
     ? product.images.map((image) => String(image))
@@ -79,4 +81,3 @@ export async function getProductDetail(slug: string): Promise<ProductDetail | nu
   const breadcrumbs = await getBreadcrumbs(product.name, product.categoryId);
   return mapProduct(product as unknown as Record<string, unknown>, breadcrumbs);
 }
-

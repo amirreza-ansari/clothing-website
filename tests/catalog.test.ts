@@ -34,6 +34,22 @@ test("cart blocks unavailable products and bounds invalid quantities", () => {
   useCartStore.getState().clearCart();
 });
 
+test("saved carts replace stale discounted prices without losing quantity or gift wrap", () => {
+  const product: CartProductInput = { productId: "rounded", slug: "rounded", name: "محصول", englishName: "",
+    brand: "ASUS", image: "", stock: 5, originalPrice: 98743500, finalPrice: 91831455,
+    discountPercent: 7, warranty: "", specs: { cpu: "", ram: "", storage: "", gpu: "", screenSize: "" } };
+  useCartStore.getState().clearCart();
+  useCartStore.getState().addItem(product, 2, { giftWrap: true });
+  useCartStore.getState().syncPrices([{ productId: "rounded", originalPrice: 98743500, finalPrice: 91831500, discountPercent: 7 }]);
+  assert.equal(useCartStore.getState().items[0].finalPrice, 91831500);
+  assert.equal(useCartStore.getState().items[0].quantity, 2);
+  assert.equal(useCartStore.getState().items[0].giftWrap, true);
+  assert.equal(useCartStore.getState().finalPrice(), 183663000);
+  useCartStore.getState().removeItem("rounded");
+  useCartStore.getState().syncPrices([{ productId: "rounded", originalPrice: 98743500, finalPrice: 91831500, discountPercent: 7 }]);
+  assert.equal(useCartStore.getState().items.length, 0, "A late response must not restore removed items");
+});
+
 test("a database outage never returns a purchasable demo product", async () => {
   const { getProductDetail } = await import("../src/lib/catalog/product-detail");
   const original = process.env.MONGODB_URI;

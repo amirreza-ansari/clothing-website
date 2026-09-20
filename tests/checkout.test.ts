@@ -117,3 +117,12 @@ test("paid orders awaiting fulfillment review still report payment success with 
   assert.equal(result.isPaid, true);
   assert.match(result.message!, /آماده‌سازی سفارش نیاز به بررسی دارد/);
 });
+
+test("checkout charges the rounded discounted unit price from the database", async (t) => {
+  const product = new ProductModel({ price: 98743500, discountPercent: 7,
+    name: "محصول گرد شده", warranty: "اصالت کالا", pricing: { roundingZeros: 2 } });
+  t.mock.method(ProductModel, "findOne", async () => product);
+  const item = await resolveCheckoutItem({ productId: String(product._id), quantity: 3 });
+  assert.equal(item.price, 91831500);
+  assert.equal(item.qty, 3);
+});

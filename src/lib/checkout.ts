@@ -5,6 +5,7 @@ import { Types, type ClientSession } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/models/Order";
 import { ProductModel } from "@/models/Product";
+import { calculateFinalPrice } from "@/lib/price-rounding";
 import { UserModel, IRANIAN_MOBILE_REGEX } from "@/models/User";
 import { reserveOrder } from "@/lib/payment-lifecycle";
 export { markOrderPaidAfterZarinPal } from "@/lib/payment-lifecycle";
@@ -107,8 +108,8 @@ export async function resolveCheckoutItem(input: CheckoutItemInput, session?: Cl
     throw new AppError("محصول موردنظر یافت نشد.", 404);
   }
 
-  const finalPrice = Math.round(
-    product.price * (1 - product.discountPercent / 100),
+  const finalPrice = calculateFinalPrice(
+    product.price, product.discountPercent, product.pricing?.roundingZeros ?? 0,
   );
 
   return {

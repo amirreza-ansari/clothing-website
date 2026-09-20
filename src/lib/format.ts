@@ -1,3 +1,5 @@
+import { calculateFinalPrice } from "@/lib/price-rounding";
+
 const persianNumber = new Intl.NumberFormat("fa-IR");
 
 export function formatToman(amount: number): string {
@@ -10,12 +12,12 @@ export function formatNumber(num: number): string {
   return persianNumber.format(num);
 }
 
-export function formatPrice(price: number, discountPercent: number = 0): {
+export function formatPrice(price: number, discountPercent = 0, roundingZeros = 0): {
   original: string;
   final: string;
   discount: string;
 } {
-  const finalPrice = Math.round(price * (1 - discountPercent / 100));
+  const finalPrice = calculateFinalPrice(price, discountPercent, roundingZeros);
   return {
     original: formatToman(price),
     final: formatToman(finalPrice),

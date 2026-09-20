@@ -48,6 +48,8 @@ export interface ProductPricing {
   foreignPrice: number;
   /** Percentage markup applied on top of the FX conversion. */
   markupPercent: number;
+  /** Round base and discounted prices to the nearest 10^n Tomans; 0 disables rounding. */
+  roundingZeros: number;
   /** Last FX rate used to calculate the Toman price. */
   fxRate: number | null;
   /** Last time the dynamic Toman price was recalculated. */

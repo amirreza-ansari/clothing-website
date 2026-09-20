@@ -1,5 +1,6 @@
 import "server-only";
 import { serializePricing } from "@/lib/pricing";
+import { calculateFinalPrice } from "@/lib/price-rounding";
 import type { Product } from "@/types/product";
 import { getSpecAttributes } from "@/lib/product-specs";
 
@@ -9,6 +10,7 @@ export function serializeProduct(
 ): Product {
   const price = Number(product.price ?? 0);
   const discountPercent = Number(product.discountPercent ?? 0);
+  const pricing = serializePricing(product.pricing as Parameters<typeof serializePricing>[0]);
   const specs = (product.specs ?? {}) as Record<string, unknown>;
   const serializeDate = (value: unknown) =>
     value instanceof Date ? value.toISOString() : String(value ?? "");
@@ -20,7 +22,7 @@ export function serializeProduct(
     brand: product.brand as Product["brand"],
     price,
     discountPercent,
-    finalPrice: Math.round(price * (1 - discountPercent / 100)),
+    finalPrice: calculateFinalPrice(price, discountPercent, pricing.roundingZeros),
     stock: Math.max(0, Number(product.stock ?? 0) - Number(product.reservedStock ?? 0)),
     images: Array.isArray(product.images)
       ? product.images.map((image) => String(image))
@@ -43,9 +45,7 @@ export function serializeProduct(
       : [],
     rating: Number(product.rating ?? 0),
     isFavorite: favoriteProductIds.has(String(product._id)),
-    pricing: serializePricing(
-      product.pricing as Parameters<typeof serializePricing>[0],
-    ),
+    pricing,
     createdAt: serializeDate(product.createdAt),
     updatedAt: serializeDate(product.updatedAt),
   };

@@ -1,6 +1,7 @@
 import "server-only";
 import mongoose, { Schema, type InferSchemaType, type Model, type Types } from "mongoose";
 import { PRODUCT_BADGES } from "@/types/product";
+import { calculateFinalPrice } from "@/lib/price-rounding";
 
 const pricingSchema = new Schema(
   {
@@ -12,6 +13,8 @@ const pricingSchema = new Schema(
     foreignPrice: { type: Number, default: 0, min: 0 },
     /** Percentage markup applied on top of the FX conversion. */
     markupPercent: { type: Number, default: 0, min: 0 },
+    /** Number of trailing zeros in base and discounted Toman prices. */
+    roundingZeros: { type: Number, enum: [0, 1, 2, 3, 4, 5], default: 0 },
     /** Last FX rate used to calculate the Toman price. */
     fxRate: { type: Number, default: null },
     /** Last time the dynamic Toman price was recalculated. */
@@ -77,9 +80,9 @@ const productSchema = new Schema(
   },
 );
 
-/** Price after discount, rounded to whole Tomans. */
-productSchema.virtual("finalPrice").get(function () {
-  return Math.round(this.price * (1 - this.discountPercent / 100));
+/** Payable unit price after discount and the product's rounding preference. */
+productSchema.virtual("finalPrice").get(function roundedFinalPrice() {
+  return calculateFinalPrice(this.price, this.discountPercent, this.pricing?.roundingZeros ?? 0);
 });
 
 productSchema.index({ slug: 1 }, { unique: true });
@@ -96,11 +99,14 @@ export type ProductDocument = InferSchemaType<typeof productSchema> & {
 
 const cachedProductModel = mongoose.models.Product as Model<ProductDocument> | undefined;
 
-if (cachedProductModel && (Boolean(cachedProductModel.schema.path("brand").options.enum) || !cachedProductModel.schema.path("reservedStock") || !cachedProductModel.schema.path("specs.attributes"))) {
-  // Refresh old development models so category-specific specs are persisted.
+if (cachedProductModel && (Boolean(cachedProductModel.schema.path("brand").options.enum) || !cachedProductModel.schema.path("reservedStock") || !cachedProductModel.schema.path("specs.attributes") || !cachedProductModel.schema.path("pricing.roundingZeros"))) {
+  // Refresh old development models so newly added fields are persisted.
   mongoose.deleteModel("Product");
 }
 
 export const ProductModel: Model<ProductDocument> =
   (mongoose.models.Product as Model<ProductDocument> | undefined) ??
   mongoose.model<ProductDocument>("Product", productSchema);
+
+// Existing development models must also pick up changes to price calculation.
+Object.assign(ProductModel.schema.virtuals, { finalPrice: productSchema.virtualpath("finalPrice") });
