@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
-import { loadEnvConfig } from "@next/env";
+import { loadOperationalEnvironment } from "./lib/operational-env";
 import { connectDB } from "../src/lib/db";
 import { OrderModel } from "../src/models/Order";
 
 async function main() {
-  loadEnvConfig(process.cwd(), true);
+  loadOperationalEnvironment();
   await connectDB();
   const legacy = { $or: [{ lifecycleVersion: { $exists: false } }, { lifecycleVersion: 1 }] };
   console.log(JSON.stringify({ legacyPaid: await OrderModel.countDocuments({ ...legacy, paymentStatus: "paid" }),

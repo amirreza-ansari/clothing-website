@@ -23,7 +23,10 @@
     "chat:evaluate": "node --conditions=react-server --import tsx scripts/chat-evaluate.ts",
     "blog:migrate": "node --conditions=react-server --import tsx scripts/blog-migrate.ts",
     "blog:ai-check": "node --conditions=react-server --import tsx scripts/blog-ai-check.ts",
-    "brands:migrate": "node --conditions=react-server --import tsx scripts/brands-migrate.ts"
+    "brands:migrate": "node --conditions=react-server --import tsx scripts/brands-migrate.ts",
+    "production:check": "node --conditions=react-server --import tsx scripts/production-check.ts",
+    "db:create-indexes": "node --conditions=react-server --import tsx scripts/db-create-indexes.ts",
+    "release:check": "npm run lint && npm run typecheck && npm test && npm run test:integration && npm run build"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1130.0",
@@ -60,5 +63,8 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.13",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

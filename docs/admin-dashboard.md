@@ -25,7 +25,7 @@ Select a product photo in the color section, click/tap a point and choose “ا�
 
 ## Storage and compatibility
 
-Brands have their own `Brand` collection. Opening brand management or the product editor automatically imports the old fixed brand list, existing product brand/category pairs, and storefront logos. This import uses insert-only upserts with a unique normalized key: repeat visits preserve edited labels, pictures, category assignments, ordering, visibility and archived status. Product references and the original storefront content remain intact. Legacy brands without logos are marked for image selection. The old Content → Brands tab links to the new section, and writes to the old brand-content action are rejected. Before the first import, public pages use existing content as a fallback. `npm run brands:migrate` can also run the import explicitly against the configured database.
+Brands have their own `Brand` collection. Opening brand management or the product editor automatically imports the old fixed brand list, existing product brand/category pairs, and storefront logos. This import uses insert-only upserts with a unique normalized key: repeat visits preserve edited labels, pictures, category assignments, ordering, visibility and archived status. Product references and the original storefront content remain intact. Legacy brands without logos are marked for image selection. The old Content → Brands tab links to the new section, and writes to the old brand-content action are rejected. Before the first import, public pages use existing content as a fallback. `npm run brands:migrate -- --env=production --apply` can also run the import explicitly against the configured database.
 
 Content is stored in the `SiteContent` collection as a singleton with `_id: storefront`. Existing content is used as the default until the first save. Existing categories need no migration: missing `image` falls back to an icon; missing `showOnHome` means visible. Existing users without `isBlocked` remain active.
 
@@ -39,7 +39,7 @@ Removing a content reference does not delete its stored object because it may be
 
 Secrets, courier/payment configuration and infrastructure settings remain server environment variables. Coupon/refund systems are not introduced by these screens. Product-section membership follows the existing catalog rules; discounts and product ratings remain editable in the product editor.
 
-Run `npm run db:sync-indexes` as part of the normal database deployment process to include the new collection index. Image processing uses the direct `sharp` runtime dependency; the interface uses the installed Lucide and Radix packages.
+Run `npm run db:create-indexes -- --env=production` as part of the normal database deployment process to include the new collection index. Image processing uses the direct `sharp` runtime dependency; the interface uses the installed Lucide and Radix packages.
 
 ## Verification
 

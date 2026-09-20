@@ -1,10 +1,10 @@
 import mongoose, { Types } from "mongoose";
-import { loadEnvConfig } from "@next/env";
+import { loadOperationalEnvironment } from "./lib/operational-env";
 import { OrderModel } from "../src/models/Order";
 import { connectDB } from "../src/lib/db";
 
 async function main() {
-  loadEnvConfig(process.cwd(), true);
+  loadOperationalEnvironment();
   await connectDB();
   const [action = "list", orderId, providerId, trackingCode, note] = process.argv.slice(2);
   if (action === "list") {

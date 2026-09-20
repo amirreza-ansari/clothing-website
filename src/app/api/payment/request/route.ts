@@ -1,3 +1,4 @@
+import { assertCheckoutEnabled, assertPaymentConfigured } from "@/lib/checkout-availability";
 import "server-only";
 import { apiError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
@@ -23,6 +24,7 @@ function readRequestBody(value: unknown): PaymentRequestBody {
 
 export async function POST(request: Request) {
   try {
+    assertCheckoutEnabled();
     let body: PaymentRequestBody;
 
     try {
@@ -35,7 +37,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "سبد خرید و نشانی تحویل الزامی است." }, { status: 400 });
     }
     // Validate gateway configuration before reserving any stock.
-    if (!process.env.ZARINPAL_MERCHANT_ID?.trim()) throw new ZarinPalGatewayError("Gateway is not configured.");
+    assertPaymentConfigured();
     const configuredOrigin = process.env.APP_BASE_URL;
     if (process.env.NODE_ENV === "production" && !configuredOrigin) throw new ZarinPalGatewayError("APP_BASE_URL is not configured.");
     const baseUrl = new URL(configuredOrigin || request.url);

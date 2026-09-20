@@ -1,0 +1,230 @@
+# Liara production release
+
+This repository is prepared for two managed **Next.js / Node.js 24** applications:
+production and isolated staging. Existing database/storage resources may be reused
+for production after verification. No cloud deployment or live provider acceptance
+is implied by passing local tests.
+
+## 1. Resources and configuration
+
+Create the apps in the same application region/network as the database. The
+`build.location=germany` setting selects the build region, not the app region.
+Record both app IDs, the database names, bucket names and HTTPS origins in your
+private release record. Do not put credentials in Git, CLI arguments, or tickets.
+
+Staging needs its own database, bucket and auth/admin/cron secrets. A customer
+preview can run without a merchant ID; provider accounts are needed only when
+testing actual payment and shipping. Never point staging scripts at customer data. Confirm the
+MongoDB deployment is a replica set or sharded cluster: checkout transactions have
+no standalone fallback. A separate database on a verified cluster is sufficient.
+
+Set environment variables in each Liara app **before building**:
+
+| Variables | Required setting |
+| --- | --- |
+| `NODE_ENV` | `production` for both apps |
+| `DEPLOYMENT_ENV` | `staging` or `production` |
+| `APP_BASE_URL` | Canonical HTTPS origin, no path/query/credentials |
+| `MONGODB_URI` | Explicit target database and correct `authSource` |
+| `AUTH_SECRET`, `CRON_SECRET` | Independently generated random values, at least 32 characters |
+| `ADMIN_PASSWORD` | Unique password, 16–128 characters |
+| `LIARA_ENDPOINT` | HTTPS S3 endpoint |
+| `LIARA_BUCKET_NAME`, `LIARA_ACCESS_KEY`, `LIARA_SECRET_KEY` | Target bucket and scoped credentials |
+| `LIARA_PUBLIC_BASE_URL` | Optional public HTTPS image base; retain existing image URLs |
+| `CHECKOUT_ENABLED` | `true` (default); optional emergency stop for new payments only |
+| `CHAT_ENABLED`, `BLOG_AI_ENABLED` | `true`; copy your existing working provider configuration |
+| `AUTH_TRUSTED_IP_HEADER` | Empty until proxy header overwrite is verified |
+| `NERKH_API_CODE` | Required if any products use dynamic pricing |
+
+Use a password manager or `openssl rand -hex 32` to generate secrets independently.
+Never use the example placeholders. Full optional provider settings are described
+in `.env.example`; this file is documentation, not a production configuration.
+For the customer preview, keep `GAPGPT_API_KEY`, `GAPGPT_BASE_URL`, `GAPGPT_MODEL`,
+`BLOG_AI_MODEL`, and all existing chat budget/accounting settings from your working
+local setup. Chat requires `NERKH_API_CODE` for exchange rates or an explicit
+`CHAT_TOMAN_PER_USD`; its signing key can use `AUTH_SECRET`. Product autofill also
+uses `GAPGPT_API_KEY`, independently of AI flags. These features do not depend on
+ZarinPal. Enter credentials in Liara's environment panel, not source control.
+
+Leave `ZARINPAL_MERCHANT_ID` empty for now. Shipping and payment pages remain
+accessible, and the final payment request returns a clear Persian message without
+creating an order or holding stock. When the live merchant arrives, set it in Liara,
+set `ZARINPAL_SANDBOX=false`, and restart. No code change is needed. Set a sandbox
+merchant and `ZARINPAL_SANDBOX=true` only when actually testing the sandbox.
+
+Metadata, image origins and response headers depend on build-time configuration.
+Rebuild after changing the origin, deployment environment or image origins.
+Keep secrets server-only; never use `NEXT_PUBLIC_` for credentials.
+
+Liara CLI uploads honor `.liaraignore`. It excludes every `.env*` file, local keys,
+dumps, tests, build output and alternate lockfiles. Use the CLI from this project
+root; do not upload an unfiltered ZIP of your working directory.
+
+## 2. Local validation and data preparation
+
+Use Node.js 24 and a clean checkout with the committed npm lockfile:
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run test:integration
+APP_BASE_URL=https://YOUR_STAGING_ORIGIN DEPLOYMENT_ENV=staging npm run build
+```
+
+Use a clean checkout without local `.env*` files for the build above. The build
+must not depend on customer credentials. Integration tests create local replica
+sets and require `mongod`. Four additional suites are opt-in via
+`BLOG_TEST_MONGODB_URI`, `BLOG_GENERATION_TEST_MONGODB_URI`,
+`BRANDS_TEST_MONGODB_URI`, and `CATALOG_SEARCH_TEST_MONGODB_URI`; give each a
+**different disposable local database**. They delete test data. Browser tests may
+also mutate admin data: run them only against isolated test/staging services.
+
+Operational commands now require `--env=development|staging|production`.
+Staging/production read only the exported process environment, or the one
+explicitly selected `--env-file=/absolute/path`. A selected file overrides exported
+variables. They never implicitly load `.env.local`. The configured
+`DEPLOYMENT_ENV` must match the selected target. Environment files stay private.
+
+```sh
+npm run production:check -- --env=staging --env-file=/PRIVATE/staging.env
+npm run orders:migrate -- --env=staging --env-file=/PRIVATE/staging.env
+npm run blog:migrate -- --env=staging --env-file=/PRIVATE/staging.env
+npm run brands:migrate -- --env=staging --env-file=/PRIVATE/staging.env
+```
+
+Preflight is read-only: checks settings, ping, transaction topology and model
+indexes; missing collections/indexes fail until initialized. It does not prove
+provider acceptance or perform a transaction/write probe. Keep its result in the
+release record. A preview without a merchant can pass without payment/shipping credentials.
+Check that catalog products, prices, stock, business content and support contacts
+are real; do not publish demonstration inventory or articles accidentally.
+
+Before production mutations: take a Liara database backup, restore it into a
+separate database, and verify product/order counts and representative records.
+Review migration previews. Stop legacy workers before migrating order lifecycle
+code. Then run only the necessary migrations with `--apply`, and create indexes:
+
+```sh
+npm run orders:migrate -- --env=production --env-file=/PRIVATE/production.env --apply
+npm run blog:migrate -- --env=production --env-file=/PRIVATE/production.env --apply
+npm run brands:migrate -- --env=production --env-file=/PRIVATE/production.env --apply
+npm run db:create-indexes -- --env=production --env-file=/PRIVATE/production.env
+npm run production:check -- --env=production --env-file=/PRIVATE/production.env
+```
+
+Do not run `db:seed*` against production. `db:sync-indexes` is restricted to the
+explicit development target because it can drop indexes. Additive index creation
+fails on conflicts/duplicate data; resolve those with a reviewed migration rather
+than dropping indexes blindly. Migration previews are summaries, not permission to
+replace live data. Existing login sessions are invalidated by this release.
+
+## 3. Deploy and verify
+
+Use the pinned CLI version whose configuration schema was checked for this release:
+
+```sh
+npx @liara/cli@9.5.1 login
+npx @liara/cli@9.5.1 deploy --app YOUR_STAGING_APP
+# After staging acceptance, from the same reviewed commit:
+npx @liara/cli@9.5.1 deploy --app YOUR_PRODUCTION_APP
+```
+
+`liara.json` intentionally has no app ID: always select the target explicitly.
+The managed platform runs the build/start scripts. The app listens on port 3000.
+Attach the domain in Liara, apply the DNS records displayed there, issue TLS, and
+redirect HTTP and alternate hostnames to the canonical HTTPS origin. Confirm
+Server Actions work through this proxy without broadening allowed origins.
+
+The platform health check calls `/api/health/live`. Monitor `/api/health/ready`
+separately: it returns 503 on invalid settings or a failed database ping, with a
+three-second response deadline and no sensitive details. An unhealthy database
+should not trigger an endless application restart cycle.
+
+Two cron entries invoke `/app/scripts/cron-request.mjs`: fulfillment each minute,
+pricing every five minutes. Check the deployed path, environment inheritance and
+cron logs after the first deployment. Requests go to localhost using `CRON_SECRET`;
+secrets are not embedded in command arguments. MongoDB leases prevent overlapping
+runs, including multiple app replicas. After a crash, a lease expires within an
+hour. Existing order-level claims still enforce payment/shipment idempotency.
+Cron requests have a 55-minute deadline; investigate long jobs rather than
+manually deleting active leases. A skipped overlapping request is safe.
+
+Smoke checks after **each** deployment:
+
+- Live and ready endpoints return 200; HTTPS redirects and secure cookies work.
+- Home, product/category, search and cart render Persian/RTL and correct prices.
+- Signup, login, logout, favorites and admin login work; unauthenticated admin
+  mutations return 401. Old/expired session cookies no longer authenticate.
+- Shipping and payment pages work with a populated cart. Without a merchant, a
+  valid `POST /api/payment/request` returns 503 before any order or inventory write.
+  Callback/result/recovery paths remain available. Test chat and admin AI using
+  the configured provider; missing payment credentials must not disable them.
+- Staging has `X-Robots-Tag: noindex, nofollow` and disallows all crawling.
+  Production sitemap URLs use the canonical origin; private pages have noindex.
+- Upload a staging image, redeploy, and verify the same public image still loads
+  and the test data persists. Test the configured S3/custom domain through Next
+  image optimization, including pre-existing image URLs.
+- Check mobile navigation, checkout availability, 404/error handling, and the
+  browser console. Set `PLAYWRIGHT_BASE_URL` to the isolated production server to
+  run browser checks; `/usr/bin/chromium` is the configured local browser.
+
+## 4. Open checkout and operate
+
+Provider setup remains a blocker for accepting real payments, not for deploying
+and demonstrating the complete website. Complete the staging flow in
+`payment-lifecycle.md` with `CHECKOUT_ENABLED=true` on staging and
+`ZARINPAL_SANDBOX=true`. Test duplicate callbacks, stock consumption, cancelled
+payments, expired holds, worker recovery and real test-provider tracking.
+
+For production set verified `ZARINPAL_MERCHANT_ID`, `ZARINPAL_SANDBOX=false`, the
+Tipax-issued **live** HTTPS endpoint/credentials, saved origin ID and measured
+parcel profile. Do not guess provider IDs, package units or the live endpoint.
+Set real support phone/email and review all offered delivery methods: Tipax is
+integrated; other methods require an operator fulfillment process.
+Run preflight with the intended `CHECKOUT_ENABLED=true` settings before activation.
+Use a controlled launch window for one operator-authorized, low-value live purchase;
+verify amount, receipt, one inventory decrement, order record, booking and tracking.
+Keep the acceptance evidence private. Handle any cancellation/refund with the
+providers explicitly. Close checkout again if acceptance fails.
+
+Keep the previous release ID/commit and configuration snapshot. To pause new sales,
+set `CHECKOUT_ENABLED=false` and restart (checkout pages still render); keep callbacks and cron running. Roll back
+through Liara's release history only to code compatible with reserved inventory and
+expiring sessions. Never roll back to decrement-after-payment code while holds or
+pending fulfillment exist. Prefer a forward fix after data migrations; restoring a
+database backup can lose newer paid orders and requires payment reconciliation.
+
+Monitor HTTP 5xx/readiness, failed cron runs, oldest pending order/hold, manual
+fulfillment/payment queues, dynamic price freshness, storage failures and capacity.
+Review manual queues with `orders:reconcile -- --env=production ... list`; the
+existing lifecycle runbook describes controlled reconciliation. Configure daily
+backups and retain at least seven daily copies where the Liara plan supports it;
+verify a restore before launch and monthly thereafter. Confirm the actual backup
+schedule/retention in the console rather than assuming it is enabled.
+
+Auth limits use shared MongoDB counters: per 15 minutes, five attempts per account,
+30 login attempts per IP, ten signup attempts per IP, and ten admin attempts per IP.
+Without a verified trusted IP header, everyone shares an IP bucket. Verify proxy
+header overwrite before launch and only then set `AUTH_TRUSTED_IP_HEADER` to
+`x-real-ip` or `x-forwarded-for`. Never trust a client-controlled forwarding header.
+
+Reference documentation checked for this release: Liara Next.js deployment,
+Node version selection, cron configuration, and the published CLI 9.5.1 schema.
+
+## Local evidence — September 20, 2026
+
+A clean temporary checkout passed `npm ci` and the production Webpack build without
+customer credentials. The updated unit suite passed 95 tests. The full 37-test
+integration suite uses disposable local databases. Three production-server browser
+checks passed with checkout pages accessible, chat configured as enabled, no
+merchant ID, and final payment requests returning a clear error. Signup, admin
+login, secure expiring cookies, catalog, search and image optimization also passed.
+AI configuration was tested with fixture credentials; live provider calls were not
+made. The earlier production dependency audit reported zero vulnerabilities.
+
+These local checks do not verify Liara networking, live S3 credentials, TLS,
+provider acceptance, backups or deployment persistence. The preview can be deployed
+with AI enabled and no merchant ID; accepting actual payments requires the real
+merchant and matching provider settings.

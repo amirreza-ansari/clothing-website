@@ -40,6 +40,7 @@ export function LoginForm() {
           autoComplete="current-password"
           placeholder="حداقل ۶ کاراکتر"
           minLength={6}
+          maxLength={128}
           className="rounded-xl"
           required
         />

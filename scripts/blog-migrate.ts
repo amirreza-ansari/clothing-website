@@ -1,4 +1,4 @@
-import { loadEnvConfig } from "@next/env";
+import { loadOperationalEnvironment } from "./lib/operational-env";
 import mongoose from "mongoose";
 import { migrateBlog } from "../src/lib/blog/migrate";
 import {
@@ -8,10 +8,14 @@ import {
   BlogGuardModel,
 } from "../src/models/Blog";
 import { connectDB } from "../src/lib/db";
-loadEnvConfig(process.cwd(), true);
 async function main() {
   try {
+    loadOperationalEnvironment();
     await connectDB();
+    if (!process.argv.includes("--apply")) {
+      console.log(JSON.stringify({ existingPosts: await BlogPostModel.countDocuments(), apply: false }));
+      return;
+    }
     for (const model of [
       BlogPostModel,
       BlogCategoryModel,

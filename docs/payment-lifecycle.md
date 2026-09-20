@@ -26,10 +26,10 @@ The worker processes at most 25 payments, 100 expired holds, 25 shipments and 10
 Operator commands (load the environment for the intended deployment):
 
 ```bash
-npm run orders:reconcile -- list
-npm run orders:reconcile -- lookup ORDER_ID
-npm run orders:reconcile -- record ORDER_ID TIPAX_ORDER_ID TRACKING_CODE "reason and operator"
-npm run orders:reconcile -- retry ORDER_ID --confirmed-absent "Tipax confirmed no booking; operator and case reference"
+npm run orders:reconcile -- --env=production list
+npm run orders:reconcile -- --env=production lookup ORDER_ID
+npm run orders:reconcile -- --env=production record ORDER_ID TIPAX_ORDER_ID TRACKING_CODE "reason and operator"
+npm run orders:reconcile -- --env=production retry ORDER_ID --confirmed-absent "Tipax confirmed no booking; operator and case reference"
 ```
 
 `record` and `retry` require a paid order with consumed inventory, a manual shipment state, and a settled previous attempt. `retry` is an explicit operator assertion, after checking the provider account, that no shipment exists. Audit entries are retained. Inventory discrepancies and legacy paid orders require separate physical inventory/payment reconciliation; these commands do not alter their stock.
@@ -50,7 +50,7 @@ Configure `TIPAX_ORIGIN_ADDRESS_ID` from the account's saved business addresses 
 
 1. Confirm transaction-capable MongoDB, set gateway settings and an HTTPS `APP_BASE_URL`, and configure the Tipax origin/profile.
 2. Stop old application workers before migrating; do not run the old decrement-after-payment code concurrently with the reservation lifecycle.
-3. Preview with `npm run orders:migrate`. Back up the target database using the deployment's normal process, then apply with `npm run orders:migrate -- --apply`.
+3. Preview with `npm run orders:migrate -- --env=production`. Back up the target database using the deployment's normal process, then apply with `npm run orders:migrate -- --env=production --apply`.
 4. The migration creates indexes without dropping existing indexes, places legacy unpaid orders into payment recovery with no claimed reservation, and marks legacy paid orders for review. It never guesses whether the old implementation already decremented inventory or booked a shipment. Reruns are safe.
 5. Deploy the application and enable the authenticated worker schedule. Resolve the manual legacy queue before treating those orders as fulfilled.
 
@@ -58,7 +58,7 @@ Do not roll back to code that ignores `reservedStock` while holds or pending ful
 
 ## Staging verification
 
-Use a dedicated database and deployment. Create ignored `.env.staging.local` with the same configuration as the deployment, including `STAGING_VERIFICATION=true`, `ZARINPAL_SANDBOX=true`, HTTPS `APP_BASE_URL`, `CRON_SECRET`, MongoDB and Tipax test credentials. `TIPAX_BASE_URL` must use `https://omtestapi.tipax.ir`. Do not point the staging verifier at customer orders or a production database.
+Use a dedicated database and deployment. Create ignored `.env.staging.local` with the same configuration as the deployment, including `DEPLOYMENT_ENV=staging`, `CHECKOUT_ENABLED=true`, `STAGING_VERIFICATION=true`, `ZARINPAL_SANDBOX=true`, HTTPS `APP_BASE_URL`, `CRON_SECRET`, MongoDB and Tipax test credentials. `TIPAX_BASE_URL` must use `https://omtestapi.tipax.ir`. Do not point the staging verifier at customer orders or a production database.
 
 `npm run staging:check` checks required configuration, live MongoDB ping/topology, parcel configuration and live Tipax authentication without creating a shipment. It never prints credentials or the authentication token. A passed preflight is not proof of a completed payment/shipment.
 

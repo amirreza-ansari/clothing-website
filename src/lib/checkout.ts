@@ -1,3 +1,4 @@
+import { assertPaymentConfigured } from "@/lib/checkout-availability";
 import "server-only";
 import { AppError } from "@/lib/errors";
 import { Types, type ClientSession } from "mongoose";
@@ -137,6 +138,7 @@ export function calculateOrderTotal(
 }
 
 export async function createPendingOrder(input: CreatePendingOrderInput) {
+  assertPaymentConfigured();
   if (!input || typeof input !== "object") throw new AppError("اطلاعات سفارش نامعتبر است.");
   for (const value of [input.email, input.discountCode]) {
     if (value != null && typeof value !== "string") throw new AppError("اطلاعات سفارش نامعتبر است.");

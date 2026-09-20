@@ -4,6 +4,7 @@ import { loadStagingEnvironment } from "./lib/staging";
 async function main() {
   loadStagingEnvironment();
   const checks: Record<string, string> = {};
+  checks.checkoutEnabled = process.env.CHECKOUT_ENABLED === "true" ? "configured" : "missing: enable checkout only on the isolated staging app";
   for (const name of ["MONGODB_URI", "ZARINPAL_MERCHANT_ID", "APP_BASE_URL", "TIPAX_USERNAME", "TIPAX_PASSWORD", "TIPAX_API_KEY", "TIPAX_ORIGIN_ADDRESS_ID", "TIPAX_PACKAGE_PROFILE", "CRON_SECRET"]) {
     const value = process.env[name];
     checks[name] = !value || /your-|USERNAME|choose-a-/.test(value) ? "missing or placeholder" : "configured";

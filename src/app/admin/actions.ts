@@ -1,9 +1,10 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { safeEqual } from "@/lib/session-token";
+import { allowAuthAttempt, AUTH_LIMIT_MESSAGE } from "@/lib/auth-limit";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ADMIN_SESSION_COOKIE } from "@/lib/admin-auth";
+import { ADMIN_SESSION_COOKIE, ADMIN_SESSION_MAX_AGE, createAdminToken } from "@/lib/admin-auth";
 
 export type AdminLoginState = {
   error?: string;
@@ -16,18 +17,22 @@ export async function adminLogin(
   const password = String(formData.get("password") ?? "");
   const expectedPassword = process.env.ADMIN_PASSWORD;
 
-  if (!expectedPassword || password !== expectedPassword) {
+  if (!password || password.length > 128) return { error: "رمز عبور مدیر نادرست است." };
+  try {
+    if (!(await allowAuthAttempt("admin"))) return { error: AUTH_LIMIT_MESSAGE };
+  } catch { return { error: "ورود انجام نشد. لطفاً دوباره تلاش کنید." }; }
+  if (!expectedPassword || !safeEqual(password, expectedPassword)) {
     return { error: "رمز عبور مدیر نادرست است." };
   }
 
-  const token = createHash("sha256").update(expectedPassword).digest("hex");
+  const token = createAdminToken();
   const cookieStore = await cookies();
 
   cookieStore.set(ADMIN_SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: ADMIN_SESSION_MAX_AGE,
     path: "/",
   });
 

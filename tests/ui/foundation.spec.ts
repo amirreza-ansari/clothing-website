@@ -123,7 +123,12 @@ test("malformed checkout requests get safe validation responses", async ({ reque
     expect((await response.json()).error).not.toContain("MongoDB");
   }
   const response = await request.post("/api/payment/request", { data: {} });
-  expect(response.status()).toBe(400);
+  if (response.status() === 503) {
+    expect((await response.json()).error).toContain("ثبت سفارش در حال حاضر فعال نیست");
+  } else {
+    expect(response.status()).toBe(400);
+    expect((await response.json()).error).toContain("سبد خرید و نشانی تحویل الزامی است");
+  }
 });
 
 test("brand directory opens the selected catalog filter", async ({ page }) => {
@@ -143,9 +148,9 @@ test("brand directory opens the selected catalog filter", async ({ page }) => {
 test("blog has readable articles and unknown articles use the not-found page", async ({ page }) => {
   await mockCategories(page);
   await page.goto("/blog");
-  await page.getByRole("link", { name: "مطالعه: پیش از خرید لپ‌تاپ چه چیزهایی را مشخص کنیم؟" }).click();
+  await page.getByRole("link", { name: "پیش از خرید لپ‌تاپ چه چیزهایی را مشخص کنیم؟", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "کارهای روزمره خود را بنویسید" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "همه راهنماها" })).toBeVisible();
+  await expect(page.locator("main").getByRole("link", { name: "وبلاگ", exact: true }).first()).toBeVisible();
   await page.goto("/blog/not-an-article");
   await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("پیش از خرید لپ‌تاپ چه چیزهایی را مشخص کنیم؟");
   await expect(page.getByText("کارهای روزمره خود را بنویسید")).toHaveCount(0);

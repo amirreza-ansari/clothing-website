@@ -13,7 +13,7 @@ Persian-first e-commerce foundation for laptops, hardware, and accessories.
 ## Getting Started
 
 ```bash
-npm install
+npm ci
 cp .env.example .env.local
 npm run dev
 ```
@@ -28,13 +28,13 @@ npm run dev
 npm run lint
 npm run typecheck
 npm test
-npm run db:check
+npm run db:check -- --env=development
 npm run db:seed:landing
 npm run build
 npm run test:ui
 ```
 
-`db:check` loads `.env.local`, opens the shared connection, issues a read-only `ping`, and closes it. `db:seed:landing` deletes existing categories/products and inserts the Persian demo dataset for the landing page. `test:ui` starts a development server on `http://localhost:3000` and uses the system Chromium at `/usr/bin/chromium` because the Playwright browser CDN is not reachable from this network.
+`db:check -- --env=development` explicitly loads development settings, opens the shared connection, issues a read-only `ping`, and closes it. `db:seed:landing` deletes existing categories/products and inserts the Persian demo dataset for the landing page. `test:ui` starts a development server on `http://localhost:3000` and uses the system Chromium at `/usr/bin/chromium` because the Playwright browser CDN is not reachable from this network.
 `dev` and `build` use Webpack because Turbopack workers cannot bind ports in this sandbox; remove the flags on unrestricted machines if preferred.
 
 ## Dynamic pricing
@@ -76,4 +76,14 @@ Run the deterministic checks with `npm test`, `npm run typecheck`, `npm run lint
 
 Live success-path verification requires credentials and a dedicated staging deployment. Put them in ignored `.env.staging.local`, set `STAGING_VERIFICATION=true`, `ZARINPAL_SANDBOX=true`, `APP_BASE_URL` to an HTTPS staging origin, and keep `TIPAX_BASE_URL=https://omtestapi.tipax.ir`. First run `npm run staging:check`; then use `npm run staging:checkout -- start checkout.json` and finish the sandbox payment with `npm run staging:checkout -- finish /path/to/evidence.json`. The verifier writes evidence without credentials or recipient data. See [the lifecycle runbook](docs/payment-lifecycle.md) for Tipax parcel configuration, migration, scheduling, reconciliation and current staging blockers.
 
-Run `npm run orders:migrate` to preview legacy orders. Applying it (`--apply`) leaves paid legacy orders in manual review because the previous lifecycle cannot prove whether inventory was decremented.
+Run `npm run orders:migrate -- --env=production` to preview legacy orders. Applying it (`--apply`) leaves paid legacy orders in manual review because the previous lifecycle cannot prove whether inventory was decremented.
+
+## Production deployment
+
+Follow [the Liara release runbook](docs/production-deployment.md). The full storefront, checkout pages and configured AI features can run before a
+merchant ID is available. Missing `ZARINPAL_MERCHANT_ID` blocks only payment
+initiation, before orders or inventory holds are created. Use
+Node.js 24 and the committed npm lockfile. Production maintenance commands require
+`--env=production` and either exported settings or an explicit `--env-file`; they
+never implicitly load development secrets. Use `db:create-indexes` for additive
+index changes and `production:check` for read-only release preflight.

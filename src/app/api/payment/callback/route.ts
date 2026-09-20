@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-origin";
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { connectDB } from "@/lib/db";
@@ -12,7 +13,7 @@ function resultUrl(
   request: NextRequest,
   params: Record<string, string>,
 ): string {
-  const url = new URL("/checkout/payment/result", request.url);
+  const url = new URL("/checkout/payment/result", process.env.APP_BASE_URL ? siteOrigin() : request.url);
 
   for (const [key, value] of Object.entries(params)) {
     if (value) {
@@ -24,7 +25,7 @@ function resultUrl(
 }
 
 export async function GET(request: NextRequest) {
-  const origin = new URL(request.url).origin;
+  const origin = process.env.APP_BASE_URL ? siteOrigin() : new URL(request.url).origin;
   const authority = request.nextUrl.searchParams.get("Authority")?.trim() ?? "";
   const gatewayStatus = request.nextUrl.searchParams.get("Status") ?? "";
 

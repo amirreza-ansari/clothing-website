@@ -1,3 +1,4 @@
+import { withCronLease } from "@/lib/cron-lease";
 import { apiError } from "@/lib/api-error";
 import "server-only";
 
@@ -37,8 +38,8 @@ async function refresh(request: Request) {
   }
 
   try {
-    const summary = await refreshDynamicProductPrices({ forceRefresh: true });
-    return NextResponse.json(summary);
+    const summary = await withCronLease("pricing", () => refreshDynamicProductPrices({ forceRefresh: true }));
+    return NextResponse.json(summary ?? { skipped: true });
   } catch (error) {
     return apiError(error, "Scheduled pricing refresh error:");
   }

@@ -1,10 +1,10 @@
-import { loadEnvConfig } from "@next/env";
+import { loadOperationalEnvironment } from "./lib/operational-env";
 import mongoose from "mongoose";
 import { connectDB } from "../src/lib/db";
 
 async function main() {
-  loadEnvConfig(process.cwd(), true);
   try {
+    loadOperationalEnvironment();
     const connection = await connectDB();
     await connection.connection.db!.command({ ping: 1 });
     console.log("MongoDB connection and ping succeeded.");

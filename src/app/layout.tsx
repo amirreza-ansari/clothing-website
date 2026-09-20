@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-origin";
 import type { Metadata } from "next";
 import { DirectionProvider } from "@/components/direction-provider";
 import { ThemeInitScript } from "@/components/theme-init-script";
@@ -5,10 +6,14 @@ import CartStoreHydrator from "@/components/cart/CartStoreHydrator";
 import ChatWidget from "@/components/chat/ChatWidget";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "لامرد لپ‌تاپ | انتخاب هوشمند فناوری",
-  description: "لامرد لپ‌تاپ؛ فروشگاه تخصصی لپ‌تاپ، سخت‌افزار و لوازم جانبی در لامرد.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    metadataBase: new URL(siteOrigin()),
+    robots: process.env.DEPLOYMENT_ENV === "production" ? undefined : { index: false, follow: false },
+    title: "لامرد لپ‌تاپ | انتخاب هوشمند فناوری",
+    description: "لامرد لپ‌تاپ؛ فروشگاه تخصصی لپ‌تاپ، سخت‌افزار و لوازم جانبی در لامرد.",
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const themeInitScript = `

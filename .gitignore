@@ -80,3 +80,8 @@ Desktop.ini
 # Project-local design/prompt assets kept outside version control
 /design-images/
 /prompts.md
+
+# npm is the release package manager; override machine-local excludes.
+!/package-lock.json
+/yarn.lock
+/pnpm-lock.yaml

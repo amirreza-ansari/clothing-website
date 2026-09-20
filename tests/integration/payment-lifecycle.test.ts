@@ -249,3 +249,29 @@ test("legacy paid orders can repair a missing receipt without another inventory 
   assert.equal((await OrderModel.findById(order.id))!.zarinpalRefId, payment.refId);
   assert.equal((await ProductModel.findById(item.id))!.stock, 0);
 });
+
+test("auth limits are atomic across concurrent attempts and expire by window", async () => {
+  const { consumeAuthBucket } = await import("../../src/lib/auth-limit");
+  const { OperationalGuardModel } = await import("../../src/models/OperationalGuard");
+  await OperationalGuardModel.createCollection();
+  await OperationalGuardModel.createIndexes();
+  const key = new Types.ObjectId().toString();
+  const now = Math.floor(Date.now() / 900_000) * 900_000;
+  const results = await Promise.all(Array.from({ length: 20 }, () => consumeAuthBucket(key, 5, now)));
+  assert.equal(results.filter(Boolean).length, 5);
+  assert.equal(await consumeAuthBucket(key, 5, now + 900_000), true);
+});
+
+test("cron lease prevents overlap and releases after success or failure", async () => {
+  const { withCronLease } = await import("../../src/lib/cron-lease");
+  let release!: () => void;
+  let started!: () => void;
+  const ready = new Promise<void>(resolve => { started = resolve; });
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const first = withCronLease("test", async () => { started(); await gate; return "done"; });
+  await ready;
+  assert.equal(await withCronLease("test", async () => "overlapped"), null);
+  release(); assert.equal(await first, "done");
+  await assert.rejects(withCronLease("test", async () => { throw new Error("failed"); }));
+  assert.equal(await withCronLease("test", async () => "recovered"), "recovered");
+});

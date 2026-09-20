@@ -345,9 +345,4 @@ export async function getComments(
     total,
   };
 }
-export function siteOrigin() {
-  return (process.env.APP_BASE_URL || "http://localhost:3000").replace(
-    /\/+$/,
-    "",
-  );
-}
+export { siteOrigin } from "@/lib/site-origin";

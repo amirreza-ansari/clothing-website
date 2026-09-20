@@ -1,3 +1,4 @@
+import { withCronLease } from "@/lib/cron-lease";
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -14,6 +15,6 @@ export async function POST(request: Request) {
   if (!secret || expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
     return NextResponse.json({ error: "دسترسی به این عملیات مجاز نیست." }, { status: 401 });
   }
-  try { return NextResponse.json(await recoverPaymentsAndFulfillment()); }
+  try { return NextResponse.json((await withCronLease("fulfillment", recoverPaymentsAndFulfillment)) ?? { skipped: true }); }
   catch (error) { return apiError(error, "Fulfillment recovery"); }
 }

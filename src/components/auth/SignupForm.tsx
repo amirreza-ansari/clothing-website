@@ -53,8 +53,9 @@ export function SignupForm() {
           id="password"
           name="password"
           autoComplete="new-password"
-          placeholder="حداقل ۶ کاراکتر"
-          minLength={6}
+          placeholder="۸ تا ۱۲۸ کاراکتر"
+          minLength={8}
+          maxLength={128}
           className="rounded-xl"
           required
         />

@@ -1,5 +1,6 @@
 "use server";
 
+import { allowAuthAttempt, AUTH_LIMIT_MESSAGE } from "@/lib/auth-limit";
 import { redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import {
@@ -65,17 +66,18 @@ export async function signupUser(
     return { error: "شماره موبایل معتبر نیست. مثال: ۰۹۱۲۳۴۵۶۷۸۹" };
   }
 
-  if (password.length < 6) {
-    return { error: "رمز عبور باید حداقل ۶ کاراکتر باشد." };
+  if (password.length < 8 || password.length > 128) {
+    return { error: "رمز عبور باید بین ۸ تا ۱۲۸ کاراکتر باشد." };
   }
 
   try {
+    if (!(await allowAuthAttempt("signup", mobileNumber))) return { error: AUTH_LIMIT_MESSAGE };
     await connectDB();
 
     const existingUser = await UserModel.exists({ mobileNumber });
 
     if (existingUser) {
-      return { error: "این شماره موبایل قبلاً ثبت شده است. وارد شوید." };
+      return { error: "ثبت‌نام انجام نشد. اطلاعات را بررسی کنید یا وارد حساب خود شوید." };
     }
 
     const passwordHash = await hashPassword(password);
@@ -84,10 +86,10 @@ export async function signupUser(
     await createUserSession(String(user._id));
   } catch (error) {
     if (isDuplicateKeyError(error)) {
-      return { error: "این شماره موبایل قبلاً ثبت شده است. وارد شوید." };
+      return { error: "ثبت‌نام انجام نشد. اطلاعات را بررسی کنید یا وارد حساب خود شوید." };
     }
 
-    console.error("User signup failed", error);
+    console.error("User signup failed");
     return { error: "ثبت‌نام انجام نشد. لطفاً دوباره تلاش کنید." };
   }
 
@@ -103,11 +105,12 @@ export async function loginUser(
   );
   const password = String(formData.get("password") ?? "");
 
-  if (!IRANIAN_MOBILE_REGEX.test(mobileNumber) || !password) {
+  if (!IRANIAN_MOBILE_REGEX.test(mobileNumber) || !password || password.length > 128) {
     return { error: "شماره موبایل یا رمز عبور نادرست است." };
   }
 
   try {
+    if (!(await allowAuthAttempt("login", mobileNumber))) return { error: AUTH_LIMIT_MESSAGE };
     await connectDB();
 
     const user = await UserModel.findOne({ mobileNumber })
@@ -123,8 +126,8 @@ export async function loginUser(
     }
 
     await createUserSession(String(user._id));
-  } catch (error) {
-    console.error("User login failed", error);
+  } catch {
+    console.error("User login failed");
     return { error: "ورود انجام نشد. لطفاً دوباره تلاش کنید." };
   }
 

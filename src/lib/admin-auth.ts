@@ -1,34 +1,17 @@
 import "server-only";
-
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { cookies } from "next/headers";
-
+import { authSecret, issueSession, verifySession } from "./session-token";
 export const ADMIN_SESSION_COOKIE = "lamerd_admin_session";
-
-function sessionValue(): string | null {
-  const password = process.env.ADMIN_PASSWORD;
-  if (!password) return null;
-  return createHash("sha256").update(password).digest("hex");
+export const ADMIN_SESSION_MAX_AGE = 60 * 60 * 24 * 7;
+function adminSigningKey() {
+  return createHmac("sha256", authSecret()).update(process.env.ADMIN_PASSWORD || "").digest("hex");
 }
-
-function safeEqual(actual: string, expected: string): boolean {
-  const actualBuffer = Buffer.from(actual);
-  const expectedBuffer = Buffer.from(expected);
-
-  return (
-    actualBuffer.length === expectedBuffer.length &&
-    timingSafeEqual(actualBuffer, expectedBuffer)
-  );
+export function createAdminToken() {
+  return issueSession("admin", "admin", ADMIN_SESSION_MAX_AGE, adminSigningKey());
 }
-
 export async function isAdminRequest(): Promise<boolean> {
-  const expected = sessionValue();
-  const cookieStore = await cookies();
-  const actual = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
-
-  if (!expected) {
-    return process.env.NODE_ENV === "development";
-  }
-
-  return Boolean(actual && safeEqual(actual, expected));
+  if (!process.env.ADMIN_PASSWORD) return process.env.NODE_ENV === "development";
+  const token = (await cookies()).get(ADMIN_SESSION_COOKIE)?.value;
+  return verifySession(token, "admin", ADMIN_SESSION_MAX_AGE, adminSigningKey()) === "admin";
 }

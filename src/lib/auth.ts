@@ -1,11 +1,7 @@
 import "server-only";
 
-import {
-  createHmac,
-  randomBytes,
-  scrypt,
-  timingSafeEqual,
-} from "node:crypto";
+import { randomBytes, scrypt } from "node:crypto";
+import { issueSession, verifySession, safeEqual } from "./session-token";
 import { cookies } from "next/headers";
 import { connectDB } from "@/lib/db";
 import { UserModel } from "@/models/User";
@@ -15,32 +11,6 @@ export const USER_SESSION_COOKIE = "lamerd_user_session";
 
 const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
 const PASSWORD_KEY_LENGTH = 64;
-const LOCAL_DEVELOPMENT_SECRET = "lamerd-laptop-local-development-secret";
-
-function getAuthSecret(): string {
-  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
-
-  if (!secret && process.env.NODE_ENV === "production") {
-    throw new Error("AUTH_SECRET is not configured.");
-  }
-
-  return secret || LOCAL_DEVELOPMENT_SECRET;
-}
-
-function sign(value: string): string {
-  return createHmac("sha256", getAuthSecret()).update(value).digest("base64url");
-}
-
-function safeEqual(actual: string, expected: string): boolean {
-  const actualBuffer = Buffer.from(actual);
-  const expectedBuffer = Buffer.from(expected);
-
-  return (
-    actualBuffer.length === expectedBuffer.length &&
-    timingSafeEqual(actualBuffer, expectedBuffer)
-  );
-}
-
 function derivePasswordKey(password: string, salt: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     scrypt(password, salt, PASSWORD_KEY_LENGTH, (error, derivedKey) => {
@@ -72,11 +42,10 @@ export async function verifyPassword(
 }
 
 export async function createUserSession(userId: string): Promise<void> {
-  const token = randomBytes(32).toString("base64url");
-  const payload = `${userId}.${token}`;
+  const token = issueSession(userId, "user", SESSION_MAX_AGE);
   const cookieStore = await cookies();
 
-  cookieStore.set(USER_SESSION_COOKIE, `${payload}.${sign(payload)}`, {
+  cookieStore.set(USER_SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -91,13 +60,8 @@ export async function getSessionUserId(): Promise<string | null> {
 
   if (!value) return null;
 
-  const [userId, token, signature] = value.split(".");
-
-  if (!userId || !token || !signature) return null;
-
-  const expectedSignature = sign(`${userId}.${token}`);
-
-  if (!safeEqual(signature, expectedSignature)) return null;
+  const userId = verifySession(value, "user", SESSION_MAX_AGE);
+  if (!userId || !/^[a-f0-9]{24}$/i.test(userId)) return null;
   await connectDB();
   const activeUser = await UserModel.exists({ _id: userId, isBlocked: { $ne: true } });
   return activeUser ? userId : null;

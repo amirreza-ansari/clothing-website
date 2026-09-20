@@ -37,8 +37,8 @@ For browser tests, start the built app with `MONGODB_URI` pointing to another em
 
 1. Back up the `SiteContent` collection before deployment. Retain the previous application release for rollback.
 2. Install dependencies and build the application with `npm ci` and `npm run build`.
-3. Optionally run `npm run blog:migrate` with the deployment's `MONGODB_URI` to prepare the blog ahead of time. Otherwise the first authenticated article save automatically creates the blog indexes and migrates existing articles before saving the new post. No terminal command is required for administrators. Existing articles remain readable through a compatibility reader until migration finishes.
-4. Deploy/start the new application and verify `/blog` and `/admin/blog`. The normal `npm run db:sync-indexes` command also includes blog collections.
+3. Optionally run `npm run blog:migrate -- --env=production --apply` with the deployment's `MONGODB_URI` to prepare the blog ahead of time. Otherwise the first authenticated article save automatically creates the blog indexes and migrates existing articles before saving the new post. No terminal command is required for administrators. Existing articles remain readable through a compatibility reader until migration finishes.
+4. Deploy/start the new application and verify `/blog` and `/admin/blog`. The normal `npm run db:create-indexes -- --env=production` command also includes blog collections.
 
 The migration reads the existing storefront articles, or the project's original defaults when no storefront record exists. It preserves slugs, summaries, section text, and draft/public visibility; converts sections to editor JSON; and records the import time as the publication/creation date because the old format had no dates. It assigns editable existing project images and the default editorial author. It changes magazine/guide navigation labels pointing to `/blog` to «وبلاگ».
 
