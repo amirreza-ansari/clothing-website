@@ -21,6 +21,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProductImageManager } from "@/components/admin/ProductImageManager";
+import { ProductAiImages } from "@/components/admin/ProductAiImages";
 import { Package, ImagePlus, ListChecks, Wallet, Palette, CheckCircle2, Sparkles, LoaderCircle, Undo2 } from "lucide-react";
 import type { ProductAiResult } from "@/types/product-ai";
 import type { Brand, BrandCategory } from "@/types/brand";
@@ -135,11 +136,15 @@ export function ProductForm({
   const [submitting, setSubmitting] = useState(false);
   const [savedId, setSavedId] = useState(initial?._id);
   const [generationBusy, setGenerationBusy] = useState(false);
-  const [imagesUploading, setImagesUploading] = useState(false);
+  const [manualImagesUploading, setImagesUploading] = useState(false);
+  const [aiImageImporting, setAiImageImporting] = useState(false);
+  const imagesUploading = manualImagesUploading || aiImageImporting;
+  const [aiImageSearch, setAiImageSearch] = useState<{ id: number; description: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fxStatus, setFxStatus] = useState<AdminPricingStatus | null>(null);
   const [fxError, setFxError] = useState<string | null>(null);
   const [aiDescription, setAiDescription] = useState("");
+  const [searchAiImages, setSearchAiImages] = useState(true);
   const [aiBusy, setAiBusy] = useState<"autofill" | "slug" | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
@@ -186,7 +191,12 @@ export function ProductForm({
           return next;
         });
         if (["cpu", "gpu", "ram", "storage", "screenSize"].some((key) => key in data.fields)) setLaptopSpecs(true);
-        setAiNotice("اطلاعات پیشنهادی وارد فرم شد. همه فیلدها را بررسی کنید، تصاویر و رنگ‌ها را اضافه کنید و سپس محصول را ذخیره کنید.");
+        const imageDescription = [data.fields.name, data.fields.brand, data.fields.slug].filter(Boolean).join(" · ").slice(0, 1000);
+        const findImages = searchAiImages && Boolean(imageDescription);
+        setAiImageSearch(findImages ? { id: Date.now(), description: imageDescription } : null);
+        setAiNotice(findImages
+          ? "اطلاعات پیشنهادی وارد فرم شد. تصاویر محصول هم جستجو می‌شوند؛ عکس‌های مناسب را انتخاب کنید، اطلاعات و رنگ‌ها را بررسی کنید و سپس محصول را ذخیره کنید."
+          : "اطلاعات پیشنهادی وارد فرم شد. اطلاعات و رنگ‌ها را بررسی کنید و سپس محصول را ذخیره کنید.");
       }
       setAiWarnings(data.warnings);
     } catch (error) {
@@ -200,10 +210,11 @@ export function ProductForm({
   }
 
   function undoAutofill() {
-    if (!beforeAi) return;
+    if (!beforeAi || imagesUploading) return;
     setState((current) => ({ ...beforeAi.state, images: current.images, colors: current.colors }));
     setLaptopSpecs(beforeAi.laptopSpecs);
     setBeforeAi(null);
+    setAiImageSearch(null);
     setAiError(null);
     setAiWarnings([]);
     setAiNotice("اطلاعات فرم به قبل از تکمیل هوشمند بازگشت.");
@@ -374,7 +385,7 @@ export function ProductForm({
       <Card className="border-primary/25 bg-primary/5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Sparkles className="size-5 text-primary" />تکمیل محصول با هوش مصنوعی</CardTitle>
-          <CardDescription>محصول را توضیح دهید تا اطلاعات آن وارد فرم شود. فیلدهای پیشنهادی قابل ویرایش‌اند؛ تصاویر و رنگ‌ها را خودتان اضافه کنید.</CardDescription>
+          <CardDescription>محصول را توضیح دهید تا اطلاعات آن وارد فرم شود. در صورت تمایل، جستجوی تصاویر را هم فعال کنید.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <Label htmlFor="ai-product-description">توضیح محصول برای هوش مصنوعی</Label>
@@ -383,16 +394,36 @@ export function ProductForm({
             className={`${inputClass} resize-y text-right`} aria-describedby="ai-product-help"
             placeholder="مثلاً لپ‌تاپ ایسوس ویووبوک ۱۵، پردازنده Core i5-1235U، رم ۱۶ گیگ، حافظه ۵۱۲ گیگ SSD، نمایشگر ۱۵.۶ اینچ، قیمت ۴۲ میلیون تومان، موجودی ۳ عدد و گارانتی ۱۸ ماهه سازگار" />
           <p id="ai-product-help" className="text-xs leading-6 text-muted-foreground">قیمت را همراه واحد بنویسید. اطلاعات نامشخص را بعداً تکمیل کنید. اجرای دوباره، فیلدهای پیشنهادی را جایگزین می‌کند. می‌توانید این بخش را خالی بگذارید و فرم را دستی پر کنید.</p>
+          <div className="rounded-xl border border-border bg-card p-3">
+            <label htmlFor="ai-search-images" className="flex items-center gap-3 text-sm font-bold">
+              <input id="ai-search-images" type="checkbox" checked={searchAiImages}
+                disabled={Boolean(aiBusy) || submitting || generationBusy || imagesUploading}
+                aria-describedby="ai-search-images-help" className="size-4 shrink-0 accent-primary"
+                onChange={(event) => {
+                  setSearchAiImages(event.target.checked);
+                  if (!event.target.checked) {
+                    setAiImageSearch(null);
+                    if (aiImageSearch) setAiNotice("جستجوی تصاویر غیرفعال شد. اطلاعات فرم و تصاویر اضافه‌شده حفظ شدند.");
+                  }
+                }} />
+              جستجوی تصاویر همراه با تکمیل فرم
+            </label>
+            <p id="ai-search-images-help" className="ms-7 mt-1 text-xs leading-6 text-muted-foreground">اگر این گزینه خاموش باشد، فقط اطلاعات فرم تکمیل می‌شود.</p>
+          </div>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={() => void generateWithAi("autofill")}
               disabled={!aiDescription.trim() || Boolean(aiBusy) || submitting || generationBusy || imagesUploading}>
               {aiBusy === "autofill" ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
               {aiBusy === "autofill" ? "در حال تکمیل فرم..." : "تکمیل فرم با هوش مصنوعی"}
             </Button>
-            {beforeAi && <Button type="button" variant="outline" onClick={undoAutofill} disabled={Boolean(aiBusy) || submitting || generationBusy}>
+            {beforeAi && <Button type="button" variant="outline" onClick={undoAutofill} disabled={Boolean(aiBusy) || submitting || generationBusy || imagesUploading}>
               <Undo2 className="size-4" />بازگردانی فرم قبل از تکمیل هوشمند
             </Button>}
           </div>
+          {aiImageSearch && <ProductAiImages key={aiImageSearch.id} description={aiImageSearch.description} images={state.images}
+            disabled={Boolean(aiBusy) || submitting || generationBusy || imagesUploading}
+            onImportingChange={setAiImageImporting}
+            onAdd={(url) => setState((current) => ({ ...current, images: [...new Set([...current.images, url])] }))} />}
         </CardContent>
       </Card>
       {aiError && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">{aiError}</p>}
@@ -401,7 +432,7 @@ export function ProductForm({
         {aiWarnings.length > 0 && <ul className="mt-2 list-inside list-disc">{aiWarnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
       </div>}
 
-      <fieldset disabled={submitting || generationBusy || Boolean(aiBusy)} className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
+      <fieldset disabled={submitting || generationBusy || Boolean(aiBusy) || aiImageImporting} className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
       <Card id="product-basics" className="scroll-mt-6 lg:col-span-2">
         <CardHeader>
           <CardTitle>اطلاعات اصلی محصول</CardTitle>
@@ -760,7 +791,7 @@ export function ProductForm({
           <ProductImageManager
             images={state.images}
             onChange={(images) => updateField("images", images)}
-            disabled={submitting}
+            disabled={submitting || generationBusy || Boolean(aiBusy) || aiImageImporting}
             onUploadingChange={setImagesUploading}
           />
         </CardContent>
@@ -805,7 +836,7 @@ export function ProductForm({
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/products")}
-          disabled={submitting || generationBusy || Boolean(aiBusy)}
+          disabled={submitting || generationBusy || Boolean(aiBusy) || imagesUploading}
         >
           انصراف
         </Button>

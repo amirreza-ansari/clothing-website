@@ -48,10 +48,15 @@ Allowed fields: name, slug (short English lowercase hyphenated, max 100 characte
 Use JSON numbers for numeric fields, normalize Persian/Arabic digits, and convert explicitly stated rial prices to Tomans by dividing by 10. Never divide a Toman price by 10. Examples: ۴۲ میلیون تومان = fixedPrice 42000000; ۴۲۰۰۰۰۰۰۰ ریال = fixedPrice 42000000. If price units are unclear omit the price and warn. Toman prices use fixed mode and currency=null; USD/AED prices use dynamic mode with currency. Never calculate exchange rates. Keep the full supplied warranty text including its provider. For laptops/PCs fill supplied cpu/gpu/ram/storage/screenSize; for other products use attributes. Put additional supplied specifications in attributes, without duplicating dedicated fields. Never output images or colors; the administrator handles them. Do not invent a warranty or rating.
 For mode=slug, return only {"fields":{"slug":"..."},"warnings":[]} based on the provided product data. Translate/transliterate Persian names into meaningful English URL words. Never change other fields.`;
 
-export async function generateProductFields(request: ProductAiRequest, catalog: ProductAiCatalog) {
+export function getProductAiProvider() {
   const apiKey = process.env.GAPGPT_API_KEY?.trim();
   const baseUrl = (process.env.GAPGPT_BASE_URL || "https://api.gapgpt.app/v1").replace(/\/$/, "");
   if (!apiKey || !["https://api.gapgpt.app/v1", "https://api.gapapi.com/v1"].includes(baseUrl)) throw new ProductAiFailure("configuration");
+  return { apiKey, baseUrl };
+}
+
+export async function generateProductFields(request: ProductAiRequest, catalog: ProductAiCatalog) {
+  const { apiKey, baseUrl } = getProductAiProvider();
   const messages = [
     { role: "system", content: PRODUCT_AI_INSTRUCTIONS },
     { role: "user", content: JSON.stringify({ mode: request.mode, description: request.description,
@@ -67,7 +72,7 @@ export async function generateProductFields(request: ProductAiRequest, catalog: 
     const response = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(45000),
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "gpt-4o-mini", messages, temperature: 0.1,
+      body: JSON.stringify({ model: process.env.PRODUCT_AI_MODEL?.trim() || "gpt-4o-mini", messages, temperature: 0.1,
         max_tokens: request.mode === "slug" ? 250 : 3000, response_format: responseFormat(request.mode), stream: false }),
     });
     if (!response.ok) { await response.body?.cancel(); throw new ProductAiFailure("provider"); }

@@ -49,6 +49,7 @@ function getOutputStats(originalBytes: number, body: Buffer, targetBytes: number
 export async function optimizeImageFile(
   file: File,
   settings?: Partial<ImageOptimizationSettings>,
+  options: { whiteBackground?: boolean } = {},
 ): Promise<OptimizedImage> {
   validateProductImageFile(file);
 
@@ -82,6 +83,7 @@ export async function optimizeImageFile(
     }
 
     // Decode/orient once. Every candidate uses these pixels, never a lossy candidate.
+    if (options.whiteBackground) source.flatten({ background: "#ffffff" });
     const pixels = await source.autoOrient().resize({
       width: policy.maxLongEdge,
       height: policy.maxLongEdge,

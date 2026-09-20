@@ -66,11 +66,13 @@ test("slug mode only changes a valid English slug, including from a Persian prod
   assert.throws(() => validateProductAiResult({ fields: { name: "test" } }, "slug", catalog));
 });
 
-test("GapGPT uses server credentials and GPT-4o mini independently of chat/blog configuration", async (t) => {
-  const keys = ["GAPGPT_API_KEY", "GAPGPT_BASE_URL", "GAPGPT_MODEL", "CHAT_ENABLED", "BLOG_AI_ENABLED"];
+test("GapGPT uses server credentials and an independently configurable autofill model", async (t) => {
+  const keys = ["GAPGPT_API_KEY", "GAPGPT_BASE_URL", "GAPGPT_MODEL", "PRODUCT_AI_MODEL", "CHAT_ENABLED", "BLOG_AI_ENABLED"];
   const old = keys.map((key) => process.env[key]);
   t.after(() => keys.forEach((key, i) => { if (old[i] === undefined) delete process.env[key]; else process.env[key] = old[i]; }));
   Object.assign(process.env, { GAPGPT_API_KEY: "test-only", GAPGPT_BASE_URL: "https://api.gapgpt.app/v1/", GAPGPT_MODEL: "another-model", CHAT_ENABLED: "false", BLOG_AI_ENABLED: "false" });
+  delete process.env.PRODUCT_AI_MODEL;
+  let expectedModel = "gpt-4o-mini";
   let response: unknown = { choices: [{ finish_reason: "stop", message: { content: JSON.stringify(output) } }] };
   let status = 200;
   const request = { mode: "autofill" as const, description: "لپ‌تاپ ایسوس، رم ۱۶ گیگ، قیمت ۴۲ میلیون تومان" };
@@ -78,7 +80,7 @@ test("GapGPT uses server credentials and GPT-4o mini independently of chat/blog 
     assert.equal(url, "https://api.gapgpt.app/v1/chat/completions");
     assert.equal(new Headers(init.headers).get("Authorization"), "Bearer test-only");
     const body = JSON.parse(String(init.body));
-    assert.equal(body.model, "gpt-4o-mini");
+    assert.equal(body.model, expectedModel);
     assert.equal(body.response_format.type, "json_schema");
     assert.equal(body.response_format.json_schema.strict, true);
     assert.deepEqual(body.response_format.json_schema.schema.properties.fields.properties.currency.enum, ["USD", "AED", null]);
@@ -89,6 +91,8 @@ test("GapGPT uses server credentials and GPT-4o mini independently of chat/blog 
     assert.equal(JSON.parse(body.messages[1].content).description, request.description);
     return Response.json(response, { status });
   });
+  assert.equal((await generateProductFields(request, catalog)).fields.stock, "3");
+  process.env.PRODUCT_AI_MODEL = expectedModel = "gpt-4.1-mini";
   assert.equal((await generateProductFields(request, catalog)).fields.stock, "3");
   response = { choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ ...output, fields: { ...output.fields, fixedPrice: 4200000 } }) } }] };
   assert.equal((await generateProductFields(request, catalog)).fields.fixedPrice, "42000000");

@@ -11,6 +11,7 @@ test.describe("product AI assistance", () => {
     await expect(page).toHaveURL(/admin\/overview/);
     await page.route("**/api/admin/pricing", (route) => route.fulfill({ json: { rates: {} } }));
     await page.route("**/api/admin/blog/generations**", (route) => route.fulfill({ json: { available: false, generation: null } }));
+    await page.route("**/api/admin/products/ai/images", (route) => route.fulfill({ json: { images: [], warnings: ["تصویری پیدا نشد؛ تصویر را دستی اضافه کنید."] } }));
     await page.goto("/admin/products/new");
   }
 
@@ -64,6 +65,115 @@ test.describe("product AI assistance", () => {
     await expect(page.locator('#product-images img')).toHaveCount(1);
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.screenshot({ path: "/tmp/lamerd-product-ai-desktop.png", fullPage: true });
+  });
+
+  test("discovers sourced photos, imports with retry, prevents duplicates and keeps selected photos on undo", async ({ page }) => {
+    test.setTimeout(90000);
+    for (const path of ["/api/admin/products/ai/images", "/api/admin/product-images/import"])
+      expect((await page.request.post(path, { data: { description: "ASUS X1504", url: "https://www.asus.com/photo.jpg" } })).status()).toBe(401);
+    await openForm(page);
+    for (const path of ["/api/admin/products/ai/images", "/api/admin/product-images/import"])
+      expect((await page.request.post(path, { data: {}, headers: { origin: "https://untrusted.invalid" } })).status()).toBe(403);
+    expect((await page.request.post("/api/admin/product-images/import", { data: { url: "https://127.0.0.1/secret" } })).status()).toBe(400);
+    await page.getByLabel("نام محصول", { exact: true }).fill("نام اولیه");
+    await page.route("**/api/admin/products/ai", (route) => route.fulfill({ json: { fields: { name: "لپ‌تاپ ایسوس X1504", slug: "asus-vivobook-x1504" }, warnings: [] } }));
+    const photo = "https://www.asus.com/test-product-photo.jpg";
+    await page.route(photo, (route) => route.fulfill({ path: "public/images/hero/laptop-2026.png", contentType: "image/png" }));
+    let releaseSearch!: () => void;
+    const searchGate = new Promise<void>((resolve) => { releaseSearch = resolve; });
+    await page.route("**/api/admin/products/ai/images", async (route) => {
+      expect(route.request().postDataJSON().description).toContain("asus-vivobook-x1504");
+      await searchGate;
+      await route.fulfill({ json: { images: [{ url: photo, sourceUrl: "https://www.asus.com/product/x1504", title: "ASUS X1504" }], warnings: [] } });
+    });
+    await page.getByLabel("توضیح محصول برای هوش مصنوعی").fill("ایسوس ویووبوک X1504");
+    await page.getByRole("button", { name: "تکمیل فرم با هوش مصنوعی", exact: true }).click();
+    await expect(page.getByLabel("نام محصول", { exact: true })).toHaveValue("لپ‌تاپ ایسوس X1504");
+    await expect(page.getByLabel("نام محصول", { exact: true })).toBeEnabled();
+    await expect(page.getByRole("status").filter({ hasText: "در حال یافتن تصاویر" })).toBeVisible();
+    releaseSearch();
+    const panel = page.getByRole("region", { name: "تصاویر پیشنهادی محصول" });
+    await expect(panel.getByRole("link", { name: /مشاهده منبع تصویر/ })).toHaveAttribute("href", "https://www.asus.com/product/x1504");
+    let releaseImport!: () => void;
+    const importGate = new Promise<void>((resolve) => { releaseImport = resolve; });
+    let attempts = 0;
+    await page.route("**/api/admin/product-images/import", async (route) => {
+      expect(route.request().postDataJSON()).toEqual({ url: photo });
+      if (++attempts === 1) return route.fulfill({ status: 422, json: { error: "دریافت تصویر ممکن نشد." } });
+      await importGate;
+      return route.fulfill({ status: 201, json: { image: { url: "/images/hero/laptop-2026.png" } } });
+    });
+    const add = panel.getByRole("button", { name: "افزودن تصویر پیشنهادی ۱" });
+    await add.click();
+    await expect(panel.getByRole("alert")).toContainText("دریافت تصویر ممکن نشد");
+    await add.click();
+    await expect(page.getByRole("button", { name: "در حال آپلود تصاویر...", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "بازگردانی فرم قبل از تکمیل هوشمند" })).toBeDisabled();
+    releaseImport();
+    await expect(add).toHaveText("به تصاویر محصول اضافه شد");
+    await expect(add).toBeDisabled();
+    await expect(page.locator("#product-images img")).toHaveCount(1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+    await page.screenshot({ path: "/tmp/lamerd-product-ai-images-mobile.png", fullPage: true });
+    await page.getByRole("button", { name: "بازگردانی فرم قبل از تکمیل هوشمند" }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByLabel("نام محصول", { exact: true })).toHaveValue("نام اولیه");
+    await expect(page.locator("#product-images img")).toHaveCount(1);
+  });
+
+  test("image search failure and empty results leave autofilled fields available", async ({ page }) => {
+    await openForm(page);
+    await page.route("**/api/admin/products/ai", (route) => route.fulfill({ json: { fields: { name: "لپ‌تاپ ایسوس", slug: "asus-laptop" }, warnings: [] } }));
+    let calls = 0;
+    await page.route("**/api/admin/products/ai/images", (route) => route.fulfill(++calls === 1
+      ? { status: 503, json: { error: "جستجوی تصاویر انجام نشد." } }
+      : { json: { images: [], warnings: ["تصویر قابل دریافت پیدا نشد."] } }));
+    await page.getByLabel("توضیح محصول برای هوش مصنوعی").fill("لپ‌تاپ ایسوس");
+    await page.getByRole("button", { name: "تکمیل فرم با هوش مصنوعی", exact: true }).click();
+    const panel = page.getByRole("region", { name: "تصاویر پیشنهادی محصول" });
+    await expect(panel.getByRole("alert")).toHaveText("جستجوی تصاویر انجام نشد.");
+    await expect(page.getByLabel("نام محصول", { exact: true })).toHaveValue("لپ‌تاپ ایسوس");
+    await expect(page.getByLabel("نام محصول", { exact: true })).toBeEnabled();
+    await panel.getByRole("button", { name: "جستجوی دوباره تصاویر" }).click();
+    await expect(panel.getByRole("status")).toHaveText("تصویر قابل دریافت پیدا نشد.");
+    await expect(page.getByRole("button", { name: "ایجاد محصول", exact: true })).toBeEnabled();
+  });
+
+  test("can fill fields without photo requests and enable image search for a later autofill", async ({ page }) => {
+    await openForm(page);
+    const toggle = page.getByRole("checkbox", { name: "جستجوی تصاویر همراه با تکمیل فرم" });
+    await expect(toggle).toBeChecked();
+    await toggle.uncheck();
+    let autofills = 0;
+    let searches = 0;
+    await page.route("**/api/admin/products/ai", (route) => route.fulfill({ json: {
+      fields: { name: `محصول آزمایشی ${++autofills}`, slug: `test-product-${autofills}` }, warnings: [],
+    } }));
+    await page.route("**/api/admin/products/ai/images", (route) => {
+      searches++;
+      return route.fulfill({ json: { images: [], warnings: ["تصویری پیدا نشد."] } });
+    });
+    await page.getByLabel("توضیح محصول برای هوش مصنوعی").fill("لپ‌تاپ دل Latitude 5440");
+    const fill = page.getByRole("button", { name: "تکمیل فرم با هوش مصنوعی", exact: true });
+    const panel = page.getByRole("region", { name: "تصاویر پیشنهادی محصول" });
+    await fill.click();
+    await expect(page.getByLabel("نام محصول", { exact: true })).toHaveValue("محصول آزمایشی 1");
+    await expect(fill).toBeEnabled();
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: "اطلاعات پیشنهادی" })).not.toContainText("جستجو");
+    expect(searches).toBe(0);
+    await toggle.check();
+    await fill.click();
+    await expect(panel.getByRole("status")).toHaveText("تصویری پیدا نشد.");
+    expect(searches).toBe(1);
+    await toggle.uncheck();
+    await expect(panel).toHaveCount(0);
+    await fill.click();
+    await expect(page.getByLabel("نام محصول", { exact: true })).toHaveValue("محصول آزمایشی 3");
+    await expect(fill).toBeEnabled();
+    await expect(panel).toHaveCount(0);
+    expect(searches).toBe(1);
   });
 
   test("manual entry can generate only its slug, recover from AI failure and save normally", async ({ page }) => {

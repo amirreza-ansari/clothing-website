@@ -1,6 +1,6 @@
 import type { ProductBadge, ProductPricingCurrency, ProductPricingMode } from "./product";
 
-/** Only editable text/specification fields; media and colors are always manual. */
+/** Text/specification suggestions; image discovery uses a separate, grounded request. */
 export interface ProductAiFields {
   name?: string;
   slug?: string;
@@ -33,4 +33,15 @@ export interface ProductAiRequest {
   mode: "autofill" | "slug";
   description: string;
   productId?: string;
+}
+
+export interface ProductAiImage {
+  url: string;
+  sourceUrl: string;
+  title: string;
+}
+
+export interface ProductAiImageResult {
+  images: ProductAiImage[];
+  warnings: string[];
 }

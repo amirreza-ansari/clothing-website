@@ -177,6 +177,7 @@ export async function uploadProductImage(
   fileName: string,
   folder: "products" | "content" = "products",
   settings?: Partial<ImageOptimizationSettings>,
+  options: { whiteBackground?: boolean } = {},
 ): Promise<UploadedProductImage> {
   const { bucket } = getStorageConfig();
 
@@ -184,7 +185,7 @@ export async function uploadProductImage(
     throw new Error("A product image file is required.");
   }
 
-  const optimized = await optimizeImageFile(file, settings);
+  const optimized = await optimizeImageFile(file, settings, options);
   const key = createProductImageKey(fileName, folder, optimized.extension);
 
   try {
