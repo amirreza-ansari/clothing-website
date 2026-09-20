@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ContentPage from "@/components/content/ContentPage";
 
+// Store content comes from MongoDB, which is only required at request time.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "پشتیبانی و پرسش‌های متداول | لامرد لپ‌تاپ",
   description: "پاسخ پرسش‌های خرید، پرداخت، ارسال و گارانتی.",

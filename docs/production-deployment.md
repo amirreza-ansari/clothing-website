@@ -74,11 +74,16 @@ npm run lint
 npm run typecheck
 npm test
 npm run test:integration
-APP_BASE_URL=https://YOUR_STAGING_ORIGIN DEPLOYMENT_ENV=staging npm run build
+MONGODB_URI=mongodb://127.0.0.1:1/build_check APP_BASE_URL=https://YOUR_STAGING_ORIGIN DEPLOYMENT_ENV=staging npm run build
 ```
 
 Use a clean checkout without local `.env*` files for the build above. The build
-must not depend on customer credentials. Integration tests create local replica
+must not depend on customer credentials. The build command deliberately sets an
+unreachable MongoDB URI to catch accidental database reads during prerendering;
+leaving it unset can hide these reads behind development defaults. Database-backed
+pages, including `/support`, render at request time. The deployed app still needs
+a valid `MONGODB_URI` and network access to MongoDB at runtime.
+Integration tests create local replica
 sets and require `mongod`. Four additional suites are opt-in via
 `BLOG_TEST_MONGODB_URI`, `BLOG_GENERATION_TEST_MONGODB_URI`,
 `BRANDS_TEST_MONGODB_URI`, and `CATALOG_SEARCH_TEST_MONGODB_URI`; give each a
