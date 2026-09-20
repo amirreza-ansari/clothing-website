@@ -8,6 +8,7 @@ import {
   BlogCommentModel,
 } from "@/models/Blog";
 import { SiteContentModel } from "@/models/SiteContent";
+import { rebrandDisplayContent } from "@/lib/site-branding";
 import { defaultBlogSettings, legacyPost, normalizeSearch } from "./content";
 import type {
   BlogCategory,
@@ -28,7 +29,7 @@ export function serializePost(row: Record<string, unknown>): BlogPost {
       : v
         ? new Date(String(v)).toISOString()
         : "";
-  return {
+  return rebrandDisplayContent({
     id: String(row._id),
     slug: String(row.slug),
     slugs: Array.isArray(row.slugs)
@@ -51,16 +52,16 @@ export function serializePost(row: Record<string, unknown>): BlogPost {
     updatedAt: iso(row.updatedAt),
     publishAt: iso(row.publishAt),
     commentCount: 0,
-  };
+  });
 }
 export const getBlogSettings = cache(async (): Promise<BlogSettings> => {
   if (!process.env.MONGODB_URI) return defaultBlogSettings;
   await connectDB();
   const row = await SiteContentModel.findById("storefront").lean();
-  return {
+  return rebrandDisplayContent({
     ...defaultBlogSettings,
     ...row?.content.blog,
-  };
+  });
 });
 export const getBlogCategories = cache(async (): Promise<BlogCategory[]> => {
   if (!process.env.MONGODB_URI) return [];

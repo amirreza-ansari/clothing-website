@@ -3,8 +3,8 @@ import PaymentResultPage from "@/components/checkout/PaymentResultPage";
 import { getOrderPaymentResult } from "@/lib/checkout";
 
 export const metadata: Metadata = {
-  title: "نتیجه پرداخت | لامرد لپ‌تاپ",
-  description: "نتیجه تراکنش پرداخت سفارش لامرد لپ‌تاپ.",
+  title: "نتیجه پرداخت | لپ ایران",
+  description: "نتیجه تراکنش پرداخت سفارش لپ ایران.",
 };
 
 // The payment state is read per request; it must never be cached or prerendered.

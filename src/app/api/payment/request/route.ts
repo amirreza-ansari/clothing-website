@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     const payment = await requestZarinPalPayment({
       amount: order.totalAmount,
       callbackUrl,
-      description: `پرداخت سفارش ${order._id.toString()} لامرد لپ‌تاپ`,
+      description: `پرداخت سفارش ${order._id.toString()} لپ ایران`,
       mobile: order.address.receiverPhone,
       email: body.email?.trim() || undefined,
     });

@@ -4,8 +4,8 @@ import { isAdminRequest } from "@/lib/admin-auth";
 import { LoginForm } from "@/components/admin/LoginForm";
 
 export const metadata: Metadata = {
-  title: "ورود مدیر | لامرد لپ‌تاپ",
-  description: "ورود به پنل مدیریت فروشگاه لامرد لپ‌تاپ.",
+  title: "ورود مدیر | لپ ایران",
+  description: "ورود به پنل مدیریت فروشگاه لپ ایران.",
 };
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ export default async function AdminLoginPage() {
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-xl font-black text-primary-foreground">
             LL
           </div>
-          <h1 className="mt-5 text-xl font-black text-foreground">پنل مدیریت لامرد لپ‌تاپ</h1>
+          <h1 className="mt-5 text-xl font-black text-foreground">پنل مدیریت لپ ایران</h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             برای مدیریت محصولات و قیمت‌گذاری پویا وارد شوید.
           </p>

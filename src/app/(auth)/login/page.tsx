@@ -3,8 +3,8 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
 
 export const metadata: Metadata = {
-  title: "ورود | لامرد لپ‌تاپ",
-  description: "ورود به حساب کاربری فروشگاه لامرد لپ‌تاپ.",
+  title: "ورود | لپ ایران",
+  description: "ورود به حساب کاربری فروشگاه لپ ایران.",
 };
 
 export default function LoginPage() {

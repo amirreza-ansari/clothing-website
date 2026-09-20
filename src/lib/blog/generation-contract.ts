@@ -42,7 +42,7 @@ export function validateGeneratedArticle(raw: unknown, product: GenerationProduc
   const links = new Set([productUrl, ...request.sources.map((s) => s.url)]);
   const images = new Set(product.images);
   const post = validatePost({
-    ...raw, status: "draft", publishAt: "", author: "تحریریه لامرد لپ‌تاپ",
+    ...raw, status: "draft", publishAt: "", author: "تحریریه لپ ایران",
     authorBio: "", commentsEnabled: true,
     cover: product.images[0] ?? "", coverAlt: product.images.length ? field(raw.coverAlt, 250, true) : "",
   });

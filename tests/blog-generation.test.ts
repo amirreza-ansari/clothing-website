@@ -21,7 +21,7 @@ test("generated article keeps rich content, complete SEO and forced private stat
   const { post } = validateGeneratedArticle(raw, product, request, []);
   assert.equal(post.status, "draft");
   assert.equal(post.publishAt, null);
-  assert.equal(post.author, "تحریریه لامرد لپ‌تاپ");
+  assert.equal(post.author, "تحریریه لپ ایران");
   assert.equal(post.cover, product.images[0]);
   assert.ok(post.seoTitle && post.seoDescription && post.summary);
   assert.match(post.searchText, /منابع/);

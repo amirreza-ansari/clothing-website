@@ -227,7 +227,7 @@ export default function ChatPanel() {
               </span>
               <div className='min-w-0 flex-1'>
                 <Dialog.Title className='text-sm font-extrabold sm:text-base'>
-                  مشاور خرید لامرد لپ‌تاپ
+                  مشاور خرید لپ ایران
                 </Dialog.Title>
                 <p className='mt-1 text-[11px] text-white/80'>
                   همراه شما، از سؤال تا انتخاب

@@ -4,7 +4,7 @@
 
 ## 1. Project Overview
 
-**Project Name:** Lamerd Laptop (لامرد لپ‌تاپ)
+**Project Name:** Lapiran (لپ ایران)
 **Language / Localization:** Persian (Farsi - `fa-IR`) with native Right-to-Left (RTL) layout.
 **Domain/Niche:** Specialized Iranian E-commerce platform for laptops, hardware, accessories, and tech products.
 

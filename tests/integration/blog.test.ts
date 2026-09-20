@@ -46,7 +46,7 @@ test(
         key: "storefront",
         content: {
           ...defaultSiteContent,
-          navigation: [{ href: "/blog", label: "مجله لامرد" }],
+          navigation: [{ href: "/blog", label: "مجله لپ ایران" }],
         },
       });
       // First saves can arrive together without a deployment migration command.

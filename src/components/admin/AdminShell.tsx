@@ -60,7 +60,7 @@ export default function AdminShell({
           <Laptop className="size-6" />
         </span>
         <span>
-          <b className="block text-base">لامرد لپ‌تاپ</b>
+          <b className="block text-base">لپ ایران</b>
           <span className="text-xs text-muted-foreground">
             مرکز مدیریت فروشگاه
           </span>
@@ -182,7 +182,7 @@ export default function AdminShell({
           {children}
         </main>
         <footer className="px-8 pb-6 text-xs text-muted-foreground">
-          لامرد لپ‌تاپ · فضای مدیریت فروشگاه
+          لپ ایران · فضای مدیریت فروشگاه
         </footer>
       </div>
     </div>

@@ -266,7 +266,7 @@ export default function PaymentPage({ navbar, footer }: { user: AuthUser | null;
               <div className="mt-4 flex items-start gap-2 rounded-xl bg-muted p-3 text-xs leading-6 text-muted-foreground">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
                 پرداخت شما از طریق درگاه امن زرین‌پال انجام می‌شود و اطلاعات بانکی شما در
-                لامرد لپ‌تاپ ذخیره نمی‌شود.
+                لپ ایران ذخیره نمی‌شود.
               </div>
             </section>
 

@@ -44,7 +44,7 @@ test.describe("first blog save", () => {
           content: {
             ...defaultSiteContent,
             articles: legacyArticles,
-            navigation: [{ href: "/blog", label: "مجله لامرد" }],
+            navigation: [{ href: "/blog", label: "مجله لپ ایران" }],
           },
         });
       }

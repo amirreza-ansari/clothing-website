@@ -31,7 +31,7 @@ export async function generateMetadata({
     image = new URL(post.cover || "/images/hero/laptop-2026.png", siteOrigin())
       .href;
   return {
-    title: `${title} | لامرد لپ‌تاپ`,
+    title: `${title} | لپ ایران`,
     description,
     alternates: { canonical: url },
     openGraph: {
@@ -131,7 +131,7 @@ export default async function ArticlePage({
                   </p>
                   {comment.reply && (
                     <div className="mt-4 rounded-xl border-r-2 border-primary bg-primary/5 p-4">
-                      <b className="text-xs text-primary">پاسخ لامرد لپ‌تاپ</b>
+                      <b className="text-xs text-primary">پاسخ لپ ایران</b>
                       <p className="mt-2 whitespace-pre-wrap text-sm leading-8">
                         {comment.reply}
                       </p>

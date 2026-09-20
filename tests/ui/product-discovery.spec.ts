@@ -27,7 +27,7 @@ test.describe("product discovery with a real catalog", () => {
       .insertOne({ _id: "storefront", key: "storefront", content: { blogMigratedAt: new Date().toISOString() } });
     await connection.collection("blogposts").insertMany(["published", "draft"].map((status) => ({
       slug: `discovery-${status}`, slugs: [`discovery-${status}`], title: status === "published" ? "نقد و بررسی لپ‌تاپ ایسوس" : "مقاله خصوصی",
-      sourceProductId: String(productId), status, publishAt: new Date(), author: "تحریریه لامرد", commentsEnabled: false,
+      sourceProductId: String(productId), status, publishAt: new Date(), author: "تحریریه لپ ایران", commentsEnabled: false,
       summary: "بررسی ویژگی‌ها و امکانات این محصول برای انتخاب آگاهانه‌تر.",
       cover: "/images/hero/laptop-2026.png", tags: [], body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "بررسی مشخصات این لپ‌تاپ و نکات پیش از خرید." }] }] },
     })));

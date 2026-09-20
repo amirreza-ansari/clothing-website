@@ -46,7 +46,7 @@ export default function PostEditor({
     body: post?.body ?? { type: "doc", content: [{ type: "paragraph" }] },
     cover: post?.cover ?? "",
     coverAlt: post?.coverAlt ?? "",
-    author: post?.author ?? "تحریریه لامرد لپ‌تاپ",
+    author: post?.author ?? "تحریریه لپ ایران",
     authorBio: post?.authorBio ?? "",
     categoryId: post?.categoryId ?? "",
     tags: post?.tags ?? [],

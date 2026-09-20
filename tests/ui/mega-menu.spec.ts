@@ -58,7 +58,7 @@ test("keyboard can open, switch categories, follow links, and dismiss with Escap
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await trigger.focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("link", { name: "لامرد لپ‌تاپ انتخاب هوشمند، خرید آسان" }).focus();
+  await page.getByRole("link", { name: "لپ ایران انتخاب هوشمند، خرید آسان" }).focus();
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
 });
 
@@ -87,7 +87,7 @@ test.describe("mobile drawer", () => {
   test("touch browsing exposes all three levels and closes after choosing a category", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/support");
-    await expect(page.locator("header").getByText("لامرد لپ‌تاپ", { exact: true })).toBeVisible();
+    await expect(page.locator("header").getByText("لپ ایران", { exact: true })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "جستجوی محصولات" })).toBeVisible();
     const trigger = page.getByRole("button", { name: "باز کردن منوی فروشگاه" });
     const headerHeight = await page.locator("header").evaluate((element) => element.clientHeight);

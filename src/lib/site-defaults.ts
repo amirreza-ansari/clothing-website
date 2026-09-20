@@ -8,7 +8,7 @@ export const defaultSiteContent: SiteContent = {
     question,
     answer,
   })),
-  storeName: "لامرد لپ‌تاپ",
+  storeName: "لپ ایران",
   tagline: "انتخاب هوشمند، خرید آسان",
   description: "فروشگاه تخصصی لپ‌تاپ و تجهیزات کامپیوتری با ضمانت اصالت کالا",
   announcement: "جدیدترین لپ‌تاپ‌ها و تجهیزات؛ همراه شما در انتخاب بهتر",

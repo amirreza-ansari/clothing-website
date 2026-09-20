@@ -25,13 +25,13 @@ test("site content replaces a stale ObjectId model after a schema hot reload", a
   assert.deepEqual(
     SiteContentModel.updateOne(
       { _id: "storefront" },
-      { $set: { "content.storeName": "لامرد لپ‌تاپ" } },
+      { $set: { "content.storeName": "لپ ایران" } },
     ).cast(),
     { _id: "storefront" },
   );
   await new SiteContentModel({
     _id: "storefront",
     key: "storefront",
-    content: { storeName: "لامرد لپ‌تاپ" },
+    content: { storeName: "لپ ایران" },
   }).validate();
 });

@@ -5,8 +5,8 @@ import CartPage from "@/components/cart/CartPage";
 import { getCurrentUser } from "@/lib/auth";
 
 export const metadata: Metadata = {
-  title: "سبد خرید | لامرد لپ‌تاپ",
-  description: "مدیریت کالاهای موجود در سبد خرید لامرد لپ‌تاپ.",
+  title: "سبد خرید | لپ ایران",
+  description: "مدیریت کالاهای موجود در سبد خرید لپ ایران.",
 };
 
 export default async function Page() {

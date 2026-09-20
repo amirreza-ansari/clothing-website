@@ -175,7 +175,7 @@ async function main() {
       categoryId: String(category._id),
       body: extra,
       authorBio:
-        "در تحریریه لامرد لپ‌تاپ، راهنماهای کاربردی برای انتخاب آگاهانه فناوری می‌نویسیم.",
+        "در تحریریه لپ ایران، راهنماهای کاربردی برای انتخاب آگاهانه فناوری می‌نویسیم.",
       tags: ["آموزش", "لپ‌تاپ"],
       searchText: normalizeSearch(`${title} ${plainText(extra)}`),
       publishAt: new Date(Date.now() - (i + 1) * 86400000),

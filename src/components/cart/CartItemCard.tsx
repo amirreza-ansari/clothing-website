@@ -119,7 +119,7 @@ export default function CartItemCard({ item }: CartItemCardProps) {
               امکان افزودن بسته‌بندی هدیه
             </div>
             <p className="mt-1 text-[11px] leading-5 text-sky-700 dark:text-sky-300">
-              کادوی انتخابی شما، با بسته‌بندی شیک و اختصاصی لامرد لپ‌تاپ.
+              کادوی انتخابی شما، با بسته‌بندی شیک و اختصاصی لپ ایران.
             </p>
           </div>
 

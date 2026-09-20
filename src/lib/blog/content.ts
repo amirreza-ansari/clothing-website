@@ -300,7 +300,7 @@ export function legacyPost(
       "/images/promo/accessories.png",
     ][index % 3],
     coverAlt: article.title,
-    author: "تحریریه لامرد لپ‌تاپ",
+    author: "تحریریه لپ ایران",
     authorBio: "",
     categoryId: "",
     tags: [],

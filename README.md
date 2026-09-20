@@ -1,4 +1,4 @@
-# لامرد لپ‌تاپ
+# لپ ایران
 
 Persian-first e-commerce foundation for laptops, hardware, and accessories.
 

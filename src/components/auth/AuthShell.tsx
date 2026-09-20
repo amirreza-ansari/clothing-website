@@ -12,7 +12,7 @@ const authCopy = {
       "شماره موبایل و رمز عبور خود را وارد کنید تا وارد حساب کاربری شوید.",
   },
   signup: {
-    imageTitle: "به خانواده لامرد لپ‌تاپ بپیوندید.",
+    imageTitle: "به خانواده لپ ایران بپیوندید.",
     imageDescription:
       "با چند ثانیه ثبت‌نام، خرید سریع‌تر و پیگیری راحت‌تر سفارش‌ها را تجربه کنید.",
     formTitle: "ساخت حساب کاربری",
@@ -57,7 +57,7 @@ export function AuthShell({
             </span>
             <span>
               <span className="block text-lg font-black leading-none">
-                لامرد لپ‌تاپ
+                لپ ایران
               </span>
               <span className="mt-1 block text-xs text-white/70">
                 انتخاب هوشمند، خرید آسان
@@ -92,7 +92,7 @@ export function AuthShell({
               <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                 <Laptop className="size-5" />
               </span>
-              <span className="font-black">لامرد لپ‌تاپ</span>
+              <span className="font-black">لپ ایران</span>
             </Link>
 
             <Link

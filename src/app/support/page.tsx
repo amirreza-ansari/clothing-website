@@ -7,7 +7,7 @@ import ContentPage from "@/components/content/ContentPage";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "پشتیبانی و پرسش‌های متداول | لامرد لپ‌تاپ",
+  title: "پشتیبانی و پرسش‌های متداول | لپ ایران",
   description: "پاسخ پرسش‌های خرید، پرداخت، ارسال و گارانتی.",
 };
 export default async function SupportPage() {

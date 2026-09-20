@@ -63,7 +63,7 @@ function mapProduct(
     images,
     colors: toProductColors(product.colors),
     warranty: String(product.warranty ?? ""),
-    seller: "لامرد لپ‌تاپ",
+    seller: "لپ ایران",
     rating: Number(product.rating ?? 0),
     highlights: specs.slice(0, 4),
     specs,

@@ -16,7 +16,7 @@ export const demoProduct: ProductDetail = {
     { name: "Mecha Gray", value: "#cbd5e1" },
   ],
   warranty: "گارانتی اصلی ۲۴ ماهه شرکت ایسوس",
-  seller: "لامرد لپ‌تاپ",
+  seller: "لپ ایران",
   rating: 4.5,
   highlights: [
     { label: "پردازنده", value: "Intel Core i7 12700H" },

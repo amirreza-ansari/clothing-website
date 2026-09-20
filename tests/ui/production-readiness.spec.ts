@@ -42,7 +42,7 @@ test("production health, Persian catalog, accessible checkout and admin protecti
   await expect(page.getByText(/پرداخت آنلاین هنوز فعال نشده/).first()).toBeVisible();
   expect((await request.get("/robots.txt")).status()).toBe(200);
   const manifest = await request.get("/manifest.json");
-  expect((await manifest.json()).name).toBe("لامرد لپ‌تاپ");
+  expect((await manifest.json()).name).toBe("لپ ایران");
   await page.goto("/cart");
   await expect(page.locator("main")).toBeVisible();
 });

@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getBlogSettings();
   return {
-    title: `${s.title} | لامرد لپ‌تاپ`,
+    title: `${s.title} | لپ ایران`,
     description: s.description,
     alternates: { canonical: `${siteOrigin()}/blog` },
   };

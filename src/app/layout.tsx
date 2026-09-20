@@ -9,9 +9,10 @@ import "./globals.css";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(siteOrigin()),
+    applicationName: "لپ ایران",
     robots: process.env.DEPLOYMENT_ENV === "production" ? undefined : { index: false, follow: false },
-    title: "لامرد لپ‌تاپ | انتخاب هوشمند فناوری",
-    description: "لامرد لپ‌تاپ؛ فروشگاه تخصصی لپ‌تاپ، سخت‌افزار و لوازم جانبی در لامرد.",
+    title: "لپ ایران | انتخاب هوشمند فناوری",
+    description: "لپ ایران؛ فروشگاه تخصصی لپ‌تاپ، سخت‌افزار و لوازم جانبی در لامرد.",
   };
 }
 

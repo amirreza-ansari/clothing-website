@@ -112,7 +112,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         <SpecsTable specs={product.specs} />
 
         {articles.length > 0 && <section id="product-articles" className="mt-10 scroll-mt-48 rounded-3xl border border-primary/15 bg-primary/5 p-5 sm:p-7">
-          <div className="mb-6 flex items-start gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><BookOpen className="size-5" /></span><div><h2 className="text-lg font-black">بیشتر بخوانید، دقیق‌تر انتخاب کنید</h2><p className="mt-1 text-sm leading-7 text-muted-foreground">نقد و بررسی و راهنماهای مرتبط با این محصول در مجله لامرد</p></div></div>
+          <div className="mb-6 flex items-start gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><BookOpen className="size-5" /></span><div><h2 className="text-lg font-black">بیشتر بخوانید، دقیق‌تر انتخاب کنید</h2><p className="mt-1 text-sm leading-7 text-muted-foreground">نقد و بررسی و راهنماهای مرتبط با این محصول در مجله لپ ایران</p></div></div>
           <div className="grid gap-4 lg:grid-cols-2">{articles.map((post) => <ArticleCard key={post.id} post={post} category="مرتبط با این محصول" />)}</div>
         </section>}
 
