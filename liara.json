@@ -1,6 +1,10 @@
 {
   "app": "lapiran",
+  "platform": "next",
   "port": 3000,
+  "next": {
+    "nodeVersion": "24"
+  },
   "build": {
     "location": "iran"
   },

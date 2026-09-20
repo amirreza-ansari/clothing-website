@@ -8,7 +8,8 @@ is implied by passing local tests.
 ## 1. Resources and configuration
 
 Create the apps in the same application region/network as the database. The
-`build.location=germany` setting selects the build region, not the app region.
+`build.location` setting selects the build region, not the app region; the current
+configuration uses `iran`.
 Record both app IDs, the database names, bucket names and HTTPS origins in your
 private release record. Do not put credentials in Git, CLI arguments, or tickets.
 
@@ -131,8 +132,21 @@ npx @liara/cli@9.5.1 deploy --app YOUR_STAGING_APP
 npx @liara/cli@9.5.1 deploy --app YOUR_PRODUCTION_APP
 ```
 
-`liara.json` intentionally has no app ID: always select the target explicitly.
+`liara.json` defaults to app `lapiran`; use `--app` to select a different target.
+It explicitly selects the `next` platform with `next.nodeVersion="24"`, matching
+`package.json`'s Node.js engine requirement. The local CLI's Node version and
+`package.json` alone do not select the managed Next.js runtime.
 The managed platform runs the build/start scripts. The app listens on port 3000.
+
+If installation fails before the Next.js build, check the remote Node/npm versions
+in the deployment log first. An `EBADENGINE` warning showing Node 22 means the
+Node 24 configuration was not applied. Keep the committed `package-lock.json`;
+deleting it changes dependency resolution and does not diagnose npm's
+`Exit handler never called!` error. If that error persists on Node 24, retry with
+`liara deploy --debug` and obtain the npm debug log named in the remote output
+through Liara support. Check that log for the underlying failure before changing
+the registry, build location, or dependencies.
+
 Attach the domain in Liara, apply the DNS records displayed there, issue TLS, and
 redirect HTTP and alternate hostnames to the canonical HTTPS origin. Confirm
 Server Actions work through this proxy without broadening allowed origins.
