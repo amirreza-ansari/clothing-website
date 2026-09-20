@@ -7,6 +7,7 @@ import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import ProductBreadcrumb from "@/components/product/ProductBreadcrumb";
 import ProductGallery from "@/components/product/ProductGallery";
+import ProductShare from "@/components/product/ProductShare";
 import ColorSelector from "@/components/product/ColorSelector";
 import BuyBox from "@/components/product/BuyBox";
 import TrustBar from "@/components/product/TrustBar";
@@ -28,7 +29,13 @@ interface ProductPageProps {
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
-  const { slug } = await params;
+  const { slug: routeSlug } = await params;
+  let slug: string;
+  try {
+    slug = decodeURIComponent(routeSlug);
+  } catch {
+    notFound();
+  }
   const product = await getProductDetail(slug);
   if (!product) notFound();
   const [userId, articles] = await Promise.all([getSessionUserId(), productPosts(product._id)]);
@@ -53,6 +60,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <div className="mb-3 flex flex-wrap items-center gap-3">
             <Link href={`/products?brands=${encodeURIComponent(product.brand.toLowerCase())}`} className="rounded-lg border border-primary/15 bg-primary/5 px-3 py-1.5 text-xs font-bold text-primary" dir="ltr">{product.brand}</Link>
             {product.rating > 0 && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Star className="size-4 fill-amber-400 text-amber-400" />{formatNumber(product.rating)} از ۵</span>}
+            <ProductShare name={product.name} slug={product.slug} />
           </div>
           <h1 className="max-w-4xl text-xl font-black leading-relaxed tracking-tight sm:text-3xl sm:leading-relaxed">{product.name}</h1>
         </div>
