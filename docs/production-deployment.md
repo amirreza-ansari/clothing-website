@@ -60,6 +60,9 @@ Keep secrets server-only; never use `NEXT_PUBLIC_` for credentials.
 Liara CLI uploads honor `.liaraignore`. It excludes every `.env*` file, local keys,
 dumps, tests, build output and alternate lockfiles. Use the CLI from this project
 root; do not upload an unfiltered ZIP of your working directory.
+Keep the runtime data exclusion anchored as `/data/`: an unanchored `data/`
+also excludes `src/data/` and `scripts/data/`, causing missing-module errors
+after upload even when the local build succeeds.
 
 ## 2. Local validation and data preparation
 

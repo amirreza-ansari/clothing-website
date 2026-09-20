@@ -26,7 +26,8 @@ test-results/
 blob-report/
 .npm/
 .cache/
-data/
+# Only exclude local runtime data at the project root; src/data is application code.
+/data/
 mongodb-data/
 uploads/
 tmp/
