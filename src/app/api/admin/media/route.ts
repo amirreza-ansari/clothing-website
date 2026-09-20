@@ -1,6 +1,5 @@
 import "server-only";
 
-import { matchesImageSignature } from "@/lib/image-signature";
 import { NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { readProductImageFile } from "@/lib/admin-product-image";
@@ -25,9 +24,6 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const file = readProductImageFile(formData);
     validateProductImageFile(file);
-    const header = new Uint8Array(await file.slice(0, 32).arrayBuffer());
-    if (!matchesImageSignature(header, file.type))
-      throw new ProductImageError("محتوای فایل با فرمت تصویر مطابقت ندارد.");
     const image = await uploadProductImage(
       file,
       file.name,

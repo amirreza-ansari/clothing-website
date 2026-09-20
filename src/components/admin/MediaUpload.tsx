@@ -1,8 +1,9 @@
 /* eslint-disable @next/next/no-img-element -- Admin-managed storage URLs and upload previews use native images. */
 "use client";
 import { useUploadStatus } from "@/components/admin/ActionForm";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
+import { PRODUCT_IMAGE_ACCEPT, validateProductImageFile } from "@/lib/image-upload-policy";
 
 import {
   formatImageUploadFeedback,
@@ -25,6 +26,7 @@ export default function MediaUpload({
   const uploadStatus = useUploadStatus();
   const [local, setLocal] = useState(initialValue);
   const [busy, setBusy] = useState(false);
+  const uploadingRef = useRef(false);
   const [error, setError] = useState("");
   const [optimization, setOptimization] = useState<ImageUploadFeedback | null>(
     null,
@@ -36,21 +38,15 @@ export default function MediaUpload({
     onChange?.(next);
   }
   async function upload(file?: File) {
-    if (!file) return;
+    if (!file || uploadingRef.current) return;
     setOptimization(null);
-    if (
-      file.size > 10 * 1024 * 1024 ||
-      ![
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "image/avif",
-        "image/gif",
-      ].includes(file.type)
-    ) {
-      setError("تصویر معتبر با حجم حداکثر ۱۰ مگابایت انتخاب کنید.");
+    try {
+      validateProductImageFile(file);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "تصویر معتبر انتخاب کنید.");
       return;
     }
+    uploadingRef.current = true;
     setBusy(true);
     uploadStatus(true);
     setError("");
@@ -61,14 +57,15 @@ export default function MediaUpload({
         method: "POST",
         body: data,
       });
-      const body = await response.json();
-      if (!response.ok)
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || typeof body.image?.url !== "string" || !body.image.url)
         throw new Error(body.error || "بارگذاری تصویر ناموفق بود.");
       change(body.image.url);
       setOptimization(body.image.optimization ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "ارتباط برقرار نشد.");
     } finally {
+      uploadingRef.current = false;
       setBusy(false);
       uploadStatus(false);
     }
@@ -99,7 +96,7 @@ export default function MediaUpload({
             <input
               aria-label="انتخاب تصویر"
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+              accept={PRODUCT_IMAGE_ACCEPT}
               disabled={busy}
               className="sr-only"
               onChange={(e) => {
@@ -114,6 +111,7 @@ export default function MediaUpload({
           {url && (
             <button
               type="button"
+              disabled={busy}
               onClick={() => change("")}
               className="mt-1 inline-flex items-center gap-1 text-xs text-destructive"
             >
@@ -127,6 +125,7 @@ export default function MediaUpload({
         <span>یا نشانی تصویر</span>
         <input
           dir="ltr"
+          disabled={busy}
           value={url}
           onChange={(e) => change(e.target.value)}
           placeholder="https://…"

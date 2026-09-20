@@ -60,8 +60,63 @@ test("rejects a forged MIME type before publishing bytes", async () => {
     optimizeImageFile(
       new File([Buffer.from("not-an-image")], "bad.png", { type: "image/png" }),
     ),
-    /محتوای فایل با فرمت تصویر مطابقت ندارد/,
+    /محتوای فایل یک تصویر پشتیبانی‌شده نیست/,
   );
+});
+
+test("accepts baseline, progressive, and CMYK JPEGs regardless of browser MIME hints", async () => {
+  const source = sharp({ create: { width: 80, height: 40, channels: 3, background: "orange" } });
+  const inputs = [
+    await source.clone().jpeg().toBuffer(),
+    await source.clone().jpeg({ progressive: true }).toBuffer(),
+    await source.clone().toColourspace("cmyk").jpeg().toBuffer(),
+  ];
+  for (const input of inputs) {
+    for (const type of ["image/jpeg", "image/jpg", "image/pjpeg", "image/png", "", "application/octet-stream"]) {
+      const result = await optimizeImageFile(new File([input], "laptop.JPEG", { type }));
+      assert.equal(result.contentType, "image/webp", type);
+      assert.equal(result.width, 80);
+      assert.equal(result.height, 40);
+      assert.equal((await sharp(result.body).metadata()).format, "webp");
+    }
+  }
+});
+
+test("recognizes downloaded images saved with a JPEG filename and MIME label", async () => {
+  const source = sharp({ create: { width: 80, height: 40, channels: 4, background: "transparent" } });
+  for (const format of ["png", "webp", "avif", "gif"] as const) {
+    const input = await source.clone().toFormat(format).toBuffer();
+    const result = await optimizeImageFile(new File([input], "download.jpeg", { type: "image/jpeg" }));
+    assert.equal(result.contentType, "image/webp", format);
+    assert.equal(result.width, 80);
+    assert.equal(result.height, 40);
+  }
+});
+
+test("still rejects empty, oversized, unsupported, and corrupt uploads", async () => {
+  await assert.rejects(optimizeImageFile(new File([], "empty.jpg")), /خالی/);
+  await assert.rejects(optimizeImageFile(new File([new Uint8Array(10 * 1024 * 1024 + 1)], "large.jpg")), /۱۰ مگابایت/);
+  const tiff = await sharp({ create: { width: 20, height: 10, channels: 3, background: "red" } }).tiff().toBuffer();
+  for (const bytes of [
+    tiff,
+    Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10"/></svg>'),
+    Buffer.from("<html>not an image</html>"),
+  ]) {
+    await assert.rejects(optimizeImageFile(new File([bytes], "fake.jpeg", { type: "image/jpeg" })), /تصویر پشتیبانی‌شده نیست/);
+  }
+  await assert.rejects(optimizeImageFile(new File([new Uint8Array([255, 216, 255, 0])], "broken.jpeg", { type: "image/jpeg" })), /تصویر قابل پردازش نیست/);
+});
+
+test("preserves animated GIF content even when mislabeled as JPEG, and rejects animated WebP", async () => {
+  const frames = await Promise.all(["red", "blue"].map((background) =>
+    sharp({ create: { width: 20, height: 10, channels: 3, background } }).png().toBuffer()));
+  const gif = await sharp(frames, { join: { animated: true } }).gif({ delay: [100, 100], loop: 0 }).toBuffer();
+  const result = await optimizeImageFile(new File([gif], "animation.jpg", { type: "image/jpeg" }));
+  assert.equal(result.contentType, "image/gif");
+  assert.deepEqual(result.body, gif);
+  assert.equal((await sharp(result.body, { animated: true }).metadata()).pages, 2);
+  const webp = await sharp(gif, { animated: true }).webp().toBuffer();
+  await assert.rejects(optimizeImageFile(new File([webp], "animation.gif", { type: "image/gif" })), /برای تصویر متحرک از فرمت GIF/);
 });
 
 // Deterministic high-detail pixels force the size-search path (flat colors do not).

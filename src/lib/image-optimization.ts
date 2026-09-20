@@ -1,11 +1,10 @@
 import "server-only";
 
 import sharp from "sharp";
-import { matchesImageSignature } from "@/lib/image-signature";
+import { detectImageType } from "@/lib/image-signature";
 import {
-  ALLOWED_PRODUCT_IMAGE_TYPES,
-  MAX_PRODUCT_IMAGE_BYTES,
   ProductImageError,
+  validateProductImageFile,
 } from "@/lib/image-upload-policy";
 import type { ImageOptimizationSettings } from "@/types/site-content";
 import { getSiteContent } from "@/lib/site-content";
@@ -51,22 +50,12 @@ export async function optimizeImageFile(
   file: File,
   settings?: Partial<ImageOptimizationSettings>,
 ): Promise<OptimizedImage> {
-  if (!file || typeof file.arrayBuffer !== "function") {
-    throw new ProductImageError("فایل تصویر انتخاب نشده است.");
-  }
-  if (file.size === 0) throw new ProductImageError("فایل تصویر خالی است.");
-  if (file.size > MAX_PRODUCT_IMAGE_BYTES) {
-    throw new ProductImageError("حجم تصویر نباید بیشتر از ۱۰ مگابایت باشد.");
-  }
-  if (!(ALLOWED_PRODUCT_IMAGE_TYPES as readonly string[]).includes(file.type)) {
-    throw new ProductImageError(
-      "فرمت تصویر مجاز نیست. از JPG، PNG، WebP، AVIF یا GIF استفاده کنید.",
-    );
-  }
+  validateProductImageFile(file);
 
   const input = Buffer.from(await file.arrayBuffer());
-  if (!matchesImageSignature(input.subarray(0, 32), file.type)) {
-    throw new ProductImageError("محتوای فایل با فرمت تصویر مطابقت ندارد.");
+  const inputType = detectImageType(input);
+  if (!inputType) {
+    throw new ProductImageError("محتوای فایل یک تصویر پشتیبانی‌شده نیست. از JPG، PNG، WebP، AVIF یا GIF سالم استفاده کنید.");
   }
   const policy = normalizeImageOptimizationSettings(settings);
 
@@ -78,10 +67,10 @@ export async function optimizeImageFile(
     }
     if ((metadata.pages ?? 1) > 1) {
       // Preserve the existing animated-GIF contract, never silently flatten animation.
-      if (file.type !== "image/gif") {
+      if (inputType !== "image/gif") {
         throw new ProductImageError("برای تصویر متحرک از فرمت GIF استفاده کنید.");
       }
-      await source.clone().raw().toBuffer();
+      await sharp(input, { animated: true, failOn: "error", limitInputPixels: 40_000_000 }).raw().toBuffer();
       return {
         body: input,
         contentType: "image/gif",

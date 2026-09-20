@@ -3,15 +3,11 @@ import { randomUUID } from "node:crypto";
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { s3 } from "@/lib/s3";
 import { normalizeLiaraEndpoint } from "@/lib/storage-config";
-import {
-  ALLOWED_PRODUCT_IMAGE_TYPES,
-  MAX_PRODUCT_IMAGE_BYTES,
-  ProductImageError,
-} from "@/lib/image-upload-policy";
+import { ProductImageError } from "@/lib/image-upload-policy";
 import { optimizeImageFile } from "@/lib/image-optimization";
 import type { ImageOptimizationSettings } from "@/types/site-content";
 
-export { ALLOWED_PRODUCT_IMAGE_TYPES, MAX_PRODUCT_IMAGE_BYTES, ProductImageError } from "@/lib/image-upload-policy";
+export { ALLOWED_PRODUCT_IMAGE_TYPES, MAX_PRODUCT_IMAGE_BYTES, ProductImageError, validateProductImageFile } from "@/lib/image-upload-policy";
 
 type StorageConfig = {
   endpoint: string;
@@ -105,29 +101,6 @@ export function getProductImageUrl(key: string): string {
     normalizedKey,
     getProductImageBaseUrl(getStorageConfig()),
   ).toString();
-}
-
-export function validateProductImageFile(file: File): void {
-  if (!file) {
-    throw new ProductImageError("فایل تصویر انتخاب نشده است.");
-  }
-
-  if (file.size === 0) {
-    throw new ProductImageError("فایل تصویر خالی است.");
-  }
-
-  if (file.size > MAX_PRODUCT_IMAGE_BYTES) {
-    throw new ProductImageError("حجم تصویر نباید بیشتر از ۱۰ مگابایت باشد.");
-  }
-
-  if (
-    file.type &&
-    !(ALLOWED_PRODUCT_IMAGE_TYPES as readonly string[]).includes(file.type)
-  ) {
-    throw new ProductImageError(
-      "فرمت تصویر مجاز نیست. از JPG، PNG، WebP، AVIF یا GIF استفاده کنید.",
-    );
-  }
 }
 
 export function getProductImageKeyFromUrl(url: string): string | null {

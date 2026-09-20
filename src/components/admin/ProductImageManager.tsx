@@ -17,6 +17,7 @@ import {
   Upload,
 } from "lucide-react";
 import { formatImageUploadFeedback, type ImageUploadFeedback } from "@/lib/image-upload-feedback";
+import { PRODUCT_IMAGE_ACCEPT, validateProductImageFile } from "@/lib/image-upload-policy";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,17 +52,20 @@ export function ProductImageManager({
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
   const replaceTargetRef = useRef<number | null>(null);
   const imagesRef = useRef(images);
+  const operationRef = useRef(false);
+  const operationPending = uploadingCount > 0 || replacingIndex !== null || deletingIndex !== null;
+  const busy = disabled || operationPending;
 
   useEffect(() => {
     imagesRef.current = images;
   }, [images]);
 
   useEffect(() => {
-    onUploadingChange?.(uploadingCount > 0);
-  }, [onUploadingChange, uploadingCount]);
+    onUploadingChange?.(operationPending);
+  }, [onUploadingChange, operationPending]);
 
   useEffect(() => {
-    if (!status) return;
+    if (!status || status.type === "error") return;
     const timeout = window.setTimeout(() => setStatus(null), 4500);
     return () => window.clearTimeout(timeout);
   }, [status]);
@@ -79,15 +83,21 @@ export function ProductImageManager({
   }, []);
 
   async function uploadFiles(files: FileList | File[]) {
-    if (files.length === 0) return;
+    if (files.length === 0 || disabled || operationRef.current) return;
 
+    operationRef.current = true;
     setStatus(null);
+    const selectedFiles = Array.from(files);
+    const failures: string[] = [];
+    let successMessage = "";
+    let uploaded = 0;
+    setUploadingCount(selectedFiles.length);
 
-    for (const file of Array.from(files)) {
-      setUploadingCount((current) => current + 1);
+    for (const file of selectedFiles) {
       setUploadLabel(file.name);
 
       try {
+        validateProductImageFile(file);
         const formData = new FormData();
         formData.append("file", file);
 
@@ -104,32 +114,35 @@ export function ProductImageManager({
           };
         };
 
-        if (!response.ok || !data.image) {
+        if (!response.ok || !data.image?.url) {
           throw new Error(data.error ?? "آپلود تصویر ناموفق بود.");
         }
 
         commitImages([...imagesRef.current, data.image.url]);
-        showStatus({
-          type: "success",
-          text: data.image.optimization
+        uploaded++;
+        successMessage = data.image.optimization
             ? `${file.name} آپلود شد؛ ${formatImageUploadFeedback(data.image.optimization)}`
-            : `${file.name} با موفقیت آپلود شد.`,
-        });
+            : `${file.name} با موفقیت آپلود شد.`;
       } catch (error) {
-        showStatus({
-          type: "error",
-          text: error instanceof Error ? error.message : "آپلود تصویر ناموفق بود.",
-        });
-      } finally {
-        setUploadingCount((current) => Math.max(0, current - 1));
+        failures.push(`${file.name}: ${error instanceof Error ? error.message : "آپلود تصویر ناموفق بود."}`);
       }
     }
 
+    showStatus(failures.length ? {
+      type: "error",
+      text: `${uploaded.toLocaleString("fa-IR")} تصویر بارگذاری شد. ${failures.join(" · ")}`,
+    } : {
+      type: "success",
+      text: selectedFiles.length === 1 ? successMessage : `${uploaded.toLocaleString("fa-IR")} تصویر با موفقیت بارگذاری شد.`,
+    });
+    operationRef.current = false;
+    setUploadingCount(0);
     setUploadLabel("");
     if (uploadInputRef.current) uploadInputRef.current.value = "";
   }
 
   function addManualUrl() {
+    if (disabled || operationRef.current) return;
     const url = manualUrl.trim();
     if (!url) return;
 
@@ -158,6 +171,7 @@ export function ProductImageManager({
   }
 
   function reorderImages(fromIndex: number, toIndex: number) {
+    if (disabled || operationRef.current) return;
     if (
       fromIndex === toIndex ||
       fromIndex < 0 ||
@@ -186,9 +200,11 @@ export function ProductImageManager({
   }
 
   async function deleteImage(index: number) {
+    if (disabled || operationRef.current) return;
     const image = imagesRef.current[index];
     if (!image || !window.confirm("این تصویر حذف شود؟")) return;
 
+    operationRef.current = true;
     setDeletingIndex(index);
     setStatus(null);
 
@@ -212,11 +228,13 @@ export function ProductImageManager({
         text: error instanceof Error ? error.message : "حذف تصویر ناموفق بود.",
       });
     } finally {
+      operationRef.current = false;
       setDeletingIndex(null);
     }
   }
 
   function openReplacePicker(index: number) {
+    if (disabled || operationRef.current) return;
     replaceTargetRef.current = index;
     replaceInputRef.current?.click();
   }
@@ -225,12 +243,14 @@ export function ProductImageManager({
     const index = replaceTargetRef.current;
     replaceTargetRef.current = null;
 
-    if (!file || index == null) return;
+    if (!file || index == null || disabled || operationRef.current) return;
 
+    operationRef.current = true;
     setReplacingIndex(index);
     setStatus(null);
 
     try {
+      validateProductImageFile(file);
       const previousImage = imagesRef.current[index] ?? "";
       const formData = new FormData();
       formData.append("file", file);
@@ -249,7 +269,7 @@ export function ProductImageManager({
         };
       };
 
-      if (!response.ok || !data.image) {
+      if (!response.ok || !data.image?.url) {
         throw new Error(data.error ?? "به‌روزرسانی تصویر ناموفق بود.");
       }
 
@@ -268,19 +288,18 @@ export function ProductImageManager({
         text: error instanceof Error ? error.message : "به‌روزرسانی تصویر ناموفق بود.",
       });
     } finally {
+      operationRef.current = false;
       setReplacingIndex(null);
       if (replaceInputRef.current) replaceInputRef.current.value = "";
     }
   }
-
-  const busy = disabled || uploadingCount > 0;
 
   return (
     <div className="space-y-5">
       <input
         ref={uploadInputRef}
         type="file"
-        accept="image/jpeg,image/jpg,image/png,image/webp,image/avif,image/gif"
+        accept={PRODUCT_IMAGE_ACCEPT}
         multiple
         className="hidden"
         disabled={busy}
@@ -289,9 +308,9 @@ export function ProductImageManager({
       <input
         ref={replaceInputRef}
         type="file"
-        accept="image/jpeg,image/jpg,image/png,image/webp,image/avif,image/gif"
+        accept={PRODUCT_IMAGE_ACCEPT}
         className="hidden"
-        disabled={disabled}
+        disabled={busy}
         onChange={(event) => replaceImage(event.target.files?.[0])}
       />
 
@@ -335,6 +354,7 @@ export function ProductImageManager({
 
       {status ? (
         <div
+          role={status.type === "error" ? "alert" : "status"}
           className={cn(
             "flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium",
             status.type === "success"
@@ -357,7 +377,7 @@ export function ProductImageManager({
           type="url"
           placeholder="https://example.com/product.jpg"
           value={manualUrl}
-          disabled={disabled}
+          disabled={busy}
           onChange={(event) => setManualUrl(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
@@ -370,7 +390,7 @@ export function ProductImageManager({
           type="button"
           variant="outline"
           onClick={addManualUrl}
-          disabled={disabled || !manualUrl.trim()}
+          disabled={busy || !manualUrl.trim()}
         >
           <Link className="size-4" />
           افزودن آدرس تصویر
@@ -382,7 +402,7 @@ export function ProductImageManager({
           {images.map((image, index) => {
             const isMain = index === 0;
             const isBusy = deletingIndex === index || replacingIndex === index;
-            const actionDisabled = disabled || isBusy || uploadingCount > 0;
+            const actionDisabled = busy;
             const isDragged = draggedIndex === index;
 
             return (
