@@ -146,6 +146,26 @@ It explicitly selects the `next` platform with `next.nodeVersion="24"`, matching
 `package.json` alone do not select the managed Next.js runtime.
 The managed platform runs the build/start scripts. The app listens on port 3000.
 
+`next.modifyConfig=false` preserves the checked-in `next.config.ts` during Liara
+builds. That file explicitly sets `output: "standalone"`, so Liara does not need
+to generate a separate `next.config.js`. Keep these settings together: a generated
+config can shadow the TypeScript config and lose image origin restrictions and
+response headers. The build log should report loading `next.config.ts`.
+
+If admin images load but storefront images fail, compare the original storage
+URL with its `/_next/image` request. A `400` response saying `"url" parameter is
+not allowed` indicates the deployed image allowlist does not match the URL.
+Keep `images.remotePatterns` restricted to the configured storage origins and
+rebuild after changing storage settings. A `/images/products/...` URL instead
+requires a real file under `public/images/products/`; old seed records can contain
+missing paths. Replace or remove those entries in the product editor and save the
+product; changing the remote allowlist cannot restore absent local files.
+
+Storefront product images also retry the original URL once if Next.js image
+optimization fails. This lets browsers load public storage images as the admin
+editor does; the unavailable-image placeholder appears only if the original
+also fails. Successful optimized requests continue using responsive images.
+
 If installation fails before the Next.js build, check the remote Node/npm versions
 in the deployment log first. An `EBADENGINE` warning showing Node 22 means the
 Node 24 configuration was not applied. Keep the committed `package-lock.json`;

@@ -6,6 +6,7 @@ if (process.env.LIARA_ENDPOINT && process.env.LIARA_BUCKET_NAME) {
   imageBases.push(`${endpoint.includes("://") ? endpoint : `https://${endpoint}`}/${process.env.LIARA_BUCKET_NAME}`);
 }
 const nextConfig: NextConfig = {
+  output: "standalone",
   poweredByHeader: false,
   images: {
     remotePatterns: [...new Set(imageBases)].map(base => {

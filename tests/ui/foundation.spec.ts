@@ -111,9 +111,50 @@ test("broken product images settle into a usable fallback", async ({ page }) => 
   await mockCategories(page);
   await page.route("**/api/products**", (route) => route.fulfill({ json: { ...listing("محصول با تصویر خراب"), products: [{ ...product, images: ["https://storage-public.amirrezaansari.com/missing-image.jpg"] }] } }));
   await page.route("**/_next/image?**", (route) => route.fulfill({ status: 404, body: "missing" }));
+  await page.route("https://storage-public.amirrezaansari.com/missing-image.jpg", (route) => route.fulfill({ status: 404, body: "missing" }));
   await page.goto("/products");
   await expect(page.getByText("تصویر در دسترس نیست")).toBeVisible();
   await expect(page.getByRole("button", { name: "افزودن به سبد خرید", exact: true })).toBeEnabled();
+});
+
+test("product images recover from a rejected optimizer using the original storage image", async ({ page }) => {
+  await mockCategories(page);
+  const original = "https://storage-public.amirrezaansari.com/products/test.webp";
+  await page.route("**/api/products**", (route) => route.fulfill({ json: { ...listing(product.name), products: [{ ...product, images: [original] }] } }));
+  let optimizedRequests = 0;
+  let originalRequests = 0;
+  await page.route("**/_next/image?**", (route) => {
+    optimizedRequests++;
+    return route.fulfill({ status: 400, body: '"url" parameter is not allowed' });
+  });
+  await page.route(original, (route) => {
+    originalRequests++;
+    return route.fulfill({ path: "public/images/hero/laptop-2026.png", contentType: "image/png" });
+  });
+  await page.goto("/products");
+  const image = page.getByRole("img", { name: product.name, exact: true });
+  await expect(image).toHaveAttribute("src", original);
+  await expect(image).not.toHaveAttribute("srcset");
+  await expect(image).toHaveCSS("opacity", "1");
+  expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+  expect(optimizedRequests).toBeGreaterThan(0);
+  expect(originalRequests).toBe(1);
+  await expect(page.getByText("تصویر در دسترس نیست")).toHaveCount(0);
+});
+
+test("product images keep optimized delivery when it succeeds", async ({ page }) => {
+  await mockCategories(page);
+  const original = "https://storage-public.amirrezaansari.com/products/test.webp";
+  await page.route("**/api/products**", (route) => route.fulfill({ json: { ...listing(product.name), products: [{ ...product, images: [original] }] } }));
+  await page.route("**/_next/image?**", (route) => route.fulfill({ path: "public/images/hero/laptop-2026.png", contentType: "image/png" }));
+  let originalRequests = 0;
+  await page.route(original, (route) => { originalRequests++; return route.abort(); });
+  await page.goto("/products");
+  const image = page.getByRole("img", { name: product.name, exact: true });
+  await expect(image).toHaveCSS("opacity", "1");
+  expect(new URL((await image.getAttribute("src"))!, page.url()).pathname).toBe("/_next/image");
+  expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+  expect(originalRequests).toBe(0);
 });
 
 test("malformed checkout requests get safe validation responses", async ({ request }) => {
