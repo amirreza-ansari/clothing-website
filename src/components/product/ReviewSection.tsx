@@ -7,6 +7,8 @@ interface ReviewSectionProps {
   reviews: Review[];
   rating: number;
   totalCount?: number;
+  counts?: Record<number, number>;
+  children?: React.ReactNode;
 }
 
 function Stars({ rating, className }: { rating: number; className?: string }) {
@@ -27,9 +29,11 @@ export default function ReviewSection({
   reviews,
   rating,
   totalCount = reviews.length,
+  counts,
+  children,
 }: ReviewSectionProps) {
   const distribution = [5, 4, 3, 2, 1].map((stars) => ({
-    stars, percent: reviews.length ? Math.round(reviews.filter((review) => Math.round(review.rating) === stars).length / reviews.length * 100) : 0,
+    stars, percent: totalCount ? Math.round((counts?.[stars] ?? reviews.filter((review) => Math.round(review.rating) === stars).length) / totalCount * 100) : 0,
   }));
   return (
     <section className="rounded-2xl border border-border bg-card">
@@ -72,6 +76,7 @@ export default function ReviewSection({
         </div>
       </div>
 
+      {children}
       <div className="space-y-4 p-4 sm:p-5">
         {reviews.length === 0 && <p className="text-sm text-muted-foreground">هنوز نظری برای این محصول ثبت نشده است.</p>}
         {reviews.map((review) => (
@@ -97,7 +102,7 @@ export default function ReviewSection({
                   <span className="text-xs text-muted-foreground">{review.timeAgo}</span>
                 </div>
 
-                <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
                   {review.comment}
                 </p>
               </div>

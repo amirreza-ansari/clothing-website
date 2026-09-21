@@ -22,11 +22,14 @@ export default async function ReviewsPage({
   const { q, status, regex, page, skip } = adminQuery(await searchParams);
   await connectDB();
   const filter = {
+    isDeleted: { $ne: true },
     ...(q ? { comment: regex } : {}),
     ...(status === "pending"
-      ? { isApproved: false }
+      ? { isApproved: false, isRejected: { $ne: true } }
       : status === "approved"
         ? { isApproved: true }
+        : status === "rejected"
+          ? { isRejected: true }
         : {}),
   };
   const [reviews, total] = await Promise.all([
@@ -57,6 +60,7 @@ export default async function ReviewsPage({
         options={[
           { value: "pending", label: "در انتظار تأیید" },
           { value: "approved", label: "تأییدشده" },
+          { value: "rejected", label: "ردشده" },
         ]}
       />
       {!reviews.length && <EmptyState text="دیدگاهی برای نمایش وجود ندارد." />}
@@ -73,7 +77,7 @@ export default async function ReviewsPage({
                     ?.name ?? "کاربر"}
                 </h2>
                 <Badge tone={review.isApproved ? "green" : "orange"}>
-                  {review.isApproved ? "تأییدشده" : "در انتظار تأیید"}
+                  {review.isApproved ? "تأییدشده" : review.isRejected ? "ردشده" : "در انتظار تأیید"}
                 </Badge>
               </div>
               {product && (
@@ -107,10 +111,14 @@ export default async function ReviewsPage({
                     value={review.isApproved ? "reject" : "approve"}
                   />
                 </ActionForm>
+                {!review.isApproved && !review.isRejected && <ActionForm action={moderateReview} label="رد دیدگاه">
+                  <input type="hidden" name="id" value={String(review._id)} />
+                  <input type="hidden" name="operation" value="reject" />
+                </ActionForm>}
                 <ActionForm
                   action={moderateReview}
                   label="حذف"
-                  confirm="دیدگاه برای همیشه حذف شود؟"
+                  confirm="دیدگاه حذف شود؟ امکان ثبت دوباره برای این کاربر باز نخواهد شد."
                 >
                   <input type="hidden" name="id" value={String(review._id)} />
                   <input type="hidden" name="operation" value="delete" />

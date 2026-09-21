@@ -8,6 +8,7 @@ import { ProductModel } from "@/models/Product";
 import { calculateFinalPrice } from "@/lib/price-rounding";
 import { UserModel, IRANIAN_MOBILE_REGEX } from "@/models/User";
 import { reserveOrder } from "@/lib/payment-lifecycle";
+import { ensureFreshDynamicProductPrices } from "@/lib/pricing";
 export { markOrderPaidAfterZarinPal } from "@/lib/payment-lifecycle";
 import { getSessionUserId } from "@/lib/auth";
 import type { ShippingMethod } from "@/types/order";
@@ -158,6 +159,7 @@ export async function createPendingOrder(input: CreatePendingOrderInput) {
   await connectDB();
 
   const shippingCost = PACKAGING_FEE;
+  await ensureFreshDynamicProductPrices();
   const authenticatedUserId = await getSessionUserId();
   const userId = authenticatedUserId ?? (await findOrCreateGuestUser(address));
 

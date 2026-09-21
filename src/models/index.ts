@@ -13,3 +13,4 @@ export { ChatUsageModel, ChatGuardModel } from "./ChatUsage";
 export { BlogPostModel, BlogCategoryModel, BlogCommentModel, BlogGuardModel } from "./Blog";
 
 export { BrandModel } from "./Brand";
+export { CouponModel } from "./Coupon";

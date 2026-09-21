@@ -56,6 +56,9 @@ const orderSchema = new Schema(
     deliverySlot: { type: String, required: true, trim: true },
     address: { type: orderAddressSchema, required: true },
     discountCode: { type: String, default: null, trim: true },
+    couponId: { type: Schema.Types.ObjectId, ref: "Coupon", default: null },
+    /** Coupon reduction in Tomans, fixed at order creation. */
+    discountAmount: { type: Number, default: 0, min: 0 },
     paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: "pending" },
     /** ZarinPal payment request authority (set when redirecting to the gateway). */
     zarinpalAuthority: { type: String, default: null },
@@ -95,7 +98,7 @@ export type OrderDocument = InferSchemaType<typeof orderSchema> & {
   _id: Types.ObjectId;
 };
 
-if (mongoose.models.Order && !mongoose.models.Order.schema.path("lifecycleVersion")) mongoose.deleteModel("Order");
+if (mongoose.models.Order && !mongoose.models.Order.schema.path("discountAmount")) mongoose.deleteModel("Order");
 
 export const OrderModel: Model<OrderDocument> =
   mongoose.models.Order ?? mongoose.model<OrderDocument>("Order", orderSchema);

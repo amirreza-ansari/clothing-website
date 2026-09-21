@@ -68,7 +68,7 @@ export default async function OverviewPage() {
       .sort({ stock: 1 })
       .limit(5)
       .lean(),
-    ReviewModel.countDocuments({ isApproved: false }),
+    ReviewModel.countDocuments({ isApproved: false, isRejected: { $ne: true }, isDeleted: { $ne: true } }),
     OrderModel.countDocuments({ paymentStatus: "paid", status: "processing" }),
     OrderModel.aggregate<{ _id: string; total: number }>([
       { $match: { paymentStatus: "paid", createdAt: { $gte: since } } },

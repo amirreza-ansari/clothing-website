@@ -54,6 +54,8 @@ export interface Order {
   deliverySlot: string;
   address: OrderAddress;
   discountCode: string | null;
+  couponId?: string | null;
+  discountAmount?: number;
   paymentStatus: PaymentStatus;
   /** ZarinPal payment request authority (set when redirecting to the gateway). */
   zarinpalAuthority: string | null;

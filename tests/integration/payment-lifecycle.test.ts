@@ -9,6 +9,11 @@ import mongoose, { Types } from "mongoose";
 import { connectDB } from "../../src/lib/db";
 import { ProductModel } from "../../src/models/Product";
 import { OrderModel } from "../../src/models/Order";
+import { CouponModel } from "../../src/models/Coupon";
+import { resolveCoupon } from "../../src/lib/coupons";
+import { ReviewModel } from "../../src/models/Review";
+import { UserModel } from "../../src/models/User";
+import { submitProductReview, moderateProductReview } from "../../src/lib/reviews";
 import { resolveCheckoutItem } from "../../src/lib/checkout";
 import { reserveOrder, markOrderPaidAfterZarinPal, releaseExpiredReservation, dispatchTipaxOrder, recoverPaymentsAndFulfillment, reconcileTipaxOrder } from "../../src/lib/payment-lifecycle";
 import { requestZarinPalPayment, verifyZarinPalPayment } from "../../src/lib/zarinpal";
@@ -48,6 +53,9 @@ before(async () => {
   }
   await ProductModel.createCollection(); await OrderModel.createCollection();
   await OrderModel.createIndexes();
+  await CouponModel.createIndexes();
+  await ReviewModel.createIndexes();
+  await UserModel.createIndexes();
   process.env.ZARINPAL_MERCHANT_ID = "test-only-merchant";
   process.env.ZARINPAL_SANDBOX = "true";
   process.env.TIPAX_ORIGIN_ADDRESS_ID = "101";
@@ -63,7 +71,11 @@ after(async () => {
   }
   if (directory) await rm(directory, { recursive: true, force: true });
 });
-beforeEach(async () => { globalThis.fetch = realFetch; await OrderModel.deleteMany({}); await ProductModel.deleteMany({}); });
+beforeEach(async () => {
+  globalThis.fetch = realFetch;
+  await OrderModel.deleteMany({}); await ProductModel.deleteMany({});
+  await CouponModel.deleteMany({}); await ReviewModel.deleteMany({}); await UserModel.deleteMany({});
+});
 
 async function product(stock = 1) {
   return ProductModel.create({ name: "لپ‌تاپ آزمایشی", slug: new Types.ObjectId().toString(), brand: "ASUS", price: 10000, stock,
@@ -274,4 +286,104 @@ test("cron lease prevents overlap and releases after success or failure", async 
   release(); assert.equal(await first, "done");
   await assert.rejects(withCronLease("test", async () => { throw new Error("failed"); }));
   assert.equal(await withCronLease("test", async () => "recovered"), "recovered");
+});
+
+test("coupon checkout uses server prices, persists its discount and verifies the discounted amount", async () => {
+  const item = await product(5);
+  const coupon = await CouponModel.create({ code: "SAVE10", kind: "percent", value: 10 });
+  const order = await reserveOrder([{ productId: item.id, quantity: 2 }], resolveCheckoutItem, {
+    ...snapshot, discountCode: " save۱۰ ", discountAmount: 19999, totalAmount: 1,
+  });
+  assert.equal(order.discountCode, "SAVE10");
+  assert.equal(String(order.couponId), coupon.id);
+  assert.equal(order.discountAmount, 2000);
+  assert.equal(order.totalAmount, 18100);
+  globalThis.fetch = async (url, init) => {
+    assert.equal(JSON.parse(String(init?.body)).amount, 181000);
+    return Response.json({ data: String(url).endsWith("request.json")
+      ? { code: 100, authority: "discounted-authority" }
+      : { code: 100, ref_id: "discounted-receipt" } });
+  };
+  await requestZarinPalPayment({ amount: order.totalAmount, callbackUrl: "https://shop.test/callback", description: "آزمایشی" });
+  assert.equal((await verifyZarinPalPayment({ amount: order.totalAmount, authority: "discounted-authority" })).ok, true);
+  await CouponModel.updateOne({ _id: coupon.id }, { $set: { value: 50, isActive: false } });
+  assert.equal((await OrderModel.findById(order.id))!.totalAmount, 18100);
+  const payment = await authority(order.id);
+  await markOrderPaidAfterZarinPal(payment);
+  await markOrderPaidAfterZarinPal(payment);
+  assert.equal((await OrderModel.findById(order.id))!.discountAmount, 2000);
+  assert.equal((await ProductModel.findById(item.id))!.stock, 3);
+});
+
+test("invalid or newly expired coupons fail checkout without reserving stock or creating an order", async () => {
+  const item = await product();
+  const coupon = await CouponModel.create({ code: "SHORT", kind: "fixed", value: 1000 });
+  assert.equal((await resolveCoupon("SHORT", 10000)).discountAmount, 1000);
+  await CouponModel.updateOne({ _id: coupon.id }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+  for (const discountCode of ["SHORT", "MISSING"]) {
+    await assert.rejects(reserveOrder([{ productId: item.id, quantity: 1 }], resolveCheckoutItem, { ...snapshot, discountCode }));
+  }
+  assert.equal((await ProductModel.findById(item.id))!.reservedStock, 0);
+  assert.equal(await OrderModel.countDocuments(), 0);
+});
+
+test("fixed coupons cannot reduce packaging charges and absent coupons ignore forged discounts", async () => {
+  const item = await product(3);
+  await CouponModel.create({ code: "FREE", kind: "fixed", value: 999999 });
+  const discounted = await reserveOrder([{ productId: item.id, quantity: 1 }], resolveCheckoutItem, { ...snapshot, discountCode: "FREE" });
+  assert.equal(discounted.totalAmount, snapshot.shippingCost);
+  const regular = await reserveOrder([{ productId: item.id, quantity: 1 }], resolveCheckoutItem, { ...snapshot, discountAmount: 10000 });
+  assert.equal(regular.totalAmount, 10100);
+  assert.equal(regular.discountAmount, 0);
+  assert.equal(regular.discountCode, null);
+});
+
+test("concurrent reviews allow one per user/product, are pending, and never trust approval fields", async () => {
+  const item = await product();
+  const user = await UserModel.create({ mobileNumber: "09123456789", name: "کاربر آزمایشی" });
+  const input = { productId: item.id, rating: 5, comment: "دیدگاه در انتظار تأیید", isApproved: true, userId: new Types.ObjectId().toString() };
+  const results = await Promise.allSettled(Array.from({ length: 8 }, () => submitProductReview(user.id, input)));
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  assert.equal(await ReviewModel.countDocuments({ isApproved: true }), 0);
+  const stored = await ReviewModel.findOne({ productId: item.id });
+  assert.equal(String(stored!.userId), user.id);
+  assert.equal(stored!.isApproved, false);
+  const another = await product();
+  await submitProductReview(user.id, { ...input, productId: another.id });
+  assert.equal(await ReviewModel.countDocuments(), 2);
+});
+
+test("blocked, deleted and anonymous users cannot review; nonexistent products reject reviews", async () => {
+  const item = await product();
+  const user = await UserModel.create({ mobileNumber: "09123456789", name: "کاربر مسدود", isBlocked: true });
+  const input = { productId: item.id, rating: 5, comment: "دیدگاه آزمایشی" };
+  for (const userId of [null, user.id, new Types.ObjectId().toString()]) {
+    await assert.rejects(submitProductReview(userId, input), { status: 401 });
+  }
+  await UserModel.updateOne({ _id: user.id }, { $set: { isBlocked: false } });
+  await assert.rejects(submitProductReview(user.id, { ...input, productId: new Types.ObjectId().toString() }), { status: 404 });
+  assert.equal(await ReviewModel.countDocuments(), 0);
+});
+
+test("approval publishes reviews, concurrent moderation keeps ratings correct, and removal cannot reset the one-review limit", async () => {
+  const item = await product();
+  const user = await UserModel.create({ mobileNumber: "09123456789", name: "کاربر اول" });
+  const second = await UserModel.create({ mobileNumber: "09123456788", name: "کاربر دوم" });
+  const input = { productId: item.id, rating: 5, comment: "دیدگاه آزمایشی" };
+  await submitProductReview(user.id, input);
+  await submitProductReview(second.id, { ...input, rating: 1 });
+  const reviews = await ReviewModel.find({ productId: item.id });
+  await Promise.all(reviews.map((review) => moderateProductReview(review.id, "approve")));
+  assert.equal(await ReviewModel.countDocuments({ isApproved: true }), 2);
+  assert.equal((await ProductModel.findById(item.id))!.rating, 3);
+  const first = reviews.find((review) => String(review.userId) === user.id)!;
+  await moderateProductReview(first.id, "reject");
+  assert.equal((await ProductModel.findById(item.id))!.rating, 1);
+  await assert.rejects(submitProductReview(user.id, input), { status: 409 });
+  await moderateProductReview(first.id, "delete");
+  await assert.rejects(submitProductReview(user.id, input), { status: 409 });
+  await assert.rejects(moderateProductReview(first.id, "approve"), { status: 404 });
+  assert.equal((await ReviewModel.findById(first.id))!.isApproved, false);
+  await moderateProductReview(reviews.find((review) => review.id !== first.id)!.id, "reject");
+  assert.equal((await ProductModel.findById(item.id))!.rating, 0);
 });

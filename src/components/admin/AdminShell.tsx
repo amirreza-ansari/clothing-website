@@ -6,6 +6,7 @@ import { Dialog } from "radix-ui";
 import {
   BookOpen,
   Tags,
+  TicketPercent,
   LayoutDashboard,
   Package,
   Layers3,
@@ -30,6 +31,7 @@ const links = [
   { href: "/admin/brands", label: "برندها", icon: Tags },
   { href: "/admin/categories", label: "دسته‌بندی‌ها", icon: Layers3 },
   { href: "/admin/orders", label: "سفارش‌ها", icon: ShoppingBag },
+  { href: "/admin/coupons", label: "تخفیف‌ها", icon: TicketPercent },
   { href: "/admin/users", label: "مشتریان", icon: Users },
   { href: "/admin/reviews", label: "دیدگاه‌ها", icon: MessageSquare },
   { href: "/admin/blog", label: "وبلاگ", icon: BookOpen },

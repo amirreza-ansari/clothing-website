@@ -9,6 +9,8 @@ export interface Review {
   comment: string;
   /** Only approved reviews are shown on the PDP. */
   isApproved: boolean;
+  isRejected?: boolean;
+  isDeleted?: boolean;
   createdAt: string;
   updatedAt: string;
 }

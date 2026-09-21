@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { ClientSession } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { resolveCoupon } from "@/lib/coupons";
 import { ProductModel } from "@/models/Product";
 import { OrderModel } from "@/models/Order";
 import { registerPostpaidTipaxOrder, findTipaxOrderByReference } from "@/lib/services/tipax";
@@ -30,6 +31,8 @@ export async function reserveOrder(
     // MongoDB does not support parallel operations in one transaction.
     const items: OrderItem[] = [];
     for (const input of inputs) items.push(await resolve(input, session));
+    const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const coupon = await resolveCoupon(snapshot.discountCode, subtotal, session);
     for (const [productId, qty] of aggregateQuantities(items)) {
       const result = await ProductModel.updateOne(
         { _id: productId, $expr: { $gte: [availableStockExpression, qty] } },
@@ -38,7 +41,7 @@ export async function reserveOrder(
       if (result.modifiedCount !== 1) throw new AppError("موجودی یکی از کالاهای سبد خرید کافی نیست.", 409);
     }
     const [order] = await OrderModel.create([{
-      ...snapshot, items, totalAmount: items.reduce((sum, item) => sum + item.price * item.qty, snapshot.shippingCost),
+      ...snapshot, ...coupon, items, totalAmount: subtotal - coupon.discountAmount + snapshot.shippingCost,
       lifecycleVersion: 2, reservationStatus: "held", reservationExpiresAt: new Date(Date.now() + HOLD_MS),
       paymentNextCheckAt: new Date(Date.now() + 60_000),
     }], { session });

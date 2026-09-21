@@ -8,7 +8,8 @@ import { CategoryModel } from "@/models/Category";
 import { ProductModel } from "@/models/Product";
 import { OrderModel } from "@/models/Order";
 import { UserModel } from "@/models/User";
-import { ReviewModel } from "@/models/Review";
+import { moderateProductReview } from "@/lib/reviews";
+import { AppError } from "@/lib/errors";
 import {
   AdminInputError,
   textField,
@@ -31,7 +32,7 @@ function idField(data: FormData) {
   return id;
 }
 function failure(error: unknown): ActionResult {
-  if (error instanceof AdminInputError) return { error: error.message };
+  if (error instanceof AdminInputError || error instanceof AppError) return { error: error.message };
   if (
     error &&
     typeof error === "object" &&
@@ -216,23 +217,7 @@ export async function moderateReview(
   try {
     await authorize();
     const id = idField(data);
-    const review = await ReviewModel.findById(id).lean();
-    if (!review) throw new AdminInputError("دیدگاه یافت نشد.");
-    const operation = data.get("operation");
-    if (!["approve", "reject", "delete"].includes(String(operation)))
-      throw new AdminInputError("عملیات معتبر نیست.");
-    if (operation === "delete") await ReviewModel.findByIdAndDelete(id);
-    else
-      await ReviewModel.findByIdAndUpdate(id, {
-        $set: { isApproved: operation === "approve" },
-      });
-    const [rating] = await ReviewModel.aggregate<{ average: number }>([
-      { $match: { productId: review.productId, isApproved: true } },
-      { $group: { _id: null, average: { $avg: "$rating" } } },
-    ]);
-    await ProductModel.findByIdAndUpdate(review.productId, {
-      $set: { rating: Math.round((rating?.average ?? 0) * 10) / 10 },
-    });
+    await moderateProductReview(id, String(data.get("operation")));
     revalidatePath("/", "layout");
     return { success: "دیدگاه به‌روزرسانی شد." };
   } catch (e) {

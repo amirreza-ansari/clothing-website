@@ -33,6 +33,7 @@ import type { AuthUser } from "@/types/user";
 import { PACKAGING_FEE } from "@/lib/checkout-config";
 import { useCheckoutReady } from "@/hooks/use-checkout-ready";
 import { PageLoading } from "@/components/feedback/Loading";
+import { previewCoupon } from "@/app/checkout/coupon-actions";
 
 const SLOT_LABELS: Record<string, string> = {
   "15-16": "۱۵ تا ۱۶",
@@ -100,6 +101,12 @@ export default function PaymentPage({ navbar, footer }: { user: AuthUser | null;
   );
   const [isPaying, setIsPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState("");
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const [couponQuote, setCouponQuote] = useState<{ code: string; discountAmount: number; subtotal: number; total: number; cartKey: string } | null>(null);
+  const cartKey = JSON.stringify(items.map((item) => [item.productId, item.quantity, item.finalPrice]));
+  const appliedCoupon = couponQuote?.cartKey === cartKey ? couponQuote : null;
 
   const canProceed =
     isClientReady &&
@@ -107,7 +114,27 @@ export default function PaymentPage({ navbar, footer }: { user: AuthUser | null;
     selectedDate !== null &&
     selectedSlot !== null &&
     isValidAddress(selectedAddress);
-  const payableTotal = cartFinalPrice + PACKAGING_FEE;
+  const payableTotal = appliedCoupon?.total ?? cartFinalPrice + PACKAGING_FEE;
+
+  async function applyCoupon(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isApplyingCoupon || isPaying) return;
+    setIsApplyingCoupon(true);
+    setCouponError(null);
+    setCouponQuote(null);
+    try {
+      const result = await previewCoupon(couponCode, items.map((item) => ({ productId: item.productId, quantity: item.quantity })));
+      if (result.error || !result.quote) setCouponError(result.error ?? "بررسی کد تخفیف انجام نشد.");
+      else {
+        setCouponQuote({ ...result.quote, cartKey });
+        setCouponCode(result.quote.code);
+      }
+    } catch {
+      setCouponError("ارتباط برقرار نشد. دوباره تلاش کنید.");
+    } finally {
+      setIsApplyingCoupon(false);
+    }
+  }
 
   useEffect(() => {
     if (
@@ -132,6 +159,7 @@ export default function PaymentPage({ navbar, footer }: { user: AuthUser | null;
     if (
       !canProceed ||
       isPaying ||
+      isApplyingCoupon ||
       !selectedDate ||
       !selectedSlot ||
       !isValidAddress(selectedAddress)
@@ -168,7 +196,7 @@ export default function PaymentPage({ navbar, footer }: { user: AuthUser | null;
           selectedSlot,
           serviceType,
           isLegalOrder,
-          discountCode: null,
+          discountCode: appliedCoupon?.code ?? null,
           email: null,
         }),
       });
@@ -268,6 +296,25 @@ export default function PaymentPage({ navbar, footer }: { user: AuthUser | null;
                 پرداخت شما از طریق درگاه امن زرین‌پال انجام می‌شود و اطلاعات بانکی شما در
                 لپ ایران ذخیره نمی‌شود.
               </div>
+            </section>
+
+            <section className="rounded-2xl border border-border bg-card p-5 shadow-card">
+              <SectionTitle icon={BadgePercent}>کد تخفیف</SectionTitle>
+              <form onSubmit={applyCoupon} className="mt-4 space-y-3">
+                <label htmlFor="coupon-code" className="block text-sm font-bold">کد تخفیف خود را وارد کنید</label>
+                <div className="flex gap-2">
+                  <input id="coupon-code" dir="ltr" autoComplete="off" maxLength={40} required value={couponCode}
+                    disabled={isApplyingCoupon || isPaying || Boolean(appliedCoupon)}
+                    onChange={(event) => { setCouponCode(event.target.value); setCouponQuote(null); setCouponError(null); }}
+                    className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-left" />
+                  {appliedCoupon ? <Button type="button" variant="outline" disabled={isPaying} onClick={() => { setCouponQuote(null); setCouponCode(""); setCouponError(null); }}>حذف کد</Button>
+                    : <Button type="submit" disabled={!couponCode.trim() || isApplyingCoupon || isPaying}>{isApplyingCoupon ? "در حال بررسی…" : "اعمال کد"}</Button>}
+                </div>
+                {appliedCoupon && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">کد <bdi>{appliedCoupon.code}</bdi> اعمال شد؛ {formatToman(appliedCoupon.discountAmount)} تخفیف.</p>}
+                {couponQuote && !appliedCoupon && <p role="status" className="text-sm text-muted-foreground">سبد خرید تغییر کرده است؛ کد تخفیف را دوباره اعمال کنید.</p>}
+                {couponError && <p role="alert" className="text-sm text-destructive">{couponError}</p>}
+                <p className="text-xs leading-6 text-muted-foreground">تخفیف روی مبلغ کالاها اعمال می‌شود. اعتبار کد و قیمت کالاها هنگام پرداخت دوباره بررسی می‌شود.</p>
+              </form>
             </section>
 
             <section className="rounded-2xl border border-border bg-card p-5 shadow-card">
@@ -400,22 +447,26 @@ export default function PaymentPage({ navbar, footer }: { user: AuthUser | null;
               </div>
 
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-muted-foreground">جمع کالاها</dt>
+                <dt className="text-muted-foreground">{appliedCoupon ? "جمع کالاها پس از تخفیف" : "جمع کالاها"}</dt>
                 <dd className="font-bold text-foreground">
-                  {formatToman(subtotalPrice)}
+                  {formatToman(appliedCoupon?.subtotal ?? subtotalPrice)}
                 </dd>
               </div>
 
-              <div className="flex items-center justify-between gap-4">
+              {!appliedCoupon && <div className="flex items-center justify-between gap-4">
                 <dt className="flex items-center gap-1.5 text-muted-foreground">
                   <BadgePercent className="size-4 text-accent" />
-                  تخفیف‌ها
+                  تخفیف کالاها
                 </dt>
                 <dd className="font-black text-accent">
                   -{formatToman(totalDiscount)}
                 </dd>
-              </div>
+              </div>}
 
+              {appliedCoupon && <div className="flex items-center justify-between gap-4">
+                <dt className="text-muted-foreground">تخفیف کد <bdi>{appliedCoupon.code}</bdi></dt>
+                <dd className="font-black text-accent">-{formatToman(appliedCoupon.discountAmount)}</dd>
+              </div>}
               <div className="flex items-center justify-between gap-4">
                 <dt className="text-muted-foreground">هزینه بسته‌بندی</dt>
                 <dd className="font-bold text-foreground">
@@ -439,7 +490,7 @@ export default function PaymentPage({ navbar, footer }: { user: AuthUser | null;
 
             <Button
               className="mt-5 h-12 w-full text-base"
-              disabled={!canProceed || isPaying || paymentMethod === "snapppay"}
+              disabled={!canProceed || isPaying || isApplyingCoupon || paymentMethod === "snapppay"}
               onClick={handlePay}
             >
               {isPaying ? (
@@ -484,7 +535,7 @@ export default function PaymentPage({ navbar, footer }: { user: AuthUser | null;
 
           <Button
             className="h-11"
-            disabled={!canProceed || isPaying || paymentMethod === "snapppay"}
+            disabled={!canProceed || isPaying || isApplyingCoupon || paymentMethod === "snapppay"}
             onClick={handlePay}
           >
             {isPaying ? (

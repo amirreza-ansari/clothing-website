@@ -13,6 +13,8 @@ import BuyBox from "@/components/product/BuyBox";
 import TrustBar from "@/components/product/TrustBar";
 import SpecsTable from "@/components/product/SpecsTable";
 import ReviewSection from "@/components/product/ReviewSection";
+import ReviewForm from "@/components/product/ReviewForm";
+import { Types } from "mongoose";
 import MobileBuyBar from "@/components/product/MobileBuyBar";
 import { getSessionUserId } from "@/lib/auth";
 import { isProductFavorite } from "@/lib/favorites";
@@ -26,9 +28,10 @@ export const dynamic = "force-dynamic";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ reviewsPage?: string }>;
 }
 
-export default async function ProductPage({ params }: ProductPageProps) {
+export default async function ProductPage({ params, searchParams }: ProductPageProps) {
   const { slug: routeSlug } = await params;
   let slug: string;
   try {
@@ -40,7 +43,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
   if (!product) notFound();
   const [userId, articles] = await Promise.all([getSessionUserId(), productPosts(product._id)]);
   const isFavorite = userId ? await isProductFavorite(userId, product._id) : false;
-  const storedReviews = await ReviewModel.find({ productId: product._id, isApproved: true }).sort({ createdAt: -1 }).limit(20).lean();
+  const rawPage = Number((await searchParams).reviewsPage);
+  const requestedPage = Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(rawPage, 100000) : 1;
+  const publicFilter = { productId: new Types.ObjectId(product._id), isApproved: true, isDeleted: { $ne: true } };
+  const [buckets, ownReview] = await Promise.all([
+    ReviewModel.aggregate<{ _id: number; count: number }>([
+      { $match: publicFilter }, { $group: { _id: "$rating", count: { $sum: 1 } } },
+    ]),
+    userId ? ReviewModel.findOne({ productId: product._id, userId }).select("isApproved isRejected isDeleted").lean() : null,
+  ]);
+  const reviewCount = buckets.reduce((sum, bucket) => sum + bucket.count, 0);
+  const reviewRating = reviewCount ? Math.round(buckets.reduce((sum, bucket) => sum + bucket._id * bucket.count, 0) / reviewCount * 10) / 10 : 0;
+  const reviewPage = Math.min(requestedPage, Math.max(1, Math.ceil(reviewCount / 20)));
+  const storedReviews = await ReviewModel.find(publicFilter).sort({ createdAt: -1, _id: -1 }).skip((reviewPage - 1) * 20).limit(20).lean();
   const authors = await UserModel.find({ _id: { $in: storedReviews.map((review) => review.userId) } }).select("name").lean();
   const authorNames = new Map(authors.map((author) => [String(author._id), author.name]));
   const reviews = storedReviews.map((review) => ({
@@ -59,7 +74,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         <div className="mt-6 mb-7 border-b border-border pb-6">
           <div className="mb-3 flex flex-wrap items-center gap-3">
             <Link href={`/products?brands=${encodeURIComponent(product.brand.toLowerCase())}`} className="rounded-lg border border-primary/15 bg-primary/5 px-3 py-1.5 text-xs font-bold text-primary" dir="ltr">{product.brand}</Link>
-            {product.rating > 0 && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Star className="size-4 fill-amber-400 text-amber-400" />{formatNumber(product.rating)} از ۵</span>}
+            {reviewRating > 0 && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Star className="size-4 fill-amber-400 text-amber-400" />{formatNumber(reviewRating)} از ۵</span>}
             <ProductShare name={product.name} slug={product.slug} />
           </div>
           <h1 className="max-w-4xl text-xl font-black leading-relaxed tracking-tight sm:text-3xl sm:leading-relaxed">{product.name}</h1>
@@ -126,7 +141,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
         <section id="product-reviews" className="mt-10 scroll-mt-48">
 
-          <ReviewSection reviews={reviews} rating={product.rating} />
+          <ReviewSection reviews={reviews} rating={reviewRating} totalCount={reviewCount} counts={Object.fromEntries(buckets.map((bucket) => [bucket._id, bucket.count]))}>
+            <ReviewForm productId={product._id} signedIn={Boolean(userId)} status={ownReview ? ownReview.isDeleted || ownReview.isRejected ? "rejected" : ownReview.isApproved ? "approved" : "pending" : null} />
+          </ReviewSection>
+          {reviewCount > 20 && <nav aria-label="صفحه‌بندی دیدگاه‌ها" className="mt-4 flex items-center justify-between gap-4 text-sm">
+            {reviewPage > 1 ? <Link className="font-bold text-primary" href={`/product/${product.slug}?reviewsPage=${reviewPage - 1}#product-reviews`}>دیدگاه‌های قبلی</Link> : <span />}
+            <span className="text-muted-foreground">صفحه {reviewPage.toLocaleString("fa-IR")} از {Math.ceil(reviewCount / 20).toLocaleString("fa-IR")}</span>
+            {reviewPage * 20 < reviewCount ? <Link className="font-bold text-primary" href={`/product/${product.slug}?reviewsPage=${reviewPage + 1}#product-reviews`}>دیدگاه‌های بعدی</Link> : <span />}
+          </nav>}
         </section>
 
         <div className="h-20 lg:hidden" />

@@ -141,6 +141,11 @@ export default async function OrdersPage({
                     شناسه مرجع پرداخت: <bdi>{order.zarinpalRefId}</bdi>
                   </p>
                 )}
+                {order.discountCode && (
+                  <p className="mt-2 text-xs">
+                    کد تخفیف: <bdi>{order.discountCode}</bdi> · {formatToman(order.discountAmount ?? 0)} تخفیف
+                  </p>
+                )}
               </div>
               <div>
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-bold">
