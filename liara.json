@@ -16,7 +16,7 @@
     "interval": 5000,
     "timeout": 5000,
     "retries": 3,
-    "startPeriod": 5000
+    "startPeriod": 3000
   },
   "cron": [
     "* * * * * node /app/scripts/cron-request.mjs fulfillment",

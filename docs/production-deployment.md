@@ -230,8 +230,9 @@ The platform health check calls `/api/health/live`. Monitor `/api/health/ready`
 separately: it returns 503 on invalid settings or a failed database ping, with a
 three-second response deadline and no sensitive details. An unhealthy database
 should not trigger an endless application restart cycle.
-Liara health-check durations are milliseconds: the configured five-second start
-period and five-second interval allow the first check after roughly ten seconds.
+Liara health-check durations are milliseconds. Its deployment API rejects
+`startPeriod` values above `3000`; the configured three-second start period and
+five-second interval allow the first check after roughly eight seconds.
 
 Two cron entries invoke `/app/scripts/cron-request.mjs`: fulfillment each minute,
 pricing every five minutes. Check the deployed path, environment inheritance and
