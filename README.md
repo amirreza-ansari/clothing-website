@@ -35,7 +35,8 @@ npm run test:ui
 ```
 
 `db:check -- --env=development` explicitly loads development settings, opens the shared connection, issues a read-only `ping`, and closes it. `db:seed:landing` deletes existing categories/products and inserts the Persian demo dataset for the landing page. `test:ui` starts a development server on `http://localhost:3000` and uses the system Chromium at `/usr/bin/chromium` because the Playwright browser CDN is not reachable from this network.
-`dev` and `build` use Webpack because Turbopack workers cannot bind ports in this sandbox; remove the flags on unrestricted machines if preferred.
+Production builds use Turbopack. `npm run build:webpack` remains available for
+environments that restrict Turbopack worker ports. Development retains Webpack.
 
 ## Dynamic pricing
 
@@ -79,6 +80,16 @@ Live success-path verification requires credentials and a dedicated staging depl
 Run `npm run orders:migrate -- --env=production` to preview legacy orders. Applying it (`--apply`) leaves paid legacy orders in manual review because the previous lifecycle cannot prove whether inventory was decremented.
 
 ## Production deployment
+
+```bash
+npm run release:check
+npm run deploy
+```
+
+The deploy command submits a managed Liara build with caching enabled. Watch the
+release in the Liara console: detached submission is not confirmation of a
+successful rollout. Database and provider settings belong in Liara's environment
+panel before deployment; local `.env*` files are excluded from uploads.
 
 Follow [the Liara release runbook](docs/production-deployment.md). The full storefront, checkout pages and configured AI features can run before a
 merchant ID is available. Missing `ZARINPAL_MERCHANT_ID` blocks only payment

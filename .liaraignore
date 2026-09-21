@@ -37,3 +37,17 @@ tests/
 docs/
 .vscode/
 .idea/
+/notes/
+/prompts/
+/out/
+/build/
+/dist/
+/.turbo/
+/AGENTS.md
+/CLAUDE.md
+/README.md
+/playwright.config.ts
+/eslint.config.mjs
+/.yarnrc
+/.yarnrc.yml
+/bunfig.toml

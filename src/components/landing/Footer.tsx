@@ -1,9 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
+import { connection } from "next/server";
 import { Mail, Phone, MapPin, ArrowUpLeft } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
 import BrandLogo from "@/components/brand/BrandLogo";
 export default async function Footer() {
+  // The footer also renders on framework error/404 routes during builds.
+  // Read editable store content only once there is an incoming request.
+  await connection();
   const content = await getSiteContent();
   const phone = content.phone.trim() || process.env.SUPPORT_PHONE?.trim();
   const validPhone = phone && /^\+?[0-9]{8,15}$/.test(phone) ? phone : null;

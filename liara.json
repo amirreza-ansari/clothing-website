@@ -8,7 +8,19 @@
     "modifyConfig": false
   },
   "build": {
-    "location": "germany"
+    "location": "germany",
+    "cache": true
   },
+  "healthCheck": {
+    "command": ["CMD", "node", "/app/scripts/healthcheck.mjs"],
+    "interval": 5000,
+    "timeout": 5000,
+    "retries": 3,
+    "startPeriod": 5000
+  },
+  "cron": [
+    "* * * * * node /app/scripts/cron-request.mjs fulfillment",
+    "*/5 * * * * node /app/scripts/cron-request.mjs pricing"
+  ],
   "disks": []
 }

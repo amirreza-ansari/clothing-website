@@ -9,7 +9,7 @@ is implied by passing local tests.
 
 Create the apps in the same application region/network as the database. The
 `build.location` setting selects the build region, not the app region; the current
-configuration uses `iran`.
+configuration uses `germany`.
 Record both app IDs, the database names, bucket names and HTTPS origins in your
 private release record. Do not put credentials in Git, CLI arguments, or tickets.
 
@@ -152,6 +152,34 @@ It explicitly selects the `next` platform with `next.nodeVersion="24"`, matching
 `package.json` alone do not select the managed Next.js runtime.
 The managed platform runs the build/start scripts. The app listens on port 3000.
 
+### Build performance
+
+`npm run build` uses Turbopack; `npm run build:webpack` is the fallback. TypeScript
+validation remains enabled. The footer defers database reads until request time,
+including when Next.js renders its 404/error routes during a build. A build must
+succeed with the unreachable database URI shown above.
+
+`build.cache=true` explicitly retains Liara's build cache. Avoid `--no-cache` for
+routine releases. `.npmrc` skips the install-time audit request and funding output;
+run `npm audit --omit=dev` explicitly when reviewing dependencies. Keep the npm
+lockfile stable unless dependencies actually change. `.liaraignore` excludes
+development artifacts, documentation, local secrets and alternative package
+manager configuration, while preserving application data under `src/data/`.
+
+Liara's image-layer cache and Next.js's `.next/cache` are different. Do not upload
+your local `.next` directory or assume a warm compiler cache on the managed
+builder. The standalone output includes only traced runtime dependencies, plus
+the health/cron scripts explicitly included in `next.config.ts`.
+
+Keep the managed Next.js runtime for this release so its cron support remains
+available. A prebuilt Docker runtime would also need its own scheduler and a
+compatible Linux build environment. It is not part of this deployment path.
+
+Separate upload, package installation, compilation and rollout times when reading
+the remote log. Faster compilation cannot resolve a builder stuck before npm
+starts. The previous timeout evidence and builder-region workaround below still
+apply until a successful remote rollout is observed.
+
 `next.modifyConfig=false` preserves the checked-in `next.config.ts` during Liara
 builds. That file explicitly sets `output: "standalone"`, so Liara does not need
 to generate a separate `next.config.js`. Keep these settings together: a generated
@@ -202,6 +230,8 @@ The platform health check calls `/api/health/live`. Monitor `/api/health/ready`
 separately: it returns 503 on invalid settings or a failed database ping, with a
 three-second response deadline and no sensitive details. An unhealthy database
 should not trigger an endless application restart cycle.
+Liara health-check durations are milliseconds: the configured five-second start
+period and five-second interval allow the first check after roughly ten seconds.
 
 Two cron entries invoke `/app/scripts/cron-request.mjs`: fulfillment each minute,
 pricing every five minutes. Check the deployed path, environment inheritance and
@@ -273,6 +303,29 @@ header overwrite before launch and only then set `AUTH_TRUSTED_IP_HEADER` to
 
 Reference documentation checked for this release: Liara Next.js deployment,
 Node version selection, cron configuration, and the published CLI 9.5.1 schema.
+
+## Local evidence — September 21, 2026
+
+The deployment optimization was verified using clean temporary directories with
+no `.env*` files and an intentionally unreachable MongoDB URI. Cold Webpack took
+30.8 seconds; cold Turbopack took 15.1 seconds. A second Turbopack build from the
+actual Liara CLI upload archive took 13.1 seconds, including TypeScript checking.
+These are local measurements, not estimates of remote deployment duration.
+
+The CLI archive was about 11 MB and contained the lockfile, npm settings,
+`src/data/` and health/cron scripts, with no local secrets, dependencies or build
+output. `npm ci` from that archive passed. The standalone runtime with public and
+static assets was about 70 MB. Its health/readiness endpoints, product API,
+unmatched-route 404 and image optimization passed against a disposable local
+database. Chromium rendered the home, catalog, login and cart pages with Persian
+RTL, footers and no browser runtime errors.
+Browser smoke checks blocked image/external requests; local image optimization was
+checked separately. Live storage/provider availability was not tested.
+
+Lint, type checking and all 143 unit tests passed. Integration checks passed 39
+tests and skipped five opt-in database suites. No live deployment, production
+database changes or provider calls were made. Verify Liara's build/rollout logs,
+runtime settings and cron execution after submitting the next release.
 
 ## Local evidence — September 20, 2026
 

@@ -83,5 +83,6 @@ Desktop.ini
 
 # npm is the release package manager; override machine-local excludes.
 !/package-lock.json
+!/.npmrc
 /yarn.lock
 /pnpm-lock.yaml
