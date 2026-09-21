@@ -1,12 +1,15 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Mail, Phone, MapPin, ArrowUpLeft } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
 import BrandLogo from "@/components/brand/BrandLogo";
 export default async function Footer() {
   const content = await getSiteContent();
+  const phone = content.phone.trim() || process.env.SUPPORT_PHONE?.trim();
+  const validPhone = phone && /^\+?[0-9]{8,15}$/.test(phone) ? phone : null;
   return (
     <footer className="relative mt-8 border-t sm:mt-12 border-border/70 bg-card before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-l before:from-transparent before:via-primary/40 before:to-transparent">
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-7 sm:gap-8 sm:py-12 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-7 sm:gap-8 sm:py-12 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_auto]">
         <div>
           <Link
             href="/"
@@ -39,13 +42,18 @@ export default async function Footer() {
         <div>
           <h2 className="mb-3 text-sm font-bold sm:text-base">ارتباط با فروشگاه</h2>
           <div className="space-y-3 text-xs sm:text-sm text-muted-foreground">
-            {content.phone && (
+            {validPhone && (
               <a
-                href={`tel:${content.phone}`}
-                className="flex min-w-0 items-center gap-2 [overflow-wrap:anywhere]"
+                href={`tel:${validPhone}`}
+                className="flex min-h-14 min-w-0 items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-primary transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
               >
-                <Phone className="size-4" />
-                <bdi>{content.phone}</bdi>
+                <Phone aria-hidden="true" className="size-5 shrink-0" />
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="text-xs">تماس با فروشگاه</span>
+                  <bdi dir="ltr" className="text-base font-bold">
+                    {validPhone.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}
+                  </bdi>
+                </span>
               </a>
             )}
             {content.email && (
@@ -66,6 +74,19 @@ export default async function Footer() {
             <Link href="/support" className="inline-block text-primary">
               پشتیبانی و پرسش‌های متداول
             </Link>
+          </div>
+        </div>
+        <div>
+          <h2 className="mb-3 text-sm font-bold sm:text-base">نماد اعتماد الکترونیکی</h2>
+          <div className="w-fit rounded-2xl border border-border bg-white p-3">
+            <Image
+              src="/images/enamad-icon.png"
+              alt="نماد اعتماد الکترونیکی (اینماد)"
+              width={768}
+              height={768}
+              sizes="128px"
+              className="size-32 object-contain"
+            />
           </div>
         </div>
       </div>
