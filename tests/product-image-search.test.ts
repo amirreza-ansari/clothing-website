@@ -75,10 +75,12 @@ test("safe fetch pins DNS, follows checked HTTPS redirects, and bounds pages and
   remoteMock(t, (url) => url.pathname === "/redirect" ? { status: 302, headers: { location: pageUrl } }
     : url.pathname === "/private" ? { status: 302, headers: { location: "https://127.0.0.1/secret" } }
     : url.pathname === "/oversize" ? { body: Buffer.alloc(1024 * 1024 + 1) }
+    : url.pathname === "/oversize-product" ? { body: Buffer.alloc(4 * 1024 * 1024 + 1) }
     : { body: "<html>product</html>" });
   assert.equal((await fetchProductImageSource("https://www.lenovo.com/redirect", "page")).url, pageUrl);
   await assert.rejects(fetchProductImageSource("https://www.lenovo.com/private", "page"), /unsafe_url/);
   assert.equal((await fetchProductImageSource("https://www.lenovo.com/oversize", "page")).body.length, 1024 * 1024);
+  await assert.rejects(fetchProductImageSource("https://www.lenovo.com/oversize-product", "page", 10000, true), /remote_too_large/);
   await assert.rejects(fetchProductImageSource(pageUrl, "image"), /invalid_remote_response/);
   t.mock.method(dns, "lookup", async () => [{ address: "127.0.0.1", family: 4 }]);
   await assert.rejects(fetchProductImageSource(pageUrl, "page"), /unsafe_address/);

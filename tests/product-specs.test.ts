@@ -41,7 +41,7 @@ test("admin updates retain peripheral attributes and reject malformed features",
   const input = { ...mouse, categoryId: String(mouse.categoryId), pricingMode: "fixed", fixedPrice: 1000,
     discountPercent: 0, stock: 5, rating: 0 };
   assert.deepEqual(parseAdminProductInput(input).specs, mouse.specs);
-  for (const attributes of [[{ label: "اتصال", value: "" }], "invalid", Array(21).fill({ label: "اتصال", value: "USB" })]) {
+  for (const attributes of [[{ label: "اتصال", value: "" }], "invalid", Array(101).fill({ label: "اتصال", value: "USB" })]) {
     assert.throws(() => parseAdminProductInput({ ...input, specs: { ...mouse.specs, attributes } }));
   }
 });

@@ -51,7 +51,7 @@ test("unknown, archived and mismatched brands/categories require manual selectio
 test("malformed numeric/spec data and incomplete dynamic pricing never reach the form", () => {
   for (const patch of [{ stock: -1 }, { stock: 1.5 }, { fixedPrice: true }, { fixedPrice: "۴۲ میلیون" },
     { rating: 6 }, { discountPercent: 101 }, { ram: Infinity }, { pricingMode: "dynamic" }, { currency: "EUR" },
-    { attributes: Array(21).fill({ label: "a", value: "b" }) }, { attributes: [{ label: "", value: "b" }] }, { badges: ["invented"] }]) {
+    { attributes: Array(101).fill({ label: "a", value: "b" }) }, { attributes: [{ label: "", value: "b" }] }, { badges: ["invented"] }]) {
     assert.throws(() => validateProductAiResult({ fields: { ...output.fields, ...patch } }, "autofill", catalog));
   }
   assert.throws(() => validateProductAiResult({ fields: { images: [] } }, "autofill", catalog));

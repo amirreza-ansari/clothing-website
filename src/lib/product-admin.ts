@@ -4,7 +4,7 @@ import { Types } from "mongoose";
 import { getCurrencyRates } from "@/lib/services/nerkh-api";
 import { calculateDynamicPrice, serializePricing } from "@/lib/pricing";
 import { roundProductPrice } from "@/lib/price-rounding";
-import { PRODUCT_BADGES } from "@/types/product";
+import { MAX_PRODUCT_ATTRIBUTES, PRODUCT_BADGES } from "@/types/product";
 import { getSpecAttributes } from "@/lib/product-specs";
 import type {
   ProductBadge,
@@ -121,8 +121,8 @@ function parseCurrency(value: unknown): ProductPricingCurrency | null {
 function parseSpecs(value: unknown): ProductSpecs {
   if (!isRecord(value)) throw new ProductInputError("مشخصات فنی محصول کامل نیست.");
 
-  if (value.attributes != null && (!Array.isArray(value.attributes) || value.attributes.length > 20)) {
-    throw new ProductInputError("حداکثر ۲۰ ویژگی برای محصول وارد کنید.");
+  if (value.attributes != null && (!Array.isArray(value.attributes) || value.attributes.length > MAX_PRODUCT_ATTRIBUTES)) {
+    throw new ProductInputError(`حداکثر ${MAX_PRODUCT_ATTRIBUTES.toLocaleString("fa-IR")} ویژگی برای محصول وارد کنید.`);
   }
   const attributes = (value.attributes as unknown[] | undefined ?? []).map((item) => {
     if (!isRecord(item)) throw new ProductInputError("ویژگی محصول معتبر نیست.");

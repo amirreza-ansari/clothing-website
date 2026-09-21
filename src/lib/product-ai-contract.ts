@@ -1,6 +1,6 @@
 import { AdminInputError, textField } from "@/lib/admin-validation";
 import { brandMatchesCategory } from "@/lib/brand-utils";
-import { PRODUCT_BADGES } from "@/types/product";
+import { MAX_PRODUCT_ATTRIBUTES, PRODUCT_BADGES } from "@/types/product";
 import type { AdminCategoryOption } from "@/types/admin";
 import type { Brand, BrandCategory } from "@/types/brand";
 import type { ProductAiFields, ProductAiRequest, ProductAiResult } from "@/types/product-ai";
@@ -94,10 +94,13 @@ export function validateProductAiResult(raw: unknown, mode: ProductAiRequest["mo
     else warnings.push("برند پیشنهادی برای این دسته‌بندی فعال نیست؛ برند را انتخاب یا ایجاد کنید.");
   }
   if (input.attributes != null) {
-    if (!Array.isArray(input.attributes) || input.attributes.length > 20) throw new Error("invalid_output");
+    if (!Array.isArray(input.attributes) || input.attributes.length > MAX_PRODUCT_ATTRIBUTES) throw new Error("invalid_output");
     const attributes = input.attributes.map((item) => {
       if (!isRecord(item)) throw new Error("invalid_output");
-      return { label: textField(item.label, "نام ویژگی", 80), value: textField(item.value, "مقدار ویژگی", 300) };
+      if (mode === "import" && item.sourceIndex != null && (typeof item.sourceIndex !== "number"
+        || !Number.isInteger(item.sourceIndex) || item.sourceIndex < 0 || item.sourceIndex >= MAX_PRODUCT_ATTRIBUTES)) throw new Error("invalid_output");
+      return { label: textField(item.label, "نام ویژگی", 80), value: textField(item.value, "مقدار ویژگی", 300),
+        ...(mode === "import" && typeof item.sourceIndex === "number" ? { sourceIndex: item.sourceIndex } : {}) };
     });
     if (attributes.length) fields.attributes = attributes;
   }

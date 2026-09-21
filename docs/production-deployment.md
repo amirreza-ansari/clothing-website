@@ -135,12 +135,18 @@ Use the pinned CLI version whose configuration schema was checked for this relea
 
 ```sh
 npx @liara/cli@9.5.1 login
-npx @liara/cli@9.5.1 deploy --app YOUR_STAGING_APP
+npx @liara/cli@9.5.1 deploy --detach --app YOUR_STAGING_APP
 # After staging acceptance, from the same reviewed commit:
-npx @liara/cli@9.5.1 deploy --app YOUR_PRODUCTION_APP
+npx @liara/cli@9.5.1 deploy --detach --app YOUR_PRODUCTION_APP
 ```
 
 `liara.json` defaults to app `lapiran`; use `--app` to select a different target.
+With the Liara CLI installed, `npm run deploy` submits that app using `--detach`.
+For another target, use `npm run deploy -- --app YOUR_STAGING_APP`.
+Detached deployment skips CLI build-log polling, which can crash in CLI 9.5.1's
+`got` dependency with `The onCancel handler was attached after the promise settled`.
+Submission success does not mean the build or rollout succeeded: check the release
+status and build logs in the Liara console before continuing verification.
 It explicitly selects the `next` platform with `next.nodeVersion="24"`, matching
 `package.json`'s Node.js engine requirement. The local CLI's Node version and
 `package.json` alone do not select the managed Next.js runtime.
@@ -175,12 +181,17 @@ deleting it changes dependency resolution and does not diagnose npm's
 The install failure also occurred on the Node 24 builder while using Liara's
 package mirror. `next.mirror=false` now bypasses that mirror; the same lockfile
 installed successfully from the public npm registry in a local Node 24 check.
-This is a diagnostic workaround, not confirmation of a mirror outage. Redeploy
-with `liara deploy --debug` and verify that the log no longer says
-`Using Liara mirror to install packages`. The Iran builder still needs network
-access to the public npm registry. If installation fails again, obtain the npm
-debug log named in the remote output through Liara support before changing the
-build location or dependencies. A local install does not verify the builder's
+This is a diagnostic workaround, not confirmation of a mirror outage.
+On September 21, 2026, releases v14 through v16 timed out; v16's build output
+stopped after cached builder initialization steps without an npm or Next.js error.
+`build.location="germany"` now selects the Germany builder to try a different
+download path while the mirror remains disabled. Liara documents package download
+restrictions for the Iran builder. The logs do not establish that these restrictions
+caused the timeouts, and this configuration has not yet been verified by a remote build.
+Use `npm run deploy`, then inspect the console's build logs. If it times out at the
+same point, ask Liara support to inspect the builder; the reference failed release
+is v16 (`6ab152b37beea460e6dec19d`). If npm reports an error, obtain its named debug
+log before changing dependencies. A local install does not verify the builder's
 network access or npm version.
 
 Attach the domain in Liara, apply the DNS records displayed there, issue TLS, and

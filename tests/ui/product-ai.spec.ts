@@ -15,6 +15,93 @@ test.describe("product AI assistance", () => {
     await page.goto("/admin/products/new");
   }
 
+  test("URL import automatically copies images, retries failures, avoids duplicates and restores the original form", async ({ page }) => {
+    test.setTimeout(90000);
+    expect((await page.request.post("/api/admin/products/ai/import", { data: { url: "https://www.lenovo.com/product/t14" } })).status()).toBe(401);
+    await openForm(page);
+    expect((await page.request.post("/api/admin/products/ai/import", { data: { url: "https://127.0.0.1/" } })).status()).toBe(400);
+    expect((await page.request.post("/api/admin/products/ai/import", { data: {}, headers: { origin: "https://untrusted.invalid" } })).status()).toBe(403);
+    await page.getByLabel("نام محصول", { exact: true }).fill("نام قبلی");
+    await page.getByLabel("قیمت ثابت (تومان)", { exact: true }).fill("42000000");
+    const categoryId = await page.locator('#categoryId option').filter({ hasText: /^لپ‌تاپ$/ }).getAttribute("value");
+    const sourceUrl = "https://www.lenovo.com/product/t14";
+    const photos = ["https://www.lenovo.com/front.jpg", "https://www.lenovo.com/back.jpg"];
+    let saves = 0;
+    page.on("request", (request) => { if (request.url().endsWith("/api/admin/products") && request.method() === "POST") saves++; });
+    await page.route("**/api/admin/products/ai/import", (route) => {
+      expect(route.request().postDataJSON()).toEqual({ url: sourceUrl });
+      return route.fulfill({ json: { fields: { name: "لپ‌تاپ لنوو T14", slug: "lenovo-t14", categoryId, brand: "Lenovo", ram: "16",
+        attributes: [{ label: "وزن", value: "۱٫۳۶ کیلوگرم" }] }, sourceUrl, images: photos, warnings: ["مدل را بررسی کنید."] } });
+    });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const attempts: string[] = [];
+    await page.route("**/api/admin/product-images/import", async (route) => {
+      const url = route.request().postDataJSON().url;
+      attempts.push(url);
+      await gate;
+      if (url === photos[1] && attempts.filter((item) => item === url).length === 1)
+        return route.fulfill({ status: 422, json: { error: "تصویر دریافت نشد." } });
+      return route.fulfill({ status: 201, json: { image: { url: `/images/hero/laptop-2026.png?photo=${photos.indexOf(url)}` } } });
+    });
+    await page.getByLabel("نشانی صفحه محصول", { exact: true }).fill(sourceUrl);
+    await page.getByRole("button", { name: "دریافت مشخصات و تصاویر از لینک", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "در حال ذخیره تصویر" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "ایجاد محصول", exact: true })).toBeDisabled();
+    await expect(page.getByLabel("نام محصول", { exact: true })).toBeDisabled();
+    release();
+    await expect(page.getByRole("alert").filter({ hasText: "دریافت ۱ تصویر" })).toBeVisible();
+    await expect(page.locator("#product-images img")).toHaveCount(1);
+    await expect(page.getByLabel("نام محصول", { exact: true })).toHaveValue("لپ‌تاپ لنوو T14");
+    await expect(page.getByLabel("قیمت ثابت (تومان)", { exact: true })).toHaveValue("42000000");
+    await expect(page.getByLabel("مقدار ویژگی ۱", { exact: true })).toHaveValue("۱٫۳۶ کیلوگرم");
+    await expect(page.getByRole("link", { name: "مشاهده صفحه منبع محصول" })).toHaveAttribute("href", sourceUrl);
+    await page.getByRole("button", { name: "تلاش دوباره برای تصاویر ناموفق" }).click();
+    await expect(page.locator("#product-images img")).toHaveCount(2);
+    await expect(page.getByRole("button", { name: "تلاش دوباره برای تصاویر ناموفق" })).toHaveCount(0);
+    expect(attempts).toEqual([photos[0], photos[1], photos[1]]);
+    await page.getByRole("button", { name: "دریافت مشخصات و تصاویر از لینک", exact: true }).click();
+    await expect(page.getByRole("button", { name: "دریافت مشخصات و تصاویر از لینک", exact: true })).toBeEnabled();
+    await expect(page.locator("#product-images img")).toHaveCount(2);
+    expect(attempts).toHaveLength(3);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+    await page.screenshot({ path: "/tmp/lapiran-product-url-import-mobile.png", fullPage: true });
+    await page.getByRole("button", { name: "بازگردانی فرم قبل از تکمیل هوشمند" }).click();
+    // The last import snapshot includes images from the first successful import.
+    await expect(page.locator("#product-images img")).toHaveCount(2);
+    expect(saves).toBe(0);
+  });
+
+  test("URL import failure preserves manual edits and undo removes newly imported images", async ({ page }) => {
+    await openForm(page);
+    await page.getByLabel("نام محصول", { exact: true }).fill("محصول اولیه");
+    await page.getByRole("button", { name: /^افزودن ویژگی/ }).click();
+    await page.getByLabel("نام ویژگی ۱", { exact: true }).fill("ویژگی اولیه");
+    await page.getByLabel("مقدار ویژگی ۱", { exact: true }).fill("مقدار اولیه");
+    const sourceUrl = "https://www.asus.com/product/laptop";
+    let failed = true;
+    await page.route("**/api/admin/products/ai/import", (route) => route.fulfill(failed
+      ? { status: 422, json: { error: "خواندن صفحه محصول ممکن نشد." } }
+      : { json: { fields: { name: "محصول واردشده", attributes: [{ label: "وزن", value: "۱ کیلوگرم" }] },
+        images: ["https://www.asus.com/photo.jpg"], sourceUrl, warnings: [] } }));
+    await page.route("**/api/admin/product-images/import", (route) => route.fulfill({ status: 201, json: { image: { url: "/images/hero/laptop-2026.png" } } }));
+    await page.getByLabel("نشانی صفحه محصول", { exact: true }).fill(sourceUrl);
+    const button = page.getByRole("button", { name: "دریافت مشخصات و تصاویر از لینک", exact: true });
+    await button.click();
+    await expect(page.getByRole("alert").filter({ hasText: "خواندن صفحه" })).toBeVisible();
+    await expect(page.getByLabel("نام محصول", { exact: true })).toHaveValue("محصول اولیه");
+    await expect(page.getByLabel("مقدار ویژگی ۱", { exact: true })).toHaveValue("مقدار اولیه");
+    failed = false;
+    await button.click();
+    await expect(page.locator("#product-images img")).toHaveCount(1);
+    await expect(button).toBeEnabled();
+    await page.getByRole("button", { name: "بازگردانی فرم قبل از تکمیل هوشمند" }).click();
+    await expect(page.getByLabel("نام محصول", { exact: true })).toHaveValue("محصول اولیه");
+    await expect(page.getByLabel("مقدار ویژگی ۱", { exact: true })).toHaveValue("مقدار اولیه");
+    await expect(page.locator("#product-images img")).toHaveCount(0);
+  });
+
   test("protects the endpoint and fills editable laptop fields without saving, with undo and mobile layout", async ({ page }) => {
     test.setTimeout(90000);
     expect((await page.request.post("/api/admin/products/ai", { data: { mode: "slug", description: "ایسوس" } })).status()).toBe(401);

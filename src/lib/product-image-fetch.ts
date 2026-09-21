@@ -25,9 +25,9 @@ export function isPublicImageAddress(address: string): boolean {
 }
 
 /** Bounded HTTPS GET, with DNS pinning and validation again on every redirect. */
-export async function fetchProductImageSource(input: string, kind: "page" | "image", timeoutMs = 10000) {
+export async function fetchProductImageSource(input: string, kind: "page" | "image", timeoutMs = 10000, completePage = false) {
   const signal = AbortSignal.timeout(timeoutMs);
-  const limit = kind === "page" ? 1024 * 1024 : 10 * 1024 * 1024;
+  const limit = kind === "page" ? (completePage ? 4 : 1) * 1024 * 1024 : 10 * 1024 * 1024;
   let current = input;
   for (let redirects = 0; redirects <= 3; redirects++) {
     const safe = productImageSourceUrl(current);
@@ -67,7 +67,7 @@ export async function fetchProductImageSource(input: string, kind: "page" | "ima
           const remaining = limit - size;
           size += chunk.length;
           if (size > limit) {
-            if (kind === "page") {
+            if (kind === "page" && !completePage) {
               // Share metadata is usually in the head; a bounded prefix is sufficient.
               chunks.push(chunk.subarray(0, remaining));
               resolve({ body: Buffer.concat(chunks), contentType });

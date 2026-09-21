@@ -1,3 +1,5 @@
+export const MAX_PRODUCT_ATTRIBUTES = 100;
+
 export const PRODUCT_BRANDS = [
   "ASUS",
   "Lenovo",

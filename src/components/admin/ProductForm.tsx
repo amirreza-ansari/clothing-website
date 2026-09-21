@@ -23,7 +23,8 @@ import { Label } from "@/components/ui/label";
 import { ProductImageManager } from "@/components/admin/ProductImageManager";
 import { ProductAiImages } from "@/components/admin/ProductAiImages";
 import { Package, ImagePlus, ListChecks, Wallet, Palette, CheckCircle2, Sparkles, LoaderCircle, Undo2 } from "lucide-react";
-import type { ProductAiResult } from "@/types/product-ai";
+import type { ProductAiResult, ProductPageImportResult } from "@/types/product-ai";
+import { productImageSourceUrl } from "@/lib/product-image-url";
 import type { Brand, BrandCategory } from "@/types/brand";
 import { brandMatchesCategory } from "@/lib/brand-utils";
 import BrandPicker from "@/components/admin/BrandPicker";
@@ -144,18 +145,74 @@ export function ProductForm({
   const [fxStatus, setFxStatus] = useState<AdminPricingStatus | null>(null);
   const [fxError, setFxError] = useState<string | null>(null);
   const [aiDescription, setAiDescription] = useState("");
+  const [aiProductUrl, setAiProductUrl] = useState("");
+  const [importSource, setImportSource] = useState<string | null>(null);
+  const [imageProgress, setImageProgress] = useState<string | null>(null);
+  const [failedPageImages, setFailedPageImages] = useState<string[]>([]);
+  const importedPageImages = useRef(new Map<string, string>());
   const [searchAiImages, setSearchAiImages] = useState(true);
-  const [aiBusy, setAiBusy] = useState<"autofill" | "slug" | null>(null);
+  const [aiBusy, setAiBusy] = useState<"autofill" | "slug" | "import" | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
   const [aiWarnings, setAiWarnings] = useState<string[]>([]);
-  const [beforeAi, setBeforeAi] = useState<{ state: ProductFormState; laptopSpecs: boolean } | null>(null);
+  const [beforeAi, setBeforeAi] = useState<{ state: ProductFormState; laptopSpecs: boolean; restoreImages?: boolean } | null>(null);
   const aiController = useRef<AbortController | null>(null);
 
   useEffect(() => () => aiController.current?.abort(), []);
 
-  async function generateWithAi(mode: "autofill" | "slug") {
+  async function copyPageImages(urls: string[], controller: AbortController) {
+    const failed: string[] = [];
+    let copied = 0;
+    for (const [index, url] of [...new Set(urls)].entries()) {
+      if (controller.signal.aborted) break;
+      setImageProgress(`در حال ذخیره تصویر ${(index + 1).toLocaleString("fa-IR")} از ${urls.length.toLocaleString("fa-IR")}...`);
+      try {
+        let stored = importedPageImages.current.get(url);
+        if (stored && !state.images.includes(stored)) stored = undefined;
+        if (!stored) {
+          const response = await fetch("/api/admin/product-images/import", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
+            body: JSON.stringify({ url }),
+          });
+          const data = await response.json() as { image?: { url: string }; error?: string };
+          if (!response.ok || !data.image?.url) throw new Error(data.error || "ذخیره تصویر انجام نشد.");
+          stored = data.image.url;
+          importedPageImages.current.set(url, stored);
+        }
+        if (controller.signal.aborted) break;
+        const image = stored;
+        setState((current) => ({ ...current, images: [...new Set([...current.images, image])] }));
+        copied++;
+      } catch {
+        if (!controller.signal.aborted) failed.push(url);
+      }
+    }
+    if (!controller.signal.aborted) {
+      setFailedPageImages(failed);
+      setImageProgress(null);
+      setAiNotice(`اطلاعات صفحه وارد فرم شد و ${copied.toLocaleString("fa-IR")} تصویر به گالری اضافه شد. مشخصات و تصاویر را بررسی و سپس محصول را ذخیره کنید.`);
+    }
+  }
+
+  async function retryPageImages() {
+    if (aiController.current || submitting || generationBusy || imagesUploading || !failedPageImages.length) return;
+    const controller = new AbortController();
+    aiController.current = controller;
+    setAiBusy("import");
+    try { await copyPageImages(failedPageImages, controller); }
+    finally {
+      aiController.current = null;
+      if (!controller.signal.aborted) setAiBusy(null);
+    }
+  }
+
+  async function generateWithAi(mode: "autofill" | "slug" | "import") {
     if (aiController.current || submitting || generationBusy || imagesUploading) return;
+    if (mode === "import" && !productImageSourceUrl(aiProductUrl.trim())) {
+      setAiError("نشانی کامل صفحه محصول را با https وارد کنید.");
+      return;
+    }
     const description = mode === "autofill" ? aiDescription.trim() : JSON.stringify({
       name: state.name.slice(0, 300), brand: state.brand,
       category: categories.find((c) => c.value === state.categoryId)?.label,
@@ -170,27 +227,41 @@ export function ProductForm({
     setAiNotice(null);
     setAiWarnings([]);
     try {
-      const response = await fetch("/api/admin/products/ai", {
+      const response = await fetch(mode === "import" ? "/api/admin/products/ai/import" : "/api/admin/products/ai", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
-        body: JSON.stringify({ mode, description, ...(savedId ? { productId: savedId } : {}) }),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(mode === "import" ? 90000 : 60000)]),
+        body: JSON.stringify({ ...(mode === "import" ? { url: aiProductUrl.trim() } : { mode, description }), ...(savedId ? { productId: savedId } : {}) }),
       });
-      const data = await response.json() as ProductAiResult & { error?: string };
+      const data = await response.json() as ProductAiResult & Partial<ProductPageImportResult> & { error?: string };
       if (!response.ok) throw new Error(data.error || "تکمیل هوشمند انجام نشد.");
       if (!data.fields || !Array.isArray(data.warnings) || (mode === "slug" && !data.fields.slug))
         throw new Error("پاسخ هوش مصنوعی معتبر نبود. دوباره تلاش کنید.");
+      if (mode === "import" && (!Array.isArray(data.images) || !productImageSourceUrl(data.sourceUrl)))
+        throw new Error("پاسخ دریافت محصول معتبر نبود. دوباره تلاش کنید.");
+      if (controller.signal.aborted) return;
+      setAiWarnings(data.warnings);
       if (mode === "slug") {
         updateField("slug", data.fields.slug!);
         setAiNotice("اسلاگ ساخته شد؛ آن را بررسی و سپس محصول را ذخیره کنید.");
       } else {
-        setBeforeAi({ state, laptopSpecs });
+        setBeforeAi({ state, laptopSpecs, restoreImages: mode === "import" });
+        setFailedPageImages([]);
+        setImportSource(mode === "import" ? data.sourceUrl! : null);
         setState((current) => {
-          const next = { ...current, ...data.fields, images: current.images, colors: current.colors };
+          const next = { ...current,
+            ...(mode === "import" ? { name: "", slug: "", brand: "", categoryId: "", warranty: "", cpu: "", gpu: "", ram: "", storage: "", screenSize: "", attributes: [] } : {}),
+            ...data.fields, images: current.images, colors: current.colors };
           if (!brands.some((b) => b.name === next.brand && ((b.active && brandMatchesCategory(b, next.categoryId, brandCategories))
             || (initial?.brand === b.name && initial.categoryId === next.categoryId)))) next.brand = "";
           return next;
         });
-        if (["cpu", "gpu", "ram", "storage", "screenSize"].some((key) => key in data.fields)) setLaptopSpecs(true);
+        const hasSpecs = ["cpu", "gpu", "ram", "storage", "screenSize"].some((key) => key in data.fields);
+        if (mode === "import" || hasSpecs) setLaptopSpecs(hasSpecs);
+        if (mode === "import") {
+          setAiImageSearch(null);
+          await copyPageImages(data.images!.filter((url) => productImageSourceUrl(url)).slice(0, 20), controller);
+          return;
+        }
         const imageDescription = [data.fields.name, data.fields.brand, data.fields.slug].filter(Boolean).join(" · ").slice(0, 1000);
         const findImages = searchAiImages && Boolean(imageDescription);
         setAiImageSearch(findImages ? { id: Date.now(), description: imageDescription } : null);
@@ -198,7 +269,6 @@ export function ProductForm({
           ? "اطلاعات پیشنهادی وارد فرم شد. تصاویر محصول هم جستجو می‌شوند؛ عکس‌های مناسب را انتخاب کنید، اطلاعات و رنگ‌ها را بررسی کنید و سپس محصول را ذخیره کنید."
           : "اطلاعات پیشنهادی وارد فرم شد. اطلاعات و رنگ‌ها را بررسی کنید و سپس محصول را ذخیره کنید.");
       }
-      setAiWarnings(data.warnings);
     } catch (error) {
       if (!controller.signal.aborted) setAiError(error instanceof Error && error.name === "TimeoutError"
         ? "زمان پاسخ هوش مصنوعی به پایان رسید. دوباره تلاش کنید."
@@ -211,10 +281,12 @@ export function ProductForm({
 
   function undoAutofill() {
     if (!beforeAi || imagesUploading) return;
-    setState((current) => ({ ...beforeAi.state, images: current.images, colors: current.colors }));
+    setState((current) => ({ ...beforeAi.state, images: beforeAi.restoreImages ? beforeAi.state.images : current.images, colors: current.colors }));
     setLaptopSpecs(beforeAi.laptopSpecs);
     setBeforeAi(null);
     setAiImageSearch(null);
+    setFailedPageImages([]);
+    setImportSource(null);
     setAiError(null);
     setAiWarnings([]);
     setAiNotice("اطلاعات فرم به قبل از تکمیل هوشمند بازگشت.");
@@ -385,9 +457,28 @@ export function ProductForm({
       <Card className="border-primary/25 bg-primary/5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Sparkles className="size-5 text-primary" />تکمیل محصول با هوش مصنوعی</CardTitle>
-          <CardDescription>محصول را توضیح دهید تا اطلاعات آن وارد فرم شود. در صورت تمایل، جستجوی تصاویر را هم فعال کنید.</CardDescription>
+          <CardDescription>نشانی صفحه محصول را وارد کنید تا مشخصات و تصاویر آن دریافت شود، یا محصول را توضیح دهید.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
+          <div className="space-y-3 rounded-xl border border-primary/20 bg-card p-4">
+            <Label htmlFor="ai-product-url">نشانی صفحه محصول</Label>
+            <Input id="ai-product-url" type="text" inputMode="url" dir="ltr" value={aiProductUrl} maxLength={4000}
+              onChange={(event) => setAiProductUrl(event.target.value)} placeholder="https://example.com/product/laptop"
+              disabled={Boolean(aiBusy) || submitting || generationBusy || imagesUploading} aria-describedby="ai-product-url-help" />
+            <p id="ai-product-url-help" className="text-xs leading-6 text-muted-foreground">لینک همان مدل و پیکربندی محصول را وارد کنید. مشخصات جایگزین و تصاویر به گالری اضافه می‌شوند. قیمت و موجودی فروشگاه را خودتان تنظیم کنید؛ اطلاعات دریافت‌شده پیش از ذخیره قابل ویرایش است.</p>
+            <Button type="button" onClick={() => void generateWithAi("import")}
+              disabled={!aiProductUrl.trim() || Boolean(aiBusy) || submitting || generationBusy || imagesUploading}>
+              {aiBusy === "import" ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {aiBusy === "import" ? "در حال دریافت محصول..." : "دریافت مشخصات و تصاویر از لینک"}
+            </Button>
+            {imageProgress && <p role="status" className="text-sm text-primary">{imageProgress}</p>}
+            {importSource && <a href={importSource} target="_blank" rel="noopener noreferrer" className="block text-xs text-primary underline">مشاهده صفحه منبع محصول</a>}
+            {failedPageImages.length > 0 && <div className="space-y-2">
+              <p role="alert" className="text-sm text-destructive">دریافت {failedPageImages.length.toLocaleString("fa-IR")} تصویر ممکن نشد. تصاویر دریافت‌شده و مشخصات در فرم باقی مانده‌اند.</p>
+              <Button type="button" variant="outline" onClick={() => void retryPageImages()}
+                disabled={Boolean(aiBusy) || submitting || generationBusy || imagesUploading}>تلاش دوباره برای تصاویر ناموفق</Button>
+            </div>}
+          </div>
           <Label htmlFor="ai-product-description">توضیح محصول برای هوش مصنوعی</Label>
           <textarea id="ai-product-description" value={aiDescription} onChange={(event) => setAiDescription(event.target.value)}
             maxLength={6000} rows={4} disabled={Boolean(aiBusy) || submitting || generationBusy}

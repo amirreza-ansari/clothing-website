@@ -1,6 +1,6 @@
 import "server-only";
 import mongoose, { Schema, type InferSchemaType, type Model, type Types } from "mongoose";
-import { PRODUCT_BADGES } from "@/types/product";
+import { MAX_PRODUCT_ATTRIBUTES, PRODUCT_BADGES } from "@/types/product";
 import { calculateFinalPrice } from "@/lib/price-rounding";
 
 const pricingSchema = new Schema(
@@ -35,7 +35,7 @@ const specsSchema = new Schema(
         value: { type: String, required: true, trim: true, maxlength: 300 },
       }, { _id: false })],
       default: undefined,
-      validate: (items: unknown[]) => !items || items.length <= 20,
+      validate: (items: unknown[]) => !items || items.length <= MAX_PRODUCT_ATTRIBUTES,
     },
     cpu: { type: String, required: requiresLaptopSpecs, default: "", trim: true },
     gpu: { type: String, required: requiresLaptopSpecs, default: "", trim: true },

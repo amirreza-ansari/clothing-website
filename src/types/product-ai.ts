@@ -20,7 +20,7 @@ export interface ProductAiFields {
   ram?: string;
   storage?: string;
   screenSize?: string;
-  attributes?: { label: string; value: string }[];
+  attributes?: { label: string; value: string; sourceIndex?: number }[];
   badges?: ProductBadge[];
 }
 
@@ -30,7 +30,7 @@ export interface ProductAiResult {
 }
 
 export interface ProductAiRequest {
-  mode: "autofill" | "slug";
+  mode: "autofill" | "slug" | "import";
   description: string;
   productId?: string;
 }
@@ -44,4 +44,9 @@ export interface ProductAiImage {
 export interface ProductAiImageResult {
   images: ProductAiImage[];
   warnings: string[];
+}
+
+export interface ProductPageImportResult extends ProductAiResult {
+  sourceUrl: string;
+  images: string[];
 }
