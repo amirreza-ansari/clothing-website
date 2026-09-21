@@ -15,7 +15,7 @@ import { ReviewModel } from "../../src/models/Review";
 import { UserModel } from "../../src/models/User";
 import { submitProductReview, moderateProductReview } from "../../src/lib/reviews";
 import { resolveCheckoutItem } from "../../src/lib/checkout";
-import { reserveOrder, markOrderPaidAfterZarinPal, releaseExpiredReservation, dispatchTipaxOrder, recoverPaymentsAndFulfillment, reconcileTipaxOrder } from "../../src/lib/payment-lifecycle";
+import { reserveOrder, markOrderPaidAfterZarinPal, releaseExpiredReservation, recoverPayments } from "../../src/lib/payment-lifecycle";
 import { requestZarinPalPayment, verifyZarinPalPayment } from "../../src/lib/zarinpal";
 
 let mongod: ChildProcess;
@@ -58,9 +58,6 @@ before(async () => {
   await UserModel.createIndexes();
   process.env.ZARINPAL_MERCHANT_ID = "test-only-merchant";
   process.env.ZARINPAL_SANDBOX = "true";
-  process.env.TIPAX_ORIGIN_ADDRESS_ID = "101";
-  process.env.TIPAX_PACKAGE_PROFILE = JSON.stringify({ weight: 3, length: 40, width: 30, height: 10, packingId: 1, packageContentId: 1, serviceId: 1, maxItems: 2, valueMultiplier: 1 });
-  process.env.TIPAX_USERNAME = "fixture"; process.env.TIPAX_PASSWORD = "fixture"; process.env.TIPAX_API_KEY = "fixture";
 }, { timeout: 60_000 });
 
 after(async () => {
@@ -89,25 +86,6 @@ async function authority(id: string) {
   await OrderModel.updateOne({ _id: id }, { $set: { zarinpalAuthority: authority } });
   return { orderId: id, authority, refId: `R${id}` };
 }
-function providers(onBooking: () => void = () => {}) {
-  globalThis.fetch = async (input, init) => {
-    const url = String(input);
-    if (url.endsWith("/token")) return Response.json({ token: "fixture-token", expiresIn: 900 });
-    if (url.includes("/Cities?")) return Response.json([{ id: 88, title: "لامرد" }]);
-    if (url.endsWith("/WithPreDefinedOrigin")) {
-      const payload = JSON.parse(String(init?.body));
-      assert.equal(payload.packages[0].originId, 101);
-      assert.equal(payload.packages[0].destination.beneficiary.fullName, snapshot.address.receiverName);
-      assert.equal(payload.packages[0].destination.cityId, 88);
-      assert.equal(payload.packages[0].paymentType, 20);
-      assert.ok(payload.packages[0].packageValue > 0);
-      onBooking(); return Response.json({ orderId: "tipax-fixture", trackingCodes: ["tracking-fixture"] });
-    }
-    if (url.includes("/BySecondaryTraceCode/")) return Response.json([]);
-    if (url.endsWith("verify.json")) return Response.json({ data: { code: 101, ref_id: "verified-fixture" } });
-    throw new Error("Unexpected external call");
-  };
-}
 
 test("concurrent checkouts reserve the last unit once", async () => {
   const item = await product();
@@ -131,17 +109,22 @@ test("duplicate lines cannot exceed stock", async () => {
   assert.equal((await ProductModel.findById(item.id))!.reservedStock, 0);
 });
 
-test("duplicate confirmations commit stock and durable outbox exactly once", async () => {
+test("duplicate confirmations consume stock once and leave postpaid shipping for the shop", async () => {
   const item = await product(3); const order = await reserve(item.id, 2); const payment = await authority(order.id);
+  let requests = 0;
+  globalThis.fetch = async () => { requests++; throw new Error("Unexpected external call"); };
   const results = await Promise.all(Array.from({ length: 6 }, () => markOrderPaidAfterZarinPal(payment)));
   assert.equal(results.filter(result => !result.alreadyPaid).length, 1);
   const stored = await ProductModel.findById(item.id);
   assert.equal(stored!.stock, 1); assert.equal(stored!.reservedStock, 0);
   assert.equal((await OrderModel.findById(order.id))!.fulfillmentStatus, "pending");
-  let bookings = 0; providers(() => bookings++);
-  await Promise.all([dispatchTipaxOrder(order.id), dispatchTipaxOrder(order.id)]);
-  assert.equal(bookings, 1);
-  assert.equal((await OrderModel.findById(order.id))!.fulfillmentStatus, "complete");
+  await recoverPayments();
+  const paid = await OrderModel.findById(order.id);
+  assert.equal(paid!.fulfillmentStatus, "pending");
+  assert.equal(paid!.shippingPaymentStatus, "POST_PAID_ON_DELIVERY");
+  assert.equal(paid!.trackingCode, null);
+  assert.equal(paid!.status, "processing");
+  assert.equal(requests, 0);
 });
 
 test("payment persistence failure rolls back inventory and can recover", async () => {
@@ -179,31 +162,47 @@ test("payment racing expiration is atomic", async () => {
   assert.equal((await OrderModel.findById(order.id))!.reservationStatus, "consumed");
 });
 
-test("worker recovers lost callback using provider code 101 and books once", async () => {
+test("worker recovers lost callbacks without contacting a shipping provider", async () => {
   const item = await product(); const order = await reserve(item.id); await authority(order.id);
   await OrderModel.updateOne({ _id: order._id }, { $set: { paymentNextCheckAt: new Date(0) } });
-  let bookings = 0; providers(() => bookings++);
-  const report = await recoverPaymentsAndFulfillment();
-  assert.equal(report.verified, 1); assert.equal(report.errors, 0); assert.equal(bookings, 1);
-  await recoverPaymentsAndFulfillment(); assert.equal(bookings, 1);
-  assert.equal((await OrderModel.findById(order.id))!.trackingCode, "tracking-fixture");
+  const requests: string[] = [];
+  globalThis.fetch = async input => {
+    requests.push(String(input));
+    assert.equal(String(input), "https://sandbox.zarinpal.com/pg/v4/payment/verify.json");
+    return Response.json({ data: { code: 101, ref_id: "verified-fixture" } });
+  };
+  const report = await recoverPayments();
+  assert.equal(report.verified, 1); assert.equal(report.errors, 0);
+  await recoverPayments();
+  assert.equal(requests.length, 1);
+  const stored = await OrderModel.findById(order.id);
+  assert.equal(stored!.paymentStatus, "paid");
+  assert.equal(stored!.fulfillmentStatus, "pending");
+  assert.equal(stored!.shippingPaymentStatus, "POST_PAID_ON_DELIVERY");
+  assert.equal(stored!.trackingCode, null);
 });
 
-test("interrupted Tipax send and ambiguous response require reconciliation without resending", async () => {
-  const item = await product(2); const first = await reserve(item.id); await markOrderPaidAfterZarinPal(await authority(first.id));
-  await OrderModel.updateOne({ _id: first._id }, { $set: { fulfillmentStatus: "sending", fulfillmentStartedAt: new Date(0) } });
-  const second = await reserve(item.id); await markOrderPaidAfterZarinPal(await authority(second.id));
-  let bookings = 0;
-  globalThis.fetch = async input => {
-    if (String(input).endsWith("/token")) return Response.json({ token: "fixture" });
-    if (String(input).includes("/Cities?")) return Response.json([{ id: 88, title: "لامرد" }]);
-    if (String(input).includes("/BySecondaryTraceCode/")) return Response.json([]);
-    bookings++; throw new Error("Response lost after provider accepted booking");
-  };
-  await recoverPaymentsAndFulfillment(); await recoverPaymentsAndFulfillment();
-  assert.equal(bookings, 1);
-  assert.equal((await OrderModel.findById(first.id))!.fulfillmentStatus, "manual");
-  assert.equal((await OrderModel.findById(second.id))!.fulfillmentStatus, "manual");
+test("worker leaves legacy shipping attempts and stored tracking untouched without courier requests", async () => {
+  const item = await product(3);
+  const orders = [];
+  for (const fulfillmentStatus of ["pending", "sending", "manual"]) {
+    const order = await reserve(item.id);
+    await markOrderPaidAfterZarinPal(await authority(order.id));
+    await OrderModel.collection.updateOne({ _id: order._id }, { $set: {
+      fulfillmentStatus, fulfillmentStartedAt: new Date(0), fulfillmentNextCheckAt: new Date(0),
+      trackingCode: "existing-tracking",
+    } });
+    orders.push({ id: order.id, fulfillmentStatus });
+  }
+  let requests = 0;
+  globalThis.fetch = async () => { requests++; throw new Error("Unexpected external call"); };
+  assert.deepEqual(await recoverPayments(), { verified: 0, released: 0, errors: 0 });
+  assert.equal(requests, 0);
+  for (const order of orders) {
+    const stored = await OrderModel.findById(order.id);
+    assert.equal(stored!.fulfillmentStatus, order.fulfillmentStatus);
+    assert.equal(stored!.trackingCode, "existing-tracking");
+  }
 });
 
 test("gateway request uses Rial amount, metadata and sandbox; missing ref never confirms", async () => {
@@ -218,24 +217,6 @@ test("gateway request uses Rial amount, metadata and sandbox; missing ref never 
   assert.equal((await verifyZarinPalPayment({ amount: 12500, authority: payment.authority })).ok, false);
 });
 
-
-test("provider reference lookup recovers an accepted booking after a lost response without resending", async () => {
-  const item = await product(); const order = await reserve(item.id);
-  await markOrderPaidAfterZarinPal(await authority(order.id));
-  await OrderModel.updateOne({ _id: order._id }, { $set: { fulfillmentStatus: "manual", fulfillmentNote: "interrupted-attempt" } });
-  let lookups = 0;
-  globalThis.fetch = async input => {
-    if (String(input).endsWith("/token")) return Response.json({ accessToken: "test-token", expiresIn: 900 });
-    assert.ok(String(input).endsWith(`/BySecondaryTraceCode/${order.id}`)); lookups++;
-    return Response.json([{ orderId: "recovered-provider-id", trackingCode: "recovered-tracking", secondaryTraceCode: order.id }]);
-  };
-  assert.equal(await reconcileTipaxOrder(order.id), true);
-  assert.equal(await reconcileTipaxOrder(order.id), false);
-  assert.equal(lookups, 1);
-  const stored = await OrderModel.findById(order.id);
-  assert.equal(stored!.fulfillmentStatus, "complete"); assert.equal(stored!.tipaxOrderId, "recovered-provider-id");
-  assert.equal(stored!.fulfillmentAudit[0].action, "provider-lookup");
-});
 
 test("a failed callback cannot downgrade a paid order and verification rejects a mismatched authority", async () => {
   const { GET: callback } = await import("../../src/app/api/payment/callback/route");

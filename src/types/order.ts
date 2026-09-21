@@ -12,6 +12,7 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const SHIPPING_PAYMENT_STATUSES = [
   "POST_PAID_ON_DELIVERY",
+  // Legacy stored value accepted for existing orders; never assigned to new orders.
   "NEEDS_MANUAL_TIPAX_BOOKING",
 ] as const;
 
@@ -61,9 +62,8 @@ export interface Order {
   zarinpalAuthority: string | null;
   /** ZarinPal reference id (set after successful verification). */
   zarinpalRefId: string | null;
-  /** Post-paid courier status, used for Tipax bookings after payment. */
+  /** Shipping charges are collected from the recipient on delivery. */
   shippingPaymentStatus: ShippingPaymentStatus | null;
-  tipaxOrderId: string | null;
   trackingCode: string | null;
   status: OrderStatus;
   lifecycleVersion?: number;
@@ -72,8 +72,6 @@ export interface Order {
   paymentReviewRequired?: boolean;
   paymentNextCheckAt?: string | null;
   fulfillmentStatus?: "waiting" | "pending" | "sending" | "complete" | "manual";
-  fulfillmentStartedAt?: string | null;
-  fulfillmentNextCheckAt?: string | null;
   fulfillmentNote?: string | null;
   createdAt: string;
   updatedAt: string;

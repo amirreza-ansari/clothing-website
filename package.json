@@ -20,7 +20,6 @@
     "test:integration": "node --conditions=react-server --import tsx --test tests/integration/*.test.ts",
     "staging:check": "node --conditions=react-server --import tsx scripts/staging-check.ts",
     "staging:checkout": "node --conditions=react-server --import tsx scripts/staging-checkout.ts",
-    "orders:reconcile": "node --conditions=react-server --import tsx scripts/orders-reconcile.ts",
     "orders:migrate": "node --conditions=react-server --import tsx scripts/orders-migrate.ts",
     "chat:evaluate": "node --conditions=react-server --import tsx scripts/chat-evaluate.ts",
     "blog:migrate": "node --conditions=react-server --import tsx scripts/blog-migrate.ts",

@@ -168,11 +168,10 @@ export async function updateOrder(
     if (
       order.paymentReviewRequired ||
       (order.lifecycleVersion === 2 &&
-        order.reservationStatus !== "consumed") ||
-      order.fulfillmentStatus === "sending"
+        order.reservationStatus !== "consumed")
     ) {
       throw new AdminInputError(
-        "پیش از تغییر ارسال، بررسی پرداخت و رزرو موجودی یا ثبت مرسوله در حال انجام را تکمیل کنید.",
+        "پیش از تغییر ارسال، بررسی پرداخت و رزرو موجودی را تکمیل کنید.",
       );
     }
     const trackingCode = textField(
@@ -191,7 +190,12 @@ export async function updateOrder(
         updatedAt: order.updatedAt,
       },
       {
-        $set: { status, trackingCode: trackingCode || null },
+        $set: {
+          status, trackingCode: trackingCode || null,
+          fulfillmentStatus: ["shipped", "delivered"].includes(status) ? "complete" : "pending",
+          fulfillmentNote: null,
+          shippingPaymentStatus: order.shippingMethod === "tipax" ? "POST_PAID_ON_DELIVERY" : null,
+        },
         $push: {
           fulfillmentAudit: {
             at: new Date(),

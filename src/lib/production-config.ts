@@ -38,24 +38,9 @@ export function productionConfigErrors(env: Environment = process.env): string[]
   if (env.AUTH_TRUSTED_IP_HEADER && !["x-real-ip", "x-forwarded-for"].includes(env.AUTH_TRUSTED_IP_HEADER)) errors.push("AUTH_TRUSTED_IP_HEADER: unsupported header");
   // Missing merchant credentials affect payment initiation, not deployment or other features.
   if (isCheckoutEnabled(env) && hasPaymentMerchant(env)) {
-    for (const key of ["ZARINPAL_MERCHANT_ID", "TIPAX_BASE_URL", "TIPAX_USERNAME", "TIPAX_PASSWORD", "TIPAX_API_KEY", "TIPAX_ORIGIN_ADDRESS_ID", "TIPAX_PACKAGE_PROFILE", "SUPPORT_PHONE"]) requireValue(key);
-    https("TIPAX_BASE_URL");
+    for (const key of ["ZARINPAL_MERCHANT_ID", "SUPPORT_PHONE"]) requireValue(key);
     if (!["true", "false"].includes(env.ZARINPAL_SANDBOX || "") ||
       (env.DEPLOYMENT_ENV === "production" && env.ZARINPAL_SANDBOX !== "false")) errors.push("ZARINPAL_SANDBOX: choose an explicit gateway mode; production requires false");
-    try {
-      const host = new URL(env.TIPAX_BASE_URL || "").hostname;
-      if ((env.ZARINPAL_SANDBOX === "true") !== (host === "omtestapi.tipax.ir")) errors.push("TIPAX_BASE_URL: does not match gateway test/live mode");
-    } catch { /* URL error already recorded */ }
-    const origin = Number(env.TIPAX_ORIGIN_ADDRESS_ID);
-    if (!Number.isSafeInteger(origin) || origin < 1) errors.push("TIPAX_ORIGIN_ADDRESS_ID: positive integer required");
-    try {
-      const p = JSON.parse(env.TIPAX_PACKAGE_PROFILE || "{}");
-      for (const key of ["weight", "length", "width", "height", "packingId", "packageContentId", "serviceId", "maxItems"]) {
-        if (!Number.isFinite(p[key]) || p[key] <= 0) throw new Error();
-      }
-      for (const key of ["packingId", "packageContentId", "serviceId", "maxItems"]) if (!Number.isSafeInteger(p[key])) throw new Error();
-      if (![1, 10].includes(p.valueMultiplier)) throw new Error();
-    } catch { errors.push("TIPAX_PACKAGE_PROFILE: invalid parcel profile"); }
   }
   if (env.CHAT_ENABLED === "true" || env.BLOG_AI_ENABLED === "true") requireValue("GAPGPT_API_KEY");
   return errors;

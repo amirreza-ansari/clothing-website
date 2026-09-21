@@ -14,7 +14,7 @@ async function main() {
   if (mode === "start") {
     if (!argument) throw new Error("Pass a JSON checkout payload file (keep recipient details out of git).");
     const body = JSON.parse(await readFile(argument, "utf8"));
-    assert.equal(body.shippingMethod, "tipax", "Success verification must exercise Tipax.");
+    assert.equal(body.shippingMethod, "tipax", "Success verification must exercise postpaid shipping.");
     const response = await fetch(`${origin}/api/payment/request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(40_000) });
     assert.equal(response.status, 200, "Staging payment request failed.");
     const payment = await response.json();
@@ -45,8 +45,9 @@ async function main() {
   assert.equal(worker.status, 200); assert.equal((await worker.json()).errors, 0);
   const order = await OrderModel.findById(evidence.orderId);
   assert.ok(order); assert.equal(order.paymentStatus, "paid"); assert.ok(order.zarinpalRefId);
-  assert.equal(order.reservationStatus, "consumed"); assert.equal(order.fulfillmentStatus, "complete");
-  assert.ok(order.tipaxOrderId); assert.ok(order.trackingCode);
+  assert.equal(order.reservationStatus, "consumed"); assert.equal(order.fulfillmentStatus, "pending");
+  assert.equal(order.shippingPaymentStatus, "POST_PAID_ON_DELIVERY");
+  assert.equal(order.trackingCode, null);
   // Dedicated staging products must have no concurrent edits or other orders during this check.
   const inventory = await ProductModel.find({ _id: { $in: order.items.map(item => item.productId) } }).lean();
   for (const before of evidence.reservedInventory) {
@@ -66,7 +67,7 @@ async function main() {
   const result = await fetch(`${origin}/checkout/payment/result?orderId=${order.id}`);
   assert.equal(result.status, 200); assert.ok((await result.text()).includes("پرداخت با موفقیت انجام شد"));
   await writeFile(argument, JSON.stringify({ ...evidence, completedAt: new Date().toISOString(), verified: true,
-    paymentRef: order.zarinpalRefId, tipaxOrderId: order.tipaxOrderId, trackingCode: order.trackingCode, duplicateVerification: "passed", callbackReplay: "passed", inventory: "passed", resultPage: "passed" }, null, 2), { mode: 0o600 });
-  console.log("Live staging payment, inventory, shipment and result page verified. Evidence saved to the supplied file.");
+    paymentRef: order.zarinpalRefId, shippingPaymentStatus: order.shippingPaymentStatus, duplicateVerification: "passed", callbackReplay: "passed", inventory: "passed", resultPage: "passed" }, null, 2), { mode: 0o600 });
+  console.log("Live staging payment, inventory, postpaid shipping terms and result page verified. Evidence saved to the supplied file.");
 }
 void main().catch(error => { console.error(error instanceof assert.AssertionError ? error.message : "Staging verification failed. Check arguments, configuration and network access."); process.exitCode = 1; }).finally(() => mongoose.disconnect());

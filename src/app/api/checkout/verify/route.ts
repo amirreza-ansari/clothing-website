@@ -94,8 +94,6 @@ export async function POST(request: Request) {
       paymentStatus: "paid",
       shippingPaymentStatus: paid.shippingPaymentStatus,
       trackingCode: paid.trackingCode,
-      tipaxOrderId: paid.tipaxOrderId,
-      needsManualTipaxBooking: paid.needsManualTipaxBooking,
       refId: verification.refId,
     });
   } catch (error) {

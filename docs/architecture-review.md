@@ -21,8 +21,8 @@ Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build -- --web
 
 ## Payment lifecycle and content follow-up
 
-- Transactional inventory reservations, atomic payment confirmation and a durable fulfillment queue now cover concurrent purchases and interrupted fulfillment. Tipax reference lookup and an audited manual reconciliation command avoid blindly repeating uncertain bookings.
+- Transactional inventory reservations and atomic payment confirmation cover concurrent purchases and interrupted payments. Tipax shipping is arranged manually with پس‌کرایه; staff record tracking and shipment status in the admin orders page.
 - `/brands` links to working catalog filters; `/blog` includes three Persian guides and detail pages; `/support` includes payment/shipping FAQs and configurable verified contact details.
-- Live MongoDB connectivity and transaction-capable topology were confirmed. Live ZarinPal/Tipax success remains blocked by missing gateway/callback configuration and failed Tipax staging authentication/parcel configuration. Read-only preflight and an opt-in live checkout verifier are included.
+- Live MongoDB connectivity and transaction-capable topology were confirmed. Live ZarinPal success requires gateway/callback configuration. Tipax API access is no longer required. Read-only preflight and an opt-in live checkout verifier are included.
 
 See [payment lifecycle and staging verification](payment-lifecycle.md) for migration, scheduler configuration, operational recovery, exact blockers and the live verification procedure.

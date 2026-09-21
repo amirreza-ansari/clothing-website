@@ -20,9 +20,11 @@ test("production validation redacts values and permits a full preview without a 
     assert.ok(productionConfigErrors({ ...config, APP_BASE_URL: origin }).some(x => x.startsWith("APP_BASE_URL:")));
   }
 });
-test("live checkout requires explicit live providers and a measured parcel", () => {
-  const errors = productionConfigErrors({ ...config, CHECKOUT_ENABLED: "true", ZARINPAL_MERCHANT_ID: "configured-merchant", ZARINPAL_SANDBOX: "true", TIPAX_BASE_URL: "https://live-tipax.test" });
-  for (const key of ["ZARINPAL_SANDBOX", "TIPAX_BASE_URL", "TIPAX_PACKAGE_PROFILE", "SUPPORT_PHONE"]) assert.ok(errors.some(x => x.startsWith(key)));
+test("live checkout requires a live gateway and support contact, without courier credentials", () => {
+  const errors = productionConfigErrors({ ...config, CHECKOUT_ENABLED: "true", ZARINPAL_MERCHANT_ID: "configured-merchant", ZARINPAL_SANDBOX: "true" });
+  for (const key of ["ZARINPAL_SANDBOX", "SUPPORT_PHONE"]) assert.ok(errors.some(x => x.startsWith(key)));
+  assert.deepEqual(productionConfigErrors({ ...config, CHECKOUT_ENABLED: "true",
+    ZARINPAL_MERCHANT_ID: "configured-merchant", ZARINPAL_SANDBOX: "false", SUPPORT_PHONE: "09123456789" }), []);
 });
 test("sessions reject tampering, old tokens, wrong purpose/key, future issuance and replay after expiry", () => {
   const key = "test-secret", now = 1_000_000;

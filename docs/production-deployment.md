@@ -268,16 +268,15 @@ Provider setup remains a blocker for accepting real payments, not for deploying
 and demonstrating the complete website. Complete the staging flow in
 `payment-lifecycle.md` with `CHECKOUT_ENABLED=true` on staging and
 `ZARINPAL_SANDBOX=true`. Test duplicate callbacks, stock consumption, cancelled
-payments, expired holds, worker recovery and real test-provider tracking.
+payments, expired holds, worker recovery and manual tracking-code entry.
 
-For production set verified `ZARINPAL_MERCHANT_ID`, `ZARINPAL_SANDBOX=false`, the
-Tipax-issued **live** HTTPS endpoint/credentials, saved origin ID and measured
-parcel profile. Do not guess provider IDs, package units or the live endpoint.
-Set real support phone/email and review all offered delivery methods: Tipax is
-integrated; other methods require an operator fulfillment process.
+For production set verified `ZARINPAL_MERCHANT_ID` and `ZARINPAL_SANDBOX=false`.
+Set real support phone/email. Arrange Tipax shipments manually with پس‌کرایه,
+then enter the tracking code and shipping status in the admin orders page.
+No Tipax API credentials or parcel configuration is required.
 Run preflight with the intended `CHECKOUT_ENABLED=true` settings before activation.
 Use a controlled launch window for one operator-authorized, low-value live purchase;
-verify amount, receipt, one inventory decrement, order record, booking and tracking.
+verify amount, receipt, one inventory decrement, order record and manual shipping workflow.
 Keep the acceptance evidence private. Handle any cancellation/refund with the
 providers explicitly. Close checkout again if acceptance fails.
 

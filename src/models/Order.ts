@@ -64,9 +64,8 @@ const orderSchema = new Schema(
     zarinpalAuthority: { type: String, default: null },
     /** ZarinPal reference id (set after successful verification). */
     zarinpalRefId: { type: String, default: null },
-    /** Post-paid courier status, used for Tipax bookings after payment. */
+    /** Shipping charges are collected from the recipient on delivery. */
     shippingPaymentStatus: { type: String, enum: SHIPPING_PAYMENT_STATUSES, default: null },
-    tipaxOrderId: { type: String, default: null },
     trackingCode: { type: String, default: null },
     status: { type: String, enum: ORDER_STATUSES, default: "processing" },
     lifecycleVersion: { type: Number, default: 1 },
@@ -75,8 +74,6 @@ const orderSchema = new Schema(
     paymentReviewRequired: { type: Boolean, default: false },
     paymentNextCheckAt: { type: Date, default: null },
     fulfillmentStatus: { type: String, enum: ["waiting", "pending", "sending", "complete", "manual"], default: "waiting" },
-    fulfillmentStartedAt: { type: Date, default: null },
-    fulfillmentNextCheckAt: { type: Date, default: null },
     fulfillmentNote: { type: String, default: null },
     fulfillmentAudit: { type: [new Schema({ at: Date, action: String, note: String, providerId: String }, { _id: false })], default: [] },
   },
@@ -91,8 +88,6 @@ orderSchema.index(
 orderSchema.index({ paymentStatus: 1, status: 1 });
 orderSchema.index({ lifecycleVersion: 1, reservationStatus: 1, reservationExpiresAt: 1 });
 orderSchema.index({ paymentStatus: 1, paymentNextCheckAt: 1 });
-orderSchema.index({ fulfillmentStatus: 1, fulfillmentStartedAt: 1 });
-orderSchema.index({ fulfillmentStatus: 1, fulfillmentNextCheckAt: 1 });
 
 export type OrderDocument = InferSchemaType<typeof orderSchema> & {
   _id: Types.ObjectId;

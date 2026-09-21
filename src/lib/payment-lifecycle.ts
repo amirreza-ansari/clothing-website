@@ -1,12 +1,10 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
 import type { ClientSession } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { resolveCoupon } from "@/lib/coupons";
 import { ProductModel } from "@/models/Product";
 import { OrderModel } from "@/models/Order";
-import { registerPostpaidTipaxOrder, findTipaxOrderByReference } from "@/lib/services/tipax";
 import { verifyZarinPalPayment } from "@/lib/zarinpal";
 import type { CheckoutItemInput } from "@/lib/checkout";
 import type { OrderItem } from "@/types/order";
@@ -95,7 +93,8 @@ export async function markOrderPaidAfterZarinPal(input: { orderId: string; autho
       order.paymentNextCheckAt = null;
       order.paymentReviewRequired = !sufficient;
       order.reservationStatus = sufficient ? "consumed" : "manual";
-      order.fulfillmentStatus = sufficient ? (order.shippingMethod === "tipax" ? "pending" : "complete") : "manual";
+      order.fulfillmentStatus = sufficient ? "pending" : "manual";
+      order.shippingPaymentStatus = order.shippingMethod === "tipax" ? "POST_PAID_ON_DELIVERY" : null;
       order.fulfillmentNote = sufficient ? null : "پرداخت تأیید شده است؛ موجودی و ارسال نیاز به بررسی دارد.";
       await order.save({ session });
     } else if (!order.zarinpalRefId) {
@@ -104,55 +103,15 @@ export async function markOrderPaidAfterZarinPal(input: { orderId: string; autho
       await order.save({ session });
     }
     return { alreadyPaid, orderId: order.id as string, shippingPaymentStatus: order.shippingPaymentStatus,
-      trackingCode: order.trackingCode, tipaxOrderId: order.tipaxOrderId,
-      needsManualTipaxBooking: order.fulfillmentStatus === "manual" };
+      trackingCode: order.trackingCode };
   }, TRANSACTION_OPTIONS);
 }
 
-/** Embedded outbox: the paid transition and pending shipment commit together. */
-export async function dispatchTipaxOrder(orderId: string) {
-  await connectDB();
-  const attempt = randomUUID();
-  const order = await OrderModel.findOneAndUpdate({ _id: orderId, paymentStatus: "paid", fulfillmentStatus: "pending", reservationStatus: "consumed" },
-    { $set: { fulfillmentStatus: "sending", fulfillmentStartedAt: new Date(), fulfillmentNextCheckAt: new Date(Date.now() + 5 * 60_000), fulfillmentNote: attempt } }, { returnDocument: "after" });
-  if (!order) return false;
-  try {
-    const booking = await registerPostpaidTipaxOrder({ orderId: order.id, valueToman: order.items.reduce((sum, item) => sum + item.price * item.qty, 0), receiverName: order.address.receiverName, receiverPhone: order.address.receiverPhone,
-      address: order.address.address, postalCode: order.address.postalCode, city: order.address.city,
-      items: order.items.map(({ name, qty }) => ({ name, qty })) });
-    await OrderModel.updateOne({ _id: order._id, fulfillmentNote: attempt, fulfillmentStatus: { $in: ["sending", "manual"] } },
-      { $set: { ...booking, fulfillmentStatus: "complete", fulfillmentNote: null, fulfillmentNextCheckAt: null, shippingPaymentStatus: "POST_PAID_ON_DELIVERY" } });
-  } catch {
-    // No provider idempotency guarantee: an HTTP timeout may hide a successful booking.
-    await OrderModel.updateOne({ _id: order._id, fulfillmentNote: attempt }, { $set: {
-      fulfillmentStatus: "manual", shippingPaymentStatus: "NEEDS_MANUAL_TIPAX_BOOKING",
-    } });
-  }
-  return true;
-}
-
-export async function reconcileTipaxOrder(orderId: string) {
-  await connectDB();
-  const order = await OrderModel.findOne({ _id: orderId, paymentStatus: "paid", reservationStatus: "consumed",
-    fulfillmentStatus: "manual", shippingMethod: "tipax" });
-  if (!order) return false;
-  const booking = await findTipaxOrderByReference(orderId);
-  if (!booking) return false;
-  const result = await OrderModel.updateOne({ _id: order._id, fulfillmentStatus: "manual", fulfillmentNote: order.fulfillmentNote }, {
-    $set: { ...booking, fulfillmentStatus: "complete", fulfillmentNote: null, fulfillmentNextCheckAt: null, shippingPaymentStatus: "POST_PAID_ON_DELIVERY" },
-    $push: { fulfillmentAudit: { at: new Date(), action: "provider-lookup", providerId: booking.tipaxOrderId, note: "Recovered by secondary trace code" } },
-  });
-  return result.modifiedCount === 1;
-}
-
-export async function recoverPaymentsAndFulfillment() {
+/** Recover payments and release inventory holds; shipping is handled by the shop. */
+export async function recoverPayments() {
   await connectDB();
   const now = new Date();
-  const summary = { verified: 0, released: 0, dispatched: 0, recoveredShipments: 0, errors: 0, manual: 0 };
-  // Leases prevent an interrupted external request from being sent a second time.
-  const stale = await OrderModel.updateMany({ fulfillmentStatus: "sending", fulfillmentStartedAt: { $lt: new Date(Date.now() - 5 * 60_000) } },
-    { $set: { fulfillmentStatus: "manual", fulfillmentNextCheckAt: now, shippingPaymentStatus: "NEEDS_MANUAL_TIPAX_BOOKING" } });
-  summary.manual += stale.modifiedCount;
+  const summary = { verified: 0, released: 0, errors: 0 };
   const candidates = await OrderModel.find({ lifecycleVersion: 2, paymentStatus: { $ne: "paid" },
     paymentNextCheckAt: { $lte: now }, paymentReviewRequired: false }).sort({ paymentNextCheckAt: 1 }).limit(25);
   for (const order of candidates) {
@@ -174,18 +133,6 @@ export async function recoverPaymentsAndFulfillment() {
   const expired = await OrderModel.find({ lifecycleVersion: 2, paymentStatus: { $ne: "paid" }, reservationStatus: "held", reservationExpiresAt: { $lte: now } }).limit(100);
   for (const order of expired) {
     try { if (await releaseExpiredReservation(order.id, now)) summary.released++; } catch { summary.errors++; }
-  }
-  const shipments = await OrderModel.find({ paymentStatus: "paid", fulfillmentStatus: "pending", reservationStatus: "consumed" }).limit(25);
-  for (const order of shipments) {
-    try { if (await dispatchTipaxOrder(order.id)) summary.dispatched++; } catch { summary.errors++; }
-  }
-  const uncertain = await OrderModel.find({ paymentStatus: "paid", reservationStatus: "consumed", fulfillmentStatus: "manual",
-    fulfillmentNextCheckAt: { $lte: now } }).sort({ fulfillmentNextCheckAt: 1 }).limit(10);
-  for (const order of uncertain) {
-    try {
-      await OrderModel.updateOne({ _id: order._id, fulfillmentStatus: "manual" }, { $set: { fulfillmentNextCheckAt: new Date(Date.now() + 30 * 60_000) } });
-      if (await reconcileTipaxOrder(order.id)) summary.recoveredShipments++;
-    } catch { summary.errors++; }
   }
   return summary;
 }

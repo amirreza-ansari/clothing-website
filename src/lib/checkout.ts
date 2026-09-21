@@ -174,8 +174,7 @@ export async function createPendingOrder(input: CreatePendingOrderInput) {
     paymentStatus: "pending",
     zarinpalAuthority: null,
     zarinpalRefId: null,
-    shippingPaymentStatus: null,
-    tipaxOrderId: null,
+    shippingPaymentStatus: shippingMethod === "tipax" ? "POST_PAID_ON_DELIVERY" : null,
     trackingCode: null,
     status: "processing",
   });
