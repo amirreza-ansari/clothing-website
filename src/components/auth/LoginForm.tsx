@@ -11,11 +11,12 @@ import { PasswordInput } from "@/components/auth/PasswordInput";
 
 const initialState: AuthFormState = {};
 
-export function LoginForm() {
+export function LoginForm({ next = "/" }: { next?: string }) {
   const [state, formAction, pending] = useActionState(loginUser, initialState);
 
   return (
     <form action={formAction} className="mt-7 space-y-5 text-right">
+      <input type="hidden" name="next" value={next} />
       <div className="space-y-2">
         <Label htmlFor="mobileNumber">شماره موبایل</Label>
         <Input
@@ -73,7 +74,7 @@ export function LoginForm() {
       <p className="pt-1 text-center text-sm text-muted-foreground">
         حساب کاربری ندارید؟{" "}
         <Link
-          href="/signup"
+          href={next === "/" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}
           className="font-bold text-primary transition-colors hover:text-primary/80"
         >
           ثبت‌نام کنید

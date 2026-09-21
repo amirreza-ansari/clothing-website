@@ -380,10 +380,10 @@ export default function MegaMenu({
             {user ? (
               <div className="mb-5 flex items-center gap-3 rounded-2xl border border-border bg-muted/50 p-3">
                 <User className="size-5 shrink-0 text-primary" aria-hidden="true" />
-                <div className="min-w-0 flex-1">
+                <Link href="/account" onClick={onMobileNavigate} aria-label="حساب کاربری" className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{user.name}</p>
                   <p className="mt-1 text-right text-xs text-muted-foreground" dir="ltr">{user.mobileNumber}</p>
-                </div>
+                </Link>
                 <form action={logoutUser}>
                   <Button type="submit" variant="ghost" size="icon" aria-label="خروج از حساب کاربری">
                     <LogOut className="size-4" aria-hidden="true" />

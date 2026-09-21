@@ -131,8 +131,13 @@ export default function NavbarClient({
 
               <div className="h-6 w-px bg-border mx-2 hidden lg:block" />
 
+              <Button asChild variant="ghost" size="icon" className="lg:hidden">
+                <Link href={user ? "/account" : "/login?next=%2Faccount"} aria-label="حساب کاربری"><User className="size-5" /></Link>
+              </Button>
+
               {user ? (
                 <div className="hidden h-11 shrink-0 items-center gap-2 rounded-xl border border-border bg-muted/60 pl-1 pr-2 lg:flex">
+                  <Link href="/account" aria-label="حساب کاربری" className="flex items-center gap-2 rounded-lg py-1">
                   <User className="size-4 shrink-0 text-primary" />
                   <div className="min-w-0 text-right">
                     <p className="max-w-24 truncate text-xs font-black leading-none">
@@ -145,6 +150,7 @@ export default function NavbarClient({
                       {user.mobileNumber}
                     </p>
                   </div>
+                  </Link>
                   <form action={logoutUser}>
                     <Button
                       type="submit"

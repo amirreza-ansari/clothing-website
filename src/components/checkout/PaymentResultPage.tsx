@@ -85,6 +85,7 @@ export default function PaymentResultPage({
           ) : null}
 
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            {orderId && <Button asChild variant="outline" className="h-12 px-6"><Link href={`/account/orders/${orderId}`}><ReceiptText className="size-4" />جزئیات و پیگیری سفارش</Link></Button>}
             <Button asChild className="h-12 px-6">
               <Link href="/">
                 <Home className="size-4" />

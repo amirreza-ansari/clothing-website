@@ -45,6 +45,7 @@ function AddressCard({
   onEdit,
   onDelete,
   isDeleting,
+  selectable = true,
 }: {
   address: UserAddress;
   isSelected: boolean;
@@ -52,6 +53,7 @@ function AddressCard({
   onEdit: () => void;
   onDelete: () => void;
   isDeleting: boolean;
+  selectable?: boolean;
 }) {
   return (
     <div
@@ -65,7 +67,8 @@ function AddressCard({
       <button
         type="button"
         onClick={onSelect}
-        aria-pressed={isSelected}
+        aria-pressed={selectable ? isSelected : undefined}
+        disabled={!selectable}
         className="flex w-full items-start gap-3 p-4 text-right"
       >
         <span
@@ -288,9 +291,11 @@ function AddressForm({
 export default function AddressStep({
   user,
   initialAddresses,
+  mode = "checkout",
 }: {
   user: AuthUser | null;
   initialAddresses: UserAddress[];
+  mode?: "checkout" | "manage";
 }) {
   const isClientReady = useClientReady();
   const persistedAddress = useCheckoutStore((state) => state.selectedAddress);
@@ -308,14 +313,14 @@ export default function AddressStep({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const selectedAddress = isClientReady ? persistedAddress : null;
+  const selectedAddress = mode === "checkout" && isClientReady ? persistedAddress : null;
   const editingAddress = editingAddressId
     ? (addresses.find((address) => address._id === editingAddressId) ?? null)
     : null;
   const showForm = isAdding || editingAddressId !== null || addresses.length === 0;
 
   function chooseAddress(address: UserAddress) {
-    setSelectedAddress(address);
+    if (mode === "checkout") setSelectedAddress(address);
     setIsAdding(false);
     setEditingAddressId(null);
     setError(null);
@@ -327,7 +332,7 @@ export default function AddressStep({
         ? current.map((item) => (item._id === address._id ? address : item))
         : [...current, address],
     );
-    setSelectedAddress(address);
+    if (mode === "checkout" || useCheckoutStore.getState().selectedAddress?._id === address._id) setSelectedAddress(address);
     setIsAdding(false);
     setEditingAddressId(null);
   }
@@ -462,9 +467,9 @@ export default function AddressStep({
             <MapPin className="size-5" />
           </span>
           <div>
-            <h2 className="text-lg font-black text-foreground">آدرس ارسال</h2>
+            <h2 className="text-lg font-black text-foreground">{mode === "manage" ? "دفترچه آدرس" : "آدرس ارسال"}</h2>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              آدرس گیرنده سفارش را انتخاب کنید.
+              {mode === "manage" ? "این آدرس‌ها هنگام ثبت سفارش در دسترس شما هستند." : "آدرس گیرنده سفارش را انتخاب کنید."}
             </p>
           </div>
         </div>
@@ -491,6 +496,7 @@ export default function AddressStep({
           <AddressCard
             key={address._id}
             address={address}
+            selectable={mode === "checkout"}
             isSelected={selectedAddress?._id === address._id}
             onSelect={() => chooseAddress(address)}
             onEdit={() => {
@@ -531,7 +537,7 @@ export default function AddressStep({
         </div>
       ) : null}
 
-      {!showForm && addresses.length > 0 && !selectedAddress ? (
+      {mode === "checkout" && !showForm && addresses.length > 0 && !selectedAddress ? (
         <p className="mt-3 text-xs font-bold leading-6 text-muted-foreground">
           برای ادامه، یکی از آدرس‌های بالا را انتخاب کنید.
         </p>

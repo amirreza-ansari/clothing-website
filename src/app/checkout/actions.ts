@@ -128,6 +128,7 @@ export async function saveAddressAction(
     }
 
     revalidatePath("/checkout/shipping");
+    revalidatePath("/account", "layout");
 
     return { address };
   } catch (error) {
@@ -188,6 +189,7 @@ export async function updateAddressAction(
     }
 
     revalidatePath("/checkout/shipping");
+    revalidatePath("/account", "layout");
 
     return { address };
   } catch (error) {
@@ -223,6 +225,7 @@ export async function deleteAddressAction(
     }
 
     revalidatePath("/checkout/shipping");
+    revalidatePath("/account", "layout");
 
     return {};
   } catch (error) {

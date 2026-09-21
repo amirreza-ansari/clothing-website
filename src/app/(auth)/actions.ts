@@ -10,6 +10,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { IRANIAN_MOBILE_REGEX, UserModel } from "@/models/User";
+import { customerReturnPath } from "@/lib/account-validation";
 
 export type AuthFormState = {
   error?: string;
@@ -93,7 +94,7 @@ export async function signupUser(
     return { error: "ثبت‌نام انجام نشد. لطفاً دوباره تلاش کنید." };
   }
 
-  redirect("/");
+  redirect(customerReturnPath(formData.get("next")));
 }
 
 export async function loginUser(
@@ -131,7 +132,7 @@ export async function loginUser(
     return { error: "ورود انجام نشد. لطفاً دوباره تلاش کنید." };
   }
 
-  redirect("/");
+  redirect(customerReturnPath(formData.get("next")));
 }
 
 export async function logoutUser(): Promise<void> {
