@@ -33,7 +33,7 @@ export default async function AdminProductsPage({
   };
   await connectDB();
 
-  const [products, categories, total] = await Promise.all([
+  const [products, categories, total, unfilteredTotal] = await Promise.all([
     ProductModel.find(filter)
       .sort({ updatedAt: -1 })
       .skip(skip)
@@ -41,6 +41,9 @@ export default async function AdminProductsPage({
       .lean(),
     CategoryModel.find().select("name").lean(),
     ProductModel.countDocuments(filter),
+    Object.keys(filter).length > 0
+      ? ProductModel.countDocuments({})
+      : Promise.resolve(null),
   ]);
 
   const categoryNames = new Map(
@@ -88,6 +91,9 @@ export default async function AdminProductsPage({
           <p className="mt-1 text-sm text-muted-foreground">
             ایجاد، ویرایش و حذف محصولات فروشگاه.
           </p>
+          <p className="mt-2 text-sm font-bold text-foreground">
+            تعداد کل محصولات: {(unfilteredTotal ?? total).toLocaleString("fa-IR")}
+          </p>
         </div>
         <Button asChild>
           <Link href="/admin/products/new">افزودن محصول جدید</Link>
@@ -103,7 +109,18 @@ export default async function AdminProductsPage({
           { value: "discount", label: "تخفیف‌دار" },
         ]}
       />
-      <AdminProductList products={items} />
+      <p className="text-sm text-muted-foreground">
+        {items.length > 0 ? (
+          <>
+            نمایش {(skip + 1).toLocaleString("fa-IR")} تا{" "}
+            {(skip + items.length).toLocaleString("fa-IR")} از{" "}
+            {total.toLocaleString("fa-IR")} محصول
+          </>
+        ) : (
+          <>تعداد نتایج: {total.toLocaleString("fa-IR")}</>
+        )}
+      </p>
+      <AdminProductList products={items} startIndex={skip} />
       <Pagination
         page={page}
         total={total}

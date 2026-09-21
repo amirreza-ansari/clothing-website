@@ -11,8 +11,10 @@ import { Button } from "@/components/ui/button";
 
 export function AdminProductList({
   products,
+  startIndex,
 }: {
   products: AdminProductListItem[];
+  startIndex: number;
 }) {
   const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export function AdminProductList({
   if (products.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center text-muted-foreground">
-        هنوز محصولی ثبت نشده است.
+        محصولی برای نمایش وجود ندارد.
       </div>
     );
   }
@@ -62,8 +64,11 @@ export function AdminProductList({
       ) : null}
 
       <div className="grid gap-3 lg:hidden">
-        {products.map((product) => (
+        {products.map((product, index) => (
           <article key={product._id} className="admin-panel">
+            <p className="mb-3 text-xs font-bold text-muted-foreground">
+              ردیف {(startIndex + index + 1).toLocaleString("fa-IR")}
+            </p>
             <div className="flex items-start gap-3">
               <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
                 {product.image ? (
@@ -130,6 +135,7 @@ export function AdminProductList({
         <table className="w-full min-w-[840px] text-right text-sm">
           <thead className="border-b border-border bg-muted/60 text-muted-foreground">
             <tr>
+              <th scope="col" className="px-4 py-3 font-bold">ردیف</th>
               <th className="px-4 py-3 font-bold">محصول</th>
               <th className="px-4 py-3 font-bold">قیمت</th>
               <th className="px-4 py-3 font-bold">روش قیمت</th>
@@ -139,11 +145,14 @@ export function AdminProductList({
             </tr>
           </thead>
           <tbody>
-            {products.map((product) => (
+            {products.map((product, index) => (
               <tr
                 key={product._id}
                 className="border-b border-border last:border-0"
               >
+                <td className="px-4 py-3 font-bold tabular-nums text-muted-foreground">
+                  {(startIndex + index + 1).toLocaleString("fa-IR")}
+                </td>
                 <td className="px-4 py-3">
                   <div className="font-bold text-foreground">
                     {product.name}
