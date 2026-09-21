@@ -130,16 +130,17 @@ export default function CategoryIcons({
               </p>
             )}
           </div>
-          <CarouselArrows
-            onPrevious={() => scroll(1)}
-            onNext={() => scroll(-1)}
-            previousLabel="دسته‌بندی‌های قبلی"
-            nextLabel="دسته‌بندی‌های بعدی"
-            controls={railId}
-            disabled={loading || !categories.length}
-            // Center on the 96px image: 8px rail + 8px card padding + 48px.
-            centerClassName="top-16"
-          />
+          {!loading && categories.length > 0 && (
+            <CarouselArrows
+              onPrevious={() => scroll(1)}
+              onNext={() => scroll(-1)}
+              previousLabel="دسته‌بندی‌های قبلی"
+              nextLabel="دسته‌بندی‌های بعدی"
+              controls={railId}
+              // Center on the 96px image: 8px rail + 8px card padding + 48px.
+              centerClassName="top-16"
+            />
+          )}
         </div>
       )}
     </section>

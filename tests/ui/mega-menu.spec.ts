@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 
 const categories = [
   {
-    _id: "laptop", name: "لپ‌تاپ", slug: "laptop", icon: "laptop",
+    _id: "laptop", name: "لپ‌تاپ", slug: "laptop", icon: "laptop", showOnHome: false,
     children: [
-      { _id: "gaming", name: "لپ‌تاپ گیمینگ", slug: "gaming", icon: null, children: [
-        { _id: "asus", name: "ایسوس", slug: "asus", icon: null },
+      { _id: "gaming", name: "لپ‌تاپ گیمینگ", slug: "gaming", icon: null, showOnHome: false, children: [
+        { _id: "asus", name: "ایسوس", slug: "asus", icon: null, showOnHome: false },
       ] },
-      { _id: "office", name: "لپ‌تاپ اداری", slug: "office", icon: null },
+      { _id: "office", name: "لپ‌تاپ اداری", slug: "office", icon: null, showOnHome: true },
     ],
   },
   {
@@ -20,6 +20,22 @@ const categories = [
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/categories/tree", (route) => route.fulfill({ json: categories }));
+});
+
+test("homepage visibility only filters the category strip, not the mega menu", async ({ page }) => {
+  await page.goto("/");
+  const strip = page.getByLabel("فهرست افقی دسته‌بندی‌ها", { exact: true });
+  await expect(strip.getByRole("link", { name: "لپ‌تاپ اداری", exact: true })).toBeVisible();
+  await expect(strip.getByRole("link", { name: "مانیتور", exact: true })).toBeVisible();
+  for (const name of ["لپ‌تاپ", "لپ‌تاپ گیمینگ", "ایسوس"]) {
+    await expect(strip.getByRole("link", { name, exact: true })).toHaveCount(0);
+  }
+
+  await page.getByRole("button", { name: "دسته‌بندی‌ها", exact: true }).hover();
+  await expect(page.getByRole("tab", { name: "لپ‌تاپ", exact: true })).toBeVisible();
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("link", { name: "لپ‌تاپ گیمینگ", exact: true })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "ایسوس", exact: true })).toBeVisible();
 });
 
 test("hover switches category columns, keeps nested links reachable, and dismisses outside", async ({ page }) => {

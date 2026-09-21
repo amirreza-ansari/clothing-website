@@ -96,8 +96,11 @@ export default async function CategoriesPage() {
               type="checkbox"
               defaultChecked={category?.showOnHome ?? true}
             />
-            نمایش در صفحه اصلی
+            نمایش در «دسته‌بندی محصولات» صفحه اصلی
           </label>
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            این گزینه فقط نمایش زیر اسلایدر اصلی را کنترل می‌کند. همه دسته‌بندی‌ها و زیرمجموعه‌ها همیشه در منوی فروشگاه نمایش داده می‌شوند.
+          </p>
         </div>
         <MediaUpload initialValue={category?.image ?? ""} />
       </>

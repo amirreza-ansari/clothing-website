@@ -97,6 +97,7 @@ export default function MegaMenu({
     "/api/categories/tree",
     isCategories,
   );
+  // showOnHome only controls CategoryIcons below the homepage carousel.
   const categories = data ?? [];
   const pathname = usePathname();
   const [openPath, setOpenPath] = useState<string | null>(null);
