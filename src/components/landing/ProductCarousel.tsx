@@ -43,9 +43,9 @@ export default function ProductCarousel({
 
   if (loading) {
     return (
-      <section className="my-12" aria-label={title}>
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-2xl font-extrabold">{title}</h2>
+      <section className="my-6 sm:my-10" aria-label={title}>
+        <div className="mb-3 flex items-center justify-between sm:mb-4">
+          <h2 className="text-base font-extrabold sm:text-2xl">{title}</h2>
         </div>
         <ProductSkeletons count={5} carousel />
       </section>
@@ -53,9 +53,12 @@ export default function ProductCarousel({
   }
 
   return (
-    <section className="my-12" aria-label={title}>
-      <div className="mb-6">
-        <h2 className="text-2xl font-extrabold">{title}</h2>
+    <section className="my-6 sm:my-10" aria-label={title}>
+      <div className="mb-3 flex items-center justify-between gap-3 sm:mb-4">
+        <h2 className="text-base font-extrabold sm:text-2xl">{title}</h2>
+        <Link href={`/products?section=${section}`} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline sm:text-sm">
+          مشاهده همه<ChevronLeft className="size-3.5" />
+        </Link>
       </div>
 
       {error ? (
@@ -71,10 +74,10 @@ export default function ProductCarousel({
             ref={scrollRef}
             tabIndex={0}
             aria-label={`فهرست افقی ${title}`}
-            className="flex snap-x snap-mandatory gap-3 sm:gap-4 overflow-x-auto overscroll-x-contain py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex snap-x snap-mandatory gap-2 sm:gap-4 overflow-x-auto overscroll-x-contain py-1 sm:py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {products.map((product) => (
-              <div key={product._id} className="w-48 shrink-0 snap-start sm:w-64">
+              <div key={product._id} className="w-[clamp(148px,43vw,180px)] shrink-0 snap-start sm:w-60">
                 <ProductCard product={product} />
               </div>
             ))}
@@ -89,15 +92,6 @@ export default function ProductCarousel({
         </div>
       )}
 
-      <div className="mt-6 text-center">
-        <Link
-          href={`/products?section=${section}`}
-          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-        >
-          مشاهده همه
-          <ChevronLeft className="size-4" />
-        </Link>
-      </div>
     </section>
   );
 }

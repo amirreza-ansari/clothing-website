@@ -269,7 +269,7 @@ function MobileCheckoutBar() {
   const { isClientReady, payableTotal, canProceed } = useCartSummary();
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 backdrop-blur lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
         <div>
           <div className="text-[10px] font-semibold text-muted-foreground">
@@ -281,19 +281,19 @@ function MobileCheckoutBar() {
         </div>
 
         {canProceed ? (
-          <Button asChild className="h-11 bg-blue-600 hover:bg-blue-700">
+          <Button asChild className="h-11 bg-blue-600 px-3 text-xs hover:bg-blue-700">
             <Link href="/checkout/payment">
               <ArrowLeft className="size-4" />
-              ادامه و رفتن به پرداخت
+              ادامه به پرداخت
             </Link>
           </Button>
         ) : (
           <Button
             disabled
-            className="h-11 bg-blue-600 text-xs hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500"
+            className="h-11 bg-blue-600 px-3 text-xs hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500"
           >
             <ArrowLeft className="size-4" />
-            انتخاب آدرس، شیوه و زمان ارسال
+            تکمیل اطلاعات ارسال
           </Button>
         )}
       </div>
@@ -779,7 +779,7 @@ export default function ShippingPage({ user, navbar, footer }: { user: AuthUser 
   if (!isClientReady) return <PageLoading />;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       {navbar}
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-6">
@@ -811,7 +811,6 @@ export default function ShippingPage({ user, navbar, footer }: { user: AuthUser 
           <LegalOrderCard />
         </div>
 
-        <div className="h-24 lg:hidden" />
       </main>
 
       {footer}

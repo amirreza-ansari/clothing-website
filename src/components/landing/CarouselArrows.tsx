@@ -23,7 +23,7 @@ export default function CarouselArrows({
   centerClassName = "top-1/2",
 }: CarouselArrowsProps) {
   const buttonClassName = cn(
-    "absolute z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/95 text-foreground shadow-lg backdrop-blur-sm transition-colors hover:border-primary/40 hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40",
+    "absolute z-20 hidden size-11 sm:flex -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/95 text-foreground shadow-lg backdrop-blur-sm transition-colors hover:border-primary/40 hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40",
     centerClassName,
   );
 

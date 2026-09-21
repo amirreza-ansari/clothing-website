@@ -20,7 +20,7 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-4 py-8">
+      <main className="mx-auto max-w-7xl px-3 py-3 sm:px-4 sm:py-6">
         {content.sections
           .filter((s) => s.visible)
           .map((section) => {

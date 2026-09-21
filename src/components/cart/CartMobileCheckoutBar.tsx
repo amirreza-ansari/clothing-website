@@ -11,7 +11,7 @@ export default function CartMobileCheckoutBar() {
   const finalPrice = useCartStore((state) => state.finalPrice());
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 backdrop-blur lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
         <div>
           <div className="text-[10px] font-semibold text-muted-foreground">

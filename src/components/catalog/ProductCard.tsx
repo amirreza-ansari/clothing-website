@@ -40,7 +40,7 @@ export default function ProductCard({
   };
 
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 motion-safe:hover:-translate-y-1">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border/80 sm:rounded-2xl bg-card shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 motion-safe:hover:-translate-y-1">
       <div className="relative">
         {hasDiscount ? (
           <div className="absolute right-2 top-2 z-10">
@@ -58,7 +58,7 @@ export default function ProductCard({
         />
 
         <Link href={`/product/${product.slug}`} className="block">
-          <div className="relative m-2 mb-0 aspect-[4/3] overflow-hidden rounded-xl bg-white sm:aspect-[16/9]">
+          <div className="relative m-2 mb-0 aspect-[16/11] overflow-hidden rounded-xl bg-white sm:aspect-[16/9]">
             <ProductImage src={product.images[0]} alt={product.name} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 30vw" />
           </div>
         </Link>

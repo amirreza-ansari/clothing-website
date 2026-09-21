@@ -26,12 +26,12 @@ export default async function SupportPage() {
         {content.faqs.map(({ question, answer }) => (
           <details
             key={question}
-            className="rounded-2xl border border-border bg-card p-5"
+            className="rounded-2xl border border-border bg-card p-4 sm:p-5"
           >
-            <summary className="cursor-pointer font-bold leading-8">
+            <summary className="cursor-pointer text-sm font-bold leading-7 sm:text-base sm:leading-8">
               {question}
             </summary>
-            <p className="mt-3 leading-9 text-muted-foreground">{answer}</p>
+            <p className="mt-3 text-sm leading-8 sm:text-base sm:leading-9 text-muted-foreground">{answer}</p>
           </details>
         ))}
       </section>

@@ -228,7 +228,7 @@ export default function PaymentPage({ navbar, footer }: { user: AuthUser | null;
   if (!isClientReady) return <PageLoading />;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       {navbar}
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-6">
@@ -517,12 +517,11 @@ export default function PaymentPage({ navbar, footer }: { user: AuthUser | null;
           </aside>
         </div>
 
-        <div className="h-24 lg:hidden" />
       </main>
 
       {footer}
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           <div>
             <div className="text-[10px] font-semibold text-muted-foreground">

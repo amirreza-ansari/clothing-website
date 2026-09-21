@@ -75,7 +75,7 @@ export default function ProductResults({
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
           {products.map((product) => (
             <ProductCard key={product._id} product={product} />
           ))}

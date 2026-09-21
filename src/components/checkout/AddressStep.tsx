@@ -253,7 +253,7 @@ function AddressForm({
       <div className="flex flex-col-reverse gap-2 sm:flex-row">
         <Button
           type="submit"
-          className="h-12 flex-1 bg-blue-600 hover:bg-blue-700"
+          className="h-12 min-h-12 bg-blue-600 hover:bg-blue-700 sm:flex-1"
           disabled={pending}
         >
           {pending ? (

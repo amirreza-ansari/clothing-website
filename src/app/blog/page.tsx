@@ -68,22 +68,22 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="mx-auto max-w-[1440px] px-4 py-7 sm:px-8 lg:py-10">
+      <main className="mx-auto max-w-[1440px] px-4 py-5 sm:px-8 lg:py-10">
         <nav
           aria-label="مسیر صفحه"
-          className="mb-8 rounded-xl border border-border/60 bg-muted/40 px-5 py-3 text-xs text-muted-foreground"
+          className="mb-5 rounded-xl sm:mb-8 border border-border/60 bg-muted/40 px-5 py-3 text-xs text-muted-foreground"
         >
           <Link href="/">خانه</Link>
           <span className="mx-3">/</span>
           <span className="text-foreground">{settings.title}</span>
         </nav>
-        <header className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <header className="mb-5 flex flex-col justify-between gap-4 sm:mb-8 sm:gap-6 md:flex-row md:items-end">
           <div>
             <p className="mb-3 flex items-center gap-2 text-xs font-bold text-primary">
               <BookOpen size={16} />
               {settings.eyebrow}
             </p>
-            <h1 className="text-3xl font-black sm:text-4xl">
+            <h1 className="text-2xl font-black sm:text-4xl">
               {settings.title}
               <span className="text-orange-500">.</span>
             </h1>

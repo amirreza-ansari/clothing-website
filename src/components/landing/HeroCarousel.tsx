@@ -1,31 +1,41 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import Link from "next/link";
-
+import { formatNumber } from "@/lib/format";
 import type { BannerContent } from "@/types/site-content";
 
 export default function HeroCarousel({ slides }: { slides: BannerContent[] }) {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [hovered, setHovered] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const activeIndex = currentSlide % (slides.length || 1);
 
   const nextSlide = useCallback(
-    () => setCurrentSlide((p) => (p + 1) % slides.length),
+    () => setCurrentSlide((p) => (p + 1) % (slides.length || 1)),
     [slides.length],
   );
-  const prevSlide = useCallback(
-    () => setCurrentSlide((p) => (p - 1 + slides.length) % slides.length),
-    [slides.length],
-  );
+  const prevSlide = () => setCurrentSlide((p) => (p - 1 + slides.length) % (slides.length || 1));
 
   useEffect(() => {
-    if (paused || slides.length < 2) return;
-    const timer = setInterval(nextSlide, 5000);
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(preference.matches);
+    sync();
+    preference.addEventListener("change", sync);
+    return () => preference.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (paused || hovered || focused || reducedMotion || slides.length < 2) return;
+    const timer = setInterval(nextSlide, 6000);
     return () => clearInterval(timer);
-  }, [paused, nextSlide, slides.length]);
+  }, [paused, hovered, focused, reducedMotion, nextSlide, slides.length]);
 
   if (!slides.length) return null;
 
@@ -34,62 +44,61 @@ export default function HeroCarousel({ slides }: { slides: BannerContent[] }) {
       dir="rtl"
       aria-roledescription="carousel"
       aria-label="بنرهای فروشگاه"
-      className="group relative overflow-hidden rounded-2xl bg-neutral-900 shadow-2xl shadow-black/20"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      className="group relative isolate overflow-hidden rounded-xl bg-neutral-950 sm:rounded-2xl"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
+      onTouchStart={(event) => {
+        touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+      }}
+      onTouchCancel={() => { touchStart.current = null; }}
+      onTouchEnd={(event) => {
+        if (!touchStart.current || slides.length < 2) return;
+        const dx = event.changedTouches[0].clientX - touchStart.current.x;
+        const dy = event.changedTouches[0].clientY - touchStart.current.y;
+        touchStart.current = null;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          setPaused(true);
+          if (dx > 0) nextSlide(); else prevSlide();
+        }
+      }}
     >
-      <div className="relative aspect-[4/5] sm:aspect-[16/9] lg:aspect-[21/8]">
+      <div className="relative h-[clamp(200px,52vw,300px)] sm:aspect-[5/2] sm:h-auto lg:aspect-[3/1]">
         {slides.map((slide, index) => {
-          const active = index === currentSlide;
-
+          const active = index === activeIndex;
           return (
             <div
               key={slide.id}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${index + 1} از ${slides.length}`}
+              aria-label={`${formatNumber(index + 1)} از ${formatNumber(slides.length)}`}
               aria-hidden={!active}
-              className={`absolute inset-0 transition-opacity duration-700 ease-out ${
-                active ? "opacity-100" : "pointer-events-none opacity-0"
-              }`}
+              inert={!active}
+              className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${active ? "opacity-100" : "pointer-events-none opacity-0"}`}
             >
               {slide.image && (
                 <Image
                   src={slide.image}
                   alt=""
                   fill
-                  priority={index === 0}
-                  sizes="100vw"
-                  className="object-cover"
+                  preload={index === 0}
+                  sizes="(max-width: 1280px) 100vw, 1248px"
+                  className="object-cover object-left"
                   unoptimized
                 />
               )}
-
-              {/* Scrim: dark on the text side (right in RTL), clear on the art side */}
-              <div className="absolute inset-0 bg-gradient-to-l from-black/85 via-black/45 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/70 to-transparent" />
-
-              <div className="relative z-10 flex h-full items-center">
-                <div className="w-full max-w-xl px-6 pb-14 text-right text-white sm:px-10 lg:px-16 lg:pb-0">
-                  <span className="mb-4 inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium tracking-wide backdrop-blur-md">
-                    {slide.badge}
-                  </span>
-
-                  <h2 className="text-balance text-2xl font-extrabold leading-tight drop-shadow-lg sm:text-4xl lg:text-5xl">
-                    {slide.title}
-                  </h2>
-
-                  <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80 drop-shadow sm:text-base">
-                    {slide.subtitle}
-                  </p>
-
-                  <Button
-                    asChild
-                    className="mt-7 h-12 gap-2 rounded-xl px-7 text-sm font-semibold shadow-lg shadow-black/30 transition-transform hover:-translate-y-0.5"
-                  >
+              <div className="absolute inset-0 bg-gradient-to-l from-black/85 via-black/35 to-transparent" />
+              <div className="relative z-10 flex h-full items-center pb-8 sm:pb-10">
+                <div className="w-[62%] px-4 text-right text-white sm:w-3/5 sm:px-10 lg:px-16">
+                  {slide.badge && <span className="mb-2 inline-flex rounded-full border border-white/20 bg-black/20 px-2 py-0.5 text-[10px] font-medium sm:mb-3 sm:px-3 sm:py-1 sm:text-xs">{slide.badge}</span>}
+                  <h2 className="line-clamp-2 text-balance text-base font-extrabold leading-snug drop-shadow sm:line-clamp-none sm:text-3xl lg:text-4xl">{slide.title}</h2>
+                  <p className="mt-1.5 line-clamp-1 text-[11px] leading-5 sm:line-clamp-2 text-white/85 sm:mt-3 sm:text-sm sm:leading-6 lg:text-base">{slide.subtitle}</p>
+                  <Button asChild className="mt-3 h-11 gap-1 rounded-lg px-3 text-xs font-semibold sm:mt-5 sm:gap-2 sm:rounded-xl sm:px-6 sm:text-sm">
                     <Link href={slide.href} tabIndex={active ? 0 : -1}>
-                      {slide.cta}
-                      <ChevronLeft className="size-4" />
+                      {slide.cta}<ChevronLeft className="size-3.5 sm:size-4" />
                     </Link>
                   </Button>
                 </div>
@@ -98,37 +107,27 @@ export default function HeroCarousel({ slides }: { slides: BannerContent[] }) {
           );
         })}
 
-        <button
-          onClick={prevSlide}
-          aria-label="اسلاید قبلی"
-          className="absolute right-4 top-1/2 z-20 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/30 text-white backdrop-blur-md transition-all hover:bg-black/55 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95 sm:flex sm:opacity-0 sm:group-hover:opacity-100"
-        >
-          <ChevronRight className="size-5" />
-        </button>
-
-        <button
-          onClick={nextSlide}
-          aria-label="اسلاید بعدی"
-          className="absolute left-4 top-1/2 z-20 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/30 text-white backdrop-blur-md transition-all hover:bg-black/55 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95 sm:flex sm:opacity-0 sm:group-hover:opacity-100"
-        >
-          <ChevronLeft className="size-5" />
-        </button>
-
-        <div className="absolute bottom-6 right-6 z-20 flex items-center gap-2 sm:right-10 lg:right-16">
-          {slides.map((slide, index) => (
-            <button
-              key={slide.id}
-              onClick={() => setCurrentSlide(index)}
-              aria-label={`رفتن به اسلاید ${index + 1}`}
-              aria-current={index === currentSlide}
-              className={`h-1.5 rounded-full transition-all duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
-                index === currentSlide
-                  ? "w-8 bg-white"
-                  : "w-2.5 bg-white/40 hover:bg-white/70"
-              }`}
-            />
-          ))}
-        </div>
+        {slides.length > 1 && <div className="absolute inset-x-3 bottom-0 z-20 flex items-center justify-between sm:inset-x-8 sm:bottom-2 lg:inset-x-14">
+          <div className="flex items-center" aria-label="انتخاب اسلاید">
+            {slides.map((slide, index) => (
+              <button
+                key={slide.id}
+                type="button"
+                onClick={() => { setCurrentSlide(index); setPaused(true); }}
+                aria-label={`رفتن به اسلاید ${formatNumber(index + 1)}`}
+                aria-current={index === activeIndex}
+                className="flex size-11 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-white"
+              >
+                <span className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${index === activeIndex ? "w-6 bg-white" : "w-1.5 bg-white/50"}`} />
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center text-white">
+            {!reducedMotion && <button type="button" onClick={() => setPaused((value) => !value)} aria-label={paused ? "پخش خودکار اسلایدها" : "توقف پخش خودکار"} className="flex size-11 items-center justify-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white">{paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}</button>}
+            <button type="button" onClick={() => { prevSlide(); setPaused(true); }} aria-label="اسلاید قبلی" className="hidden size-11 items-center justify-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white sm:flex"><ChevronRight className="size-5" /></button>
+            <button type="button" onClick={() => { nextSlide(); setPaused(true); }} aria-label="اسلاید بعدی" className="hidden size-11 items-center justify-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white sm:flex"><ChevronLeft className="size-5" /></button>
+          </div>
+        </div>}
       </div>
     </section>
   );

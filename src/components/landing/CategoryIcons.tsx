@@ -76,9 +76,9 @@ export default function CategoryIcons({
     });
   }
   return (
-    <section className="my-12" aria-label={title}>
-      <div className="mb-5">
-        <h2 className="text-xl font-extrabold sm:text-2xl">{title}</h2>
+    <section className="my-6 sm:my-10" aria-label={title}>
+      <div className="mb-3 sm:mb-5">
+        <h2 className="text-base font-extrabold sm:text-2xl">{title}</h2>
       </div>
       {error ? (
         <RequestError message={error} onRetry={retry} />
@@ -89,13 +89,13 @@ export default function CategoryIcons({
             ref={rail}
             tabIndex={0}
             aria-label="فهرست افقی دسته‌بندی‌ها"
-            className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6"
+            className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6"
           >
             {loading
               ? Array.from({ length: 8 }, (_, i) => (
                   <div
                     key={i}
-                    className="animate-pulse motion-reduce:animate-none h-36 w-28 shrink-0 rounded-2xl bg-muted"
+                    className="animate-pulse motion-reduce:animate-none h-24 w-[76px] shrink-0 rounded-2xl sm:h-36 sm:w-28 bg-muted"
                   />
                 ))
               : categories.map((category) => {
@@ -104,21 +104,21 @@ export default function CategoryIcons({
                     <Link
                       key={category._id}
                       href={`/category/${category.slug}`}
-                      className="group flex w-28 shrink-0 snap-start flex-col items-center gap-3 rounded-2xl p-2 text-center sm:w-32"
+                      className="group flex w-[76px] shrink-0 snap-start flex-col items-center gap-2 rounded-xl p-1 text-center sm:w-32 sm:gap-3 sm:p-2"
                     >
-                      <div className="relative flex size-24 items-center justify-center overflow-hidden rounded-3xl border border-border/70 bg-card shadow-card transition-transform group-hover:-translate-y-1 group-hover:border-primary/40">
+                      <div className="relative flex size-16 items-center justify-center overflow-hidden rounded-2xl sm:size-24 sm:rounded-3xl border border-border/70 bg-card shadow-card transition-transform group-hover:-translate-y-1 group-hover:border-primary/40">
                         {category.image ? (
                           <img
                             src={category.image}
                             alt={category.name}
-                            className="size-full object-contain p-3"
+                            className="size-full object-contain p-2 sm:p-3"
                             loading="lazy"
                           />
                         ) : (
-                          <Icon className="size-10 text-primary" />
+                          <Icon className="size-7 text-primary sm:size-10" />
                         )}
                       </div>
-                      <span className="text-xs font-bold leading-6 sm:text-sm">
+                      <span className="text-[11px] font-medium leading-5 sm:text-sm sm:font-bold sm:leading-6">
                         {category.name}
                       </span>
                     </Link>

@@ -32,7 +32,7 @@ export default function MobileFilterDrawer({
             </Dialog.Title>
             <Dialog.Close
               aria-label="بستن فیلترها"
-              className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="size-5" />
             </Dialog.Close>
@@ -42,7 +42,7 @@ export default function MobileFilterDrawer({
             فیلتر محصولات بر اساس برند، محدوده قیمت و مشخصات فنی.
           </Dialog.Description>
 
-          <div className="flex-1 overflow-y-auto px-5 pb-24 pt-2">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-2">
             {showClear ? (
               <button
                 type="button"
@@ -56,6 +56,9 @@ export default function MobileFilterDrawer({
               </button>
             ) : null}
             {children}
+          </div>
+          <div className="shrink-0 border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <Dialog.Close className="flex min-h-11 w-full items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">مشاهده محصولات</Dialog.Close>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

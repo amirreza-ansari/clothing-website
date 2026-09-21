@@ -146,8 +146,8 @@ export default function FilterSidebar({ laptopFilters = true, brands }: { laptop
 
   return (
     <>
-      <aside className="hidden lg:block">
-        <div className="sticky top-28 rounded-2xl border border-border bg-card p-5 shadow-card">
+      <aside className="hidden lg:sticky lg:top-44 lg:block">
+        <div className="max-h-[calc(100dvh-12rem)] overflow-y-auto overscroll-y-contain rounded-2xl [scrollbar-width:thin] border border-border bg-card p-5 shadow-card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-foreground">
               <SlidersHorizontal className="size-5 text-primary" />
@@ -180,7 +180,7 @@ export default function FilterSidebar({ laptopFilters = true, brands }: { laptop
       <button
         type="button"
         onClick={() => setMobileOpen(true)}
-        className="fixed inset-x-4 bottom-4 z-40 flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg transition-colors hover:bg-primary/90 lg:hidden"
+        className="fixed left-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg transition-colors hover:bg-primary/90 lg:hidden"
       >
         <SlidersHorizontal className="size-5" />
         فیلترها

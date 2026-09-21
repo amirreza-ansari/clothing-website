@@ -1,5 +1,3 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
@@ -11,13 +9,13 @@ export default function PromoBanners({
   banners: BannerContent[];
 }) {
   return (
-    <section dir="rtl" className="my-12">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <section dir="rtl" className="my-6 sm:my-10">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4">
         {banners.map((banner, idx) => (
           <Link
             key={idx}
             href={banner.href}
-            className="group relative flex aspect-[16/9] items-center overflow-hidden rounded-2xl bg-neutral-900 shadow-lg shadow-black/10 transition-all duration-500 hover:shadow-2xl hover:shadow-black/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:aspect-[21/9]"
+            className="group relative flex min-h-40 items-end sm:aspect-[21/9] sm:min-h-0 sm:items-center overflow-hidden rounded-xl bg-neutral-900 sm:rounded-2xl transition-all duration-500 hover:shadow-2xl hover:shadow-black/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:aspect-[21/9]"
           >
             {banner.image && (
               <Image
@@ -25,25 +23,25 @@ export default function PromoBanners({
                 unoptimized
                 alt=""
                 fill
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                sizes="(max-width: 1280px) 50vw, 616px"
+                className="object-cover object-left transition-transform duration-700 ease-out motion-safe:group-hover:scale-105"
               />
             )}
 
             {/* تیرگی جهت‌دار: سمت راست برای متن، سمت چپ برای تصویر */}
             <div
-              className={`absolute inset-0 bg-gradient-to-l ${idx % 2 === 0 ? "from-orange-600/90 via-red-600/70 to-red-900/40" : "from-cyan-500/90 via-blue-600/70 to-blue-900/40"}`}
+              className={`absolute inset-0 bg-gradient-to-l ${idx % 2 === 0 ? "from-orange-950/75 via-red-950/35 to-transparent" : "from-blue-950/75 via-blue-950/35 to-transparent"}`}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
 
-            <div className="relative z-10 max-w-[70%] p-8 text-right text-white sm:max-w-md sm:p-10">
-              <h3 className="mb-2 text-2xl font-extrabold leading-tight drop-shadow-lg sm:text-3xl">
+            <div className="relative z-10 w-full p-3 text-right text-white sm:max-w-[70%] sm:p-6 lg:p-8">
+              <h3 className="mb-1 text-sm font-extrabold leading-6 drop-shadow sm:text-2xl">
                 {banner.title}
               </h3>
-              <p className="mb-6 text-base text-white/90 drop-shadow sm:text-lg">
+              <p className="mb-2 text-[10px] leading-5 text-white/85 sm:mb-4 sm:text-sm">
                 {banner.subtitle}
               </p>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-5 py-2 text-sm font-medium backdrop-blur-md transition-all group-hover:gap-3 group-hover:bg-white/30">
+              <span className="inline-flex items-center min-h-8 gap-1 text-[10px] sm:min-h-10 sm:gap-2 sm:rounded-full sm:border sm:border-white/25 sm:bg-white/15 sm:px-4 sm:py-2 sm:text-xs font-medium backdrop-blur-md transition-all group-hover:gap-3 group-hover:bg-white/30">
                 {banner.cta}
                 <ChevronLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
               </span>

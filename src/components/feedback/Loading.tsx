@@ -21,10 +21,10 @@ export function ProductSkeletons({ count = 8, carousel = false, className }: { c
   return (
     <div aria-busy="true" aria-label="در حال بارگذاری محصولات">
       <LoadingStatus />
-      <div aria-hidden="true" className={cn(carousel ? "flex gap-3 overflow-hidden pb-4 sm:gap-4" : "grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-3", className)}>
+      <div aria-hidden="true" className={cn(carousel ? "flex gap-3 overflow-hidden pb-4 sm:gap-4" : "grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3", className)}>
         {Array.from({ length: count }, (_, index) => (
-          <div key={index} className={cn("overflow-hidden rounded-2xl border border-border bg-card shadow-card", carousel && "w-48 shrink-0 sm:w-64")}>
-            <Skeleton className="m-2 mb-0 aspect-[4/3] rounded-xl sm:aspect-[16/9]" />
+          <div key={index} className={cn("overflow-hidden rounded-2xl border border-border bg-card shadow-card", carousel && "w-[clamp(148px,43vw,180px)] shrink-0 sm:w-60")}>
+            <Skeleton className="m-2 mb-0 aspect-[16/11] rounded-xl sm:aspect-[16/9]" />
             <div className="space-y-2 p-2.5 sm:p-4">
               <Skeleton className="h-3 w-1/4" />
               <Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-3/4" />

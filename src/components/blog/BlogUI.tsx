@@ -66,13 +66,13 @@ export function FeaturedGrid({
   return (
     <section
       aria-label={title}
-      className={`blog-featured blog-featured-${posts.length} mb-12 grid gap-4`}
+      className={`blog-featured blog-featured-${posts.length} mb-6 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mb-10 sm:grid sm:gap-4 sm:overflow-visible`}
     >
       {posts.map((post, i) => (
         <Link
           key={post.id}
           href={`/blog/${post.slug}`}
-          className="blog-feature group relative isolate min-h-60 overflow-hidden rounded-3xl bg-slate-900 text-white"
+          className="blog-feature group relative isolate min-h-56 w-[85%] shrink-0 snap-start overflow-hidden rounded-2xl sm:min-h-60 sm:w-auto sm:rounded-3xl bg-slate-900 text-white"
         >
           <BlogImage
             src={post.cover}
@@ -81,13 +81,13 @@ export function FeaturedGrid({
             className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/20 to-slate-950/5" />
-          <div className="relative flex h-full flex-col justify-end p-6">
+          <div className="relative flex h-full flex-col justify-end p-4 sm:p-6">
             <span className="mb-auto w-fit rounded-full border border-white/20 bg-black/20 px-3 py-1 text-[10px] backdrop-blur">
               {title}
             </span>
             <div className="mt-10">
               <PostMeta post={post} light />
-              <h2 className="mt-3 text-lg font-bold leading-8">{post.title}</h2>
+              <h2 className="mt-3 text-base font-bold leading-7 sm:text-lg sm:leading-8">{post.title}</h2>
             </div>
           </div>
         </Link>
@@ -111,10 +111,10 @@ export function ArticleCard({
         <BlogImage
           src={post.cover}
           alt={post.coverAlt || post.title}
-          className="h-48 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-full sm:min-h-40"
+          className="h-40 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-full sm:min-h-40"
         />
       </Link>
-      <div className="flex min-w-0 flex-1 flex-col p-5">
+      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
         <span className="mb-3 w-fit rounded-md bg-primary/8 px-2 py-1 text-[10px] font-bold text-primary">
           {category || "راهنمای خرید"}
         </span>

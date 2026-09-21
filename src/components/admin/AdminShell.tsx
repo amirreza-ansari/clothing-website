@@ -52,25 +52,25 @@ export default function AdminShell({
   const [open, setOpen] = useState(false);
   const active = links.find((l) => pathname.startsWith(l.href));
   const navigation = (
-    <div className="flex h-full flex-col p-5">
+    <div className="flex min-h-full flex-col p-4">
       <Link
         href="/admin/overview"
         onClick={() => setOpen(false)}
-        className="mb-9 flex items-center gap-3 px-2"
+        className="mb-6 flex shrink-0 items-center gap-3 px-2"
       >
         <BrandLogo tagline="مرکز مدیریت فروشگاه" />
       </Link>
       <p className="mb-3 px-3 text-[11px] font-bold text-muted-foreground">
         فضای کاری شما
       </p>
-      <nav aria-label="مدیریت فروشگاه" className="space-y-1.5">
+      <nav aria-label="مدیریت فروشگاه" className="shrink-0 space-y-1">
         {links.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             onClick={() => setOpen(false)}
             aria-current={pathname.startsWith(href) ? "page" : undefined}
-            className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm transition-colors ${pathname.startsWith(href) ? "bg-primary text-white shadow-md shadow-primary/15" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+            className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors ${pathname.startsWith(href) ? "bg-primary text-white shadow-md shadow-primary/15" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
           >
             <Icon className="size-[19px]" />
             <span className="flex-1 font-medium">{label}</span>
@@ -78,7 +78,7 @@ export default function AdminShell({
           </Link>
         ))}
       </nav>
-      <div className="mt-auto pt-8">
+      <div className="mt-auto shrink-0 pt-5">
         <div className="rounded-2xl border border-primary/15 bg-primary/5 p-4">
           <p className="text-sm font-bold">ویترین شما، همیشه در دسترس</p>
           <Link
@@ -107,12 +107,12 @@ export default function AdminShell({
       >
         رفتن به محتوای اصلی
       </a>
-      <aside className="fixed inset-y-0 right-0 z-40 hidden w-64 border-l border-border/70 bg-card lg:block">
+      <aside className="fixed inset-y-0 right-0 z-40 hidden h-dvh w-64 overflow-y-auto overscroll-y-contain border-l border-border/70 bg-card [scrollbar-width:thin] lg:block">
         {navigation}
       </aside>
       <div className="min-w-0 lg:pr-64">
         <header className="sticky top-0 z-30 border-b border-border/70 bg-card/90 backdrop-blur-xl">
-          <div className="mx-auto flex h-20 max-w-[1500px] items-center justify-between gap-3 px-4 sm:px-8">
+          <div className="mx-auto flex h-16 max-w-[1500px] sm:h-20 items-center justify-between gap-3 px-4 sm:px-8">
             <div className="flex items-center gap-3">
               <Dialog.Root open={open} onOpenChange={setOpen}>
                 <Dialog.Trigger
@@ -125,7 +125,7 @@ export default function AdminShell({
                   <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm" />
                   <Dialog.Content
                     dir="rtl"
-                    className="fixed inset-y-0 right-0 z-50 w-[min(86vw,300px)] overflow-y-auto bg-card shadow-2xl"
+                    className="fixed inset-y-0 right-0 z-50 h-dvh w-[min(86vw,300px)] overflow-y-auto overscroll-y-contain bg-card shadow-2xl"
                   >
                     <Dialog.Title className="sr-only">منوی مدیریت</Dialog.Title>
                     <Dialog.Description className="sr-only">

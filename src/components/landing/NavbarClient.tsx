@@ -69,12 +69,12 @@ export default function NavbarClient({
     <Dialog.Root open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
       <header className="sticky top-0 z-50 border-b border-border/70 bg-card/95 shadow-[0_4px_24px_-12px_rgb(0_66_160_/_0.12)] backdrop-blur supports-[backdrop-filter]:bg-card/90">
         {announcement && (
-          <div className="border-b border-border/50 bg-primary px-4 py-2 text-center text-[11px] leading-5 sm:text-sm text-primary-foreground">
+          <div className="border-b border-border/50 bg-primary px-3 py-1 text-center text-[10px] leading-5 sm:px-4 sm:py-2 sm:text-sm text-primary-foreground">
             <p>{announcement}</p>
           </div>
         )}
 
-        <div className="mx-auto max-w-7xl px-3 py-3 sm:px-4 sm:py-4">
+        <div className="mx-auto max-w-7xl px-3 py-2 sm:px-4 sm:py-4">
           <div className="flex items-center justify-between gap-2 lg:gap-6">
             <Dialog.Trigger asChild>
               <Button
@@ -179,7 +179,7 @@ export default function NavbarClient({
             </div>
           </div>
 
-          <div className="mt-3 lg:hidden">
+          <div className="mt-2 lg:hidden">
             <LiveSearch key={pathname} />
           </div>
         </div>

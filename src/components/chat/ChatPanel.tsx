@@ -192,18 +192,18 @@ export default function ChatPanel() {
         <button
           type='button'
           aria-label='مشاور خرید'
-          className='group fixed right-4 bottom-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] z-40 flex items-center gap-3 rounded-full border border-white/20 bg-primary py-2.5 pr-2.5 pl-5 text-white shadow-[0_8px_30px_-8px_rgba(0,102,255,0.65)] transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:right-6 lg:bottom-6'
+          className='group fixed right-4 bottom-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] z-40 flex size-12 items-center justify-center gap-3 rounded-full border border-white/20 bg-primary lg:h-auto lg:w-auto lg:py-2.5 lg:pr-2.5 lg:pl-5 text-white shadow-[0_8px_30px_-8px_rgba(0,102,255,0.65)] transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:right-6 lg:bottom-6'
         >
           <span className='flex size-10 items-center justify-center rounded-full bg-white/15'>
             <MessageCircle className='size-5' aria-hidden='true' />
           </span>
-          <span className='text-right'>
+          <span className='hidden text-right lg:block'>
             <span className='block text-sm font-bold'>مشاور خرید</span>
             <span className='mt-0.5 block text-[10px] text-white/80'>
               کمک برای انتخاب بهتر
             </span>
           </span>
-          <Sparkles className='size-4 text-white/80' aria-hidden='true' />
+          <Sparkles className='hidden size-4 text-white/80 lg:block' aria-hidden='true' />
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
