@@ -37,6 +37,7 @@ import type { LucideIcon } from "lucide-react";
 import { logoutUser } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import type { AuthUser } from "@/types/user";
+import { BrandMark } from "@/components/brand/BrandLogo";
 
 interface Category {
   _id: string;
@@ -361,11 +362,9 @@ export default function MegaMenu({
         <Dialog.Overlay className={styles.mobileBackdrop} />
         <Dialog.Content dir="rtl" className={styles.mobileDrawer}>
           <div className={styles.mobileHeader}>
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-              <Laptop className="size-6" aria-hidden="true" />
-            </span>
+            <BrandMark />
             <div className="min-w-0 flex-1">
-              <Dialog.Title className="truncate text-base font-extrabold">{storeName}</Dialog.Title>
+              <Dialog.Title className="truncate text-xl font-black">{storeName}</Dialog.Title>
               <Dialog.Description className="mt-1 text-[11px] text-muted-foreground">
                 دسته‌بندی‌ها و راهنمای خرید
               </Dialog.Description>

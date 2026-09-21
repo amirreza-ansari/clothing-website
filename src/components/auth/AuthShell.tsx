@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Laptop } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import BrandLogo from "@/components/brand/BrandLogo";
 
 const authCopy = {
   login: {
@@ -52,17 +53,7 @@ export function AuthShell({
             href="/"
             className="inline-flex w-fit items-center gap-3 text-white"
           >
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
-              <Laptop className="size-6" />
-            </span>
-            <span>
-              <span className="block text-lg font-black leading-none">
-                لپ ایران
-              </span>
-              <span className="mt-1 block text-xs text-white/70">
-                انتخاب هوشمند، خرید آسان
-              </span>
-            </span>
+            <BrandLogo inverse tagline="انتخاب هوشمند، خرید آسان" />
           </Link>
 
           <div className="max-w-xl">
@@ -84,15 +75,12 @@ export function AuthShell({
         className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-8"
       >
         <div className="w-full max-w-md">
-          <div className="mb-7 flex items-center justify-between gap-4">
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
             <Link
               href="/"
               className="inline-flex items-center gap-2 text-foreground"
             >
-              <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                <Laptop className="size-5" />
-              </span>
-              <span className="font-black">لپ ایران</span>
+              <BrandLogo />
             </Link>
 
             <Link

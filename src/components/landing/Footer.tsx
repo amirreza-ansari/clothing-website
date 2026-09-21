@@ -1,20 +1,18 @@
 import Link from "next/link";
-import { Mail, Phone, MapPin, Laptop, ArrowUpLeft } from "lucide-react";
+import { Mail, Phone, MapPin, ArrowUpLeft } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
+import BrandLogo from "@/components/brand/BrandLogo";
 export default async function Footer() {
   const content = await getSiteContent();
   return (
-    <footer className="mt-16 border-t border-border bg-card">
+    <footer className="relative mt-16 border-t border-border/70 bg-card before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-l before:from-transparent before:via-primary/40 before:to-transparent">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <Link
             href="/"
-            className="mb-4 flex items-center gap-3 text-lg font-extrabold"
+            className="mb-5 inline-flex max-w-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
-            <span className="rounded-xl bg-primary p-2 text-white">
-              <Laptop className="size-6" />
-            </span>
-            {content.storeName}
+            <BrandLogo name={content.storeName} />
           </Link>
           <p className="text-sm leading-8 text-muted-foreground">
             {content.description}

@@ -17,7 +17,6 @@ import {
   Settings2,
   ChartNoAxesCombined,
   ArrowUpLeft,
-  Laptop,
   Menu,
   X,
   LogOut,
@@ -25,6 +24,7 @@ import {
 } from "lucide-react";
 import { adminLogout } from "@/app/admin/actions";
 import ThemeToggle from "@/components/landing/ThemeToggle";
+import BrandLogo from "@/components/brand/BrandLogo";
 const links = [
   { href: "/admin/overview", label: "نمای کلی", icon: LayoutDashboard },
   { href: "/admin/products", label: "محصولات", icon: Package },
@@ -58,15 +58,7 @@ export default function AdminShell({
         onClick={() => setOpen(false)}
         className="mb-9 flex items-center gap-3 px-2"
       >
-        <span className="flex size-11 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/25">
-          <Laptop className="size-6" />
-        </span>
-        <span>
-          <b className="block text-base">لپ ایران</b>
-          <span className="text-xs text-muted-foreground">
-            مرکز مدیریت فروشگاه
-          </span>
-        </span>
+        <BrandLogo tagline="مرکز مدیریت فروشگاه" />
       </Link>
       <p className="mb-3 px-3 text-[11px] font-bold text-muted-foreground">
         فضای کاری شما

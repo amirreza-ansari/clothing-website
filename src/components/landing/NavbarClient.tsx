@@ -19,6 +19,7 @@ import type { AuthUser } from "@/types/user";
 import { useCartStore } from "@/store/useCartStore";
 import MegaMenu from "./MegaMenu";
 import ThemeToggle from "./ThemeToggle";
+import BrandLogo from "@/components/brand/BrandLogo";
 
 export default function NavbarClient({
   storeName,
@@ -66,15 +67,15 @@ export default function NavbarClient({
 
   return (
     <Dialog.Root open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-      <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+      <header className="sticky top-0 z-50 border-b border-border/70 bg-card/95 shadow-[0_4px_24px_-12px_rgb(0_66_160_/_0.12)] backdrop-blur supports-[backdrop-filter]:bg-card/90">
         {announcement && (
           <div className="border-b border-border/50 bg-primary px-4 py-2 text-center text-[11px] leading-5 sm:text-sm text-primary-foreground">
             <p>{announcement}</p>
           </div>
         )}
 
-        <div className="mx-auto max-w-7xl px-3 py-3 sm:px-4">
-          <div className="flex items-center justify-between gap-2 lg:gap-4">
+        <div className="mx-auto max-w-7xl px-3 py-3 sm:px-4 sm:py-4">
+          <div className="flex items-center justify-between gap-2 lg:gap-6">
             <Dialog.Trigger asChild>
               <Button
                 variant="outline"
@@ -87,31 +88,9 @@ export default function NavbarClient({
             </Dialog.Trigger>
             <Link
               href="/"
-              className="flex min-w-0 flex-1 items-center gap-2 text-xl font-bold text-primary lg:flex-none"
+              className="flex min-w-0 flex-1 items-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring lg:max-w-72 lg:flex-none"
             >
-              <div className="hidden size-10 shrink-0 items-center justify-center rounded-lg sm:flex bg-primary text-primary-foreground">
-                <svg
-                  className="size-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                  />
-                </svg>
-              </div>
-              <div className="min-w-0">
-                <div className="truncate text-base font-extrabold leading-6 sm:text-lg">
-                  {storeName}
-                </div>
-                <div className="truncate text-[10px] font-normal leading-5 text-muted-foreground">
-                  {tagline}
-                </div>
-              </div>
+              <BrandLogo name={storeName} tagline={tagline} />
             </Link>
 
             <div className="hidden flex-1 max-w-xl lg:block">
