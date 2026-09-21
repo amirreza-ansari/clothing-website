@@ -15,6 +15,8 @@ export const defaultSiteContent: SiteContent = {
   phone: "",
   email: "",
   address: "",
+  enamadVerificationFilename: "",
+  enamadUrl: "",
   hero: [
     {
       id: "laptops",

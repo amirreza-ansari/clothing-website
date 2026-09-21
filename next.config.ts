@@ -15,6 +15,15 @@ const nextConfig: NextConfig = {
     "/*": ["./scripts/healthcheck.mjs", "./scripts/cron-request.mjs"],
   },
   poweredByHeader: false,
+  async rewrites() {
+    return {
+      // Preserve static assets and metadata routes such as /robots.txt.
+      afterFiles: [{
+        source: "/:filename([A-Za-z0-9_-]+\\.txt)",
+        destination: "/api/enamad-verification/:filename",
+      }],
+    };
+  },
   images: {
     remotePatterns: [...new Set(imageBases)].map((base) => {
       const url = new URL(base.includes("://") ? base : `https://${base}`);

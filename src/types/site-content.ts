@@ -32,6 +32,8 @@ export interface SiteContent {
   phone: string;
   email: string;
   address: string;
+  enamadVerificationFilename: string;
+  enamadUrl: string;
   hero: BannerContent[];
   promos: BannerContent[];
   sections: HomeSection[];

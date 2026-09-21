@@ -7,6 +7,7 @@ import {
   slugField,
 } from "@/lib/admin-validation";
 import { defaultSiteContent } from "@/lib/site-defaults";
+import { validateEnamadFilename, validateEnamadUrl } from "@/lib/enamad";
 type Row = Record<string, unknown>;
 function object(value: unknown): Row {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -66,6 +67,8 @@ export function validateSiteSection(
       phone,
       email,
       address: textField(v.address, "آدرس", 500, false),
+      enamadVerificationFilename: validateEnamadFilename(v.enamadVerificationFilename),
+      enamadUrl: validateEnamadUrl(v.enamadUrl),
       imageOptimization: { maxLongEdge, quality, targetBytes },
     };
   }
