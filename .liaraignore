@@ -3,6 +3,8 @@
 .gapcode/
 node_modules/
 .next/
+# Local mentor/admin Next.js output and caches are not needed by Liara.
+/.next-mentor/
 .env
 .env.*
 .secrets/
