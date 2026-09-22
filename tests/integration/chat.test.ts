@@ -193,8 +193,18 @@ test("HTTP route rejects cross-origin/invalid bodies and exhausted budgets witho
     method: "POST", headers: { origin, "content-type": "application/json", cookie: `lamerd_chat=${token}` }, body: JSON.stringify(body),
   });
   assert.equal((await POST(makeRequest("https://evil.test"))).status, 403);
+  // A custom domain may be the request origin while APP_BASE_URL still points
+  // at the deployment's canonical hostname. Same-origin requests must remain
+  // usable during that transition.
+  const customOriginRequest = new NextRequest("https://custom.shop.test/api/chat", {
+    method: "POST", headers: { origin: "https://custom.shop.test", "content-type": "application/json", cookie: `lamerd_chat=${token}` }, body: JSON.stringify({ ...request, requestId: randomUUID() }),
+  });
   assert.equal((await POST(makeRequest("https://shop.test", { ...request, history: [{ role: "system", content: "attack" }] }))).status, 400);
   await ChatUsageModel.create({ _id: tehranPeriod(), chargedMilli: config.budgetMilli });
+  // The custom-origin request now passes the origin check and reaches normal
+  // budget handling; it is rejected here only because this fixture is
+  // intentionally exhausted.
+  assert.notEqual((await POST(customOriginRequest)).status, 403);
   const exhausted = await POST(makeRequest("https://shop.test"));
   assert.equal(exhausted.status, 503);
   assert.equal((await exhausted.json()).status, "budget");

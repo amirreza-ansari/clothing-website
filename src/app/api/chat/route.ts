@@ -26,8 +26,17 @@ export async function POST(request: NextRequest) {
   const config = getChatConfig();
   if (!config) return NextResponse.json(chatFallback(), { status: 503, headers });
   const origin = request.headers.get("origin");
-  const expected = process.env.APP_BASE_URL ? new URL(process.env.APP_BASE_URL).origin : request.nextUrl.origin;
-  if (origin !== expected || !request.headers.get("content-type")?.startsWith("application/json")) {
+  // Liara can expose the same app through its default hostname and one or
+  // more custom domains. APP_BASE_URL remains the canonical origin for
+  // callbacks, while the request URL is also a trusted same-origin value for
+  // this handler. Requiring only APP_BASE_URL made the browser's custom-domain
+  // POST fail with 403 when the deployment variable still pointed at the
+  // temporary Liara hostname.
+  const allowedOrigins = new Set<string>([request.nextUrl.origin]);
+  if (process.env.APP_BASE_URL) {
+    try { allowedOrigins.add(new URL(process.env.APP_BASE_URL).origin); } catch { /* invalid config fails closed below */ }
+  }
+  if (!origin || !allowedOrigins.has(origin) || !request.headers.get("content-type")?.startsWith("application/json")) {
     return NextResponse.json(chatFallback(), { status: 403, headers });
   }
   const session = readSession(request.cookies.get(CHAT_COOKIE)?.value, config.secret);
