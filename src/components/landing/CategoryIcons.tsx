@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Admin-managed storage URLs and upload previews use native images. */
 "use client";
 import Link from "next/link";
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Laptop,
   Monitor,
@@ -67,6 +67,26 @@ export default function CategoryIcons({
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const rail = useRef<HTMLDivElement>(null);
   const railId = useId();
+  const [isScrollable, setIsScrollable] = useState(false);
+
+  useEffect(() => {
+    const element = rail.current;
+    if (!element || loading) return;
+
+    const updateOverflow = () => {
+      setIsScrollable(element.scrollWidth > element.clientWidth + 1);
+    };
+
+    updateOverflow();
+    const observer = new ResizeObserver(updateOverflow);
+    observer.observe(element);
+    window.addEventListener("resize", updateOverflow);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateOverflow);
+    };
+  }, [categories.length, loading]);
+
   function scroll(direction: number) {
     rail.current?.scrollBy({
       left: direction * 300,
@@ -89,7 +109,7 @@ export default function CategoryIcons({
             ref={rail}
             tabIndex={0}
             aria-label="فهرست افقی دسته‌بندی‌ها"
-            className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6"
+            className={`flex snap-x snap-mandatory gap-2 overscroll-x-contain py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6 ${isScrollable ? "overflow-x-auto" : "overflow-x-hidden"}`}
           >
             {loading
               ? Array.from({ length: 8 }, (_, i) => (
@@ -104,7 +124,7 @@ export default function CategoryIcons({
                     <Link
                       key={category._id}
                       href={`/category/${category.slug}`}
-                      className="group flex w-[76px] shrink-0 snap-start flex-col items-center gap-2 rounded-xl p-1 text-center sm:w-32 sm:gap-3 sm:p-2"
+                      className={`group flex shrink-0 snap-start flex-col items-center gap-2 rounded-xl p-1 text-center sm:gap-3 sm:p-2 ${isScrollable ? "w-[76px] sm:w-32" : "min-w-[76px] flex-1 sm:min-w-28"}`}
                     >
                       <div className="relative flex size-16 items-center justify-center overflow-hidden rounded-2xl sm:size-24 sm:rounded-3xl border border-border/70 bg-card shadow-card transition-transform group-hover:-translate-y-1 group-hover:border-primary/40">
                         {category.image ? (
@@ -130,7 +150,7 @@ export default function CategoryIcons({
               </p>
             )}
           </div>
-          {!loading && categories.length > 0 && (
+          {!loading && isScrollable && categories.length > 0 && (
             <CarouselArrows
               onPrevious={() => scroll(1)}
               onNext={() => scroll(-1)}
