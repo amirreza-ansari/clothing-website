@@ -4,6 +4,8 @@ Open `/admin` and sign in with `ADMIN_PASSWORD`. The existing product editor, pr
 
 ## Available controls
 
+- Notes: `/admin/notes` stores private, shared admin reminders in MongoDB. It starts with editable links and checklists for Liara (hosting, database and storage), Nerkh API, GapGPT, Host Iran (domain) and ZarinPal. Add, edit, complete or delete notes; optional reminder and renewal dates are independent. Dates are entered with the browser date picker (Gregorian) and displayed in Persian using Tehran time. “بررسی شد؛ یادآوری هفته آینده” records the check and schedules the next reminder seven calendar days later without changing the renewal date. Due notes appear first. Reminders are shown on this page only; no subscription polling, email or SMS is performed. Starter notes use insert-only upserts with stable primary keys and deletion tombstones, so repeat visits preserve edits and do not resurrect deleted notes. No new credentials or migration command is required.
+
 - Overview: real database totals, paid sales by Tehran calendar day for the last 30 days, recent orders, sales leaders, low available inventory and pending reviews. No synthetic analytics.
 - Brands: `/admin/brands` creates and edits brands, uploads required logos, assigns one or more existing product categories (including descendants), controls homepage visibility and ordering, supplies catalog filters and category brand shortcuts, and archives brands without breaking existing products. Create product types such as mouse or keyboard under Categories, then assign brands to them. Empty category selection means all product types. The original product brand key stays immutable; the Persian display name is editable.
 - Products: search, availability/discount filters, pagination, mobile cards, existing creation/editing and image management. Inventory displays available and reserved quantities separately.
@@ -88,3 +90,5 @@ ADMIN_E2E_PASSWORD=local-admin-ui-test \
 ```
 
 Use fresh fixtures for each full run: order-transition tests intentionally advance a paid order. The upload browser test mocks the storage response, while persisting the resulting category URL to MongoDB and verifying it on the homepage. It does not write files to a live Liara bucket. Screenshots are written to `/tmp/lamerd-admin-mobile.png` and `/tmp/lamerd-admin-desktop.png`.
+
+Notes browser coverage: run `tests/ui/admin-notes.spec.ts` with the isolated server and `ADMIN_E2E_PASSWORD` described above. This suite deliberately edits and deletes starter notes; never point it at the production database.

@@ -14,3 +14,5 @@ export { BlogPostModel, BlogCategoryModel, BlogCommentModel, BlogGuardModel } fr
 
 export { BrandModel } from "./Brand";
 export { CouponModel } from "./Coupon";
+
+export { AdminNoteModel } from "./AdminNote";

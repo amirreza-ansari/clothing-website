@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Dialog } from "radix-ui";
 import {
   BookOpen,
+  NotebookPen,
   Tags,
   TicketPercent,
   LayoutDashboard,
@@ -41,6 +42,7 @@ const links = [
     label: "قیمت‌گذاری پویا",
     icon: ChartNoAxesCombined,
   },
+  { href: "/admin/notes", label: "یادداشت‌ها", icon: NotebookPen },
   { href: "/admin/settings", label: "تنظیمات فروشگاه", icon: Settings2 },
 ];
 export default function AdminShell({
