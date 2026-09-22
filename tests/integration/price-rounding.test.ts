@@ -60,7 +60,7 @@ test("saved rounding survives discounts across database queries, storefronts, ca
     const oldCode = process.env.NERKH_API_CODE;
     process.env.NERKH_API_CODE = "test-only";
     t.after(() => { if (oldCode === undefined) delete process.env.NERKH_API_CODE; else process.env.NERKH_API_CODE = oldCode; });
-    t.mock.method(globalThis, "fetch", async () => Response.json({ prices: { USD: 98743.533 } }));
+    t.mock.method(globalThis, "fetch", async () => Response.json({ prices: { USD: 987435.33 } }));
     await ProductModel.updateOne({ _id: document._id }, { $set: { "pricing.mode": "dynamic", "pricing.currency": "USD", "pricing.foreignPrice": 1000 } });
     await refreshDynamicProductPrices({ forceRefresh: true });
     assert.equal((await getProductDetail(document.slug))!.finalPrice, 91831500);

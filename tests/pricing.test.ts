@@ -9,6 +9,7 @@ import { ProductModel } from "../src/models/Product";
 
 test("calculates dynamic Toman price with rounding and markup", () => {
   assert.equal(calculateDynamicPrice(1200, 46140, 0), 55368000);
+  assert.equal(calculateDynamicPrice(1250, 63000, 0), 78750000);
   assert.equal(calculateDynamicPrice(1200, 46140, 10), 60904800);
   assert.equal(calculateDynamicPrice(0, 46140, 10), 0);
 });
@@ -123,7 +124,7 @@ test("dynamic saves and FX refreshes respect each product's rounding preference"
     if (oldUri === undefined) delete process.env.MONGODB_URI;
     else process.env.MONGODB_URI = oldUri;
   });
-  t.mock.method(globalThis, "fetch", async () => Response.json({ prices: { USD: 46140, AED: 12345 } }));
+  t.mock.method(globalThis, "fetch", async () => Response.json({ prices: { USD: 461400, AED: 123450 } }));
   t.mock.method(mongoose, "connect", async () => mongoose);
   t.mock.method(ProductModel, "exists", async () => ({ _id: input.categoryId }));
   const products = [

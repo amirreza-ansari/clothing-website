@@ -7,6 +7,23 @@ export const NERKH_DEFAULT_REFRESH_MS = 5 * 60 * 1000;
 
 type CurrencyRates = Partial<Record<ProductPricingCurrency, number>>;
 
+/**
+ * nerkh-api publishes Iranian currency quotes in rials. The storefront stores
+ * and displays every product price in tomans, so normalize the quote exactly
+ * once while parsing the provider response.
+ *
+ * `NERKH_API_RATE_UNIT=toman` is available for a private/provider-compatible
+ * endpoint that already returns toman quotes. The default remains `rial` so a
+ * missing environment variable cannot silently reintroduce the tenfold error.
+ */
+export const NERKH_DEFAULT_RATE_UNIT = "rial" as const;
+
+function normalizeRateToTomans(rate: number): number {
+  const unit = process.env.NERKH_API_RATE_UNIT?.trim().toLowerCase() || NERKH_DEFAULT_RATE_UNIT;
+  if (unit === "toman" || unit === "tomans") return rate;
+  return rate / 10;
+}
+
 export interface CurrencyRatesResult {
   rates: CurrencyRates;
   fetchedAt: Date;
@@ -135,7 +152,7 @@ function extractRates(data: unknown): CurrencyRates {
   for (const currency of ["USD", "AED"] as const) {
     const entry = container?.[currency] ?? findCurrencyEntry(data, currency);
     const rate = parseRateEntry(entry);
-    if (rate !== null) rates[currency] = rate;
+    if (rate !== null) rates[currency] = normalizeRateToTomans(rate);
   }
 
   return rates;

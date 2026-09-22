@@ -8,21 +8,27 @@ import { costMilli, type ChatConfig } from "../src/lib/chat/config";
 
 const originalFetch = globalThis.fetch;
 const originalCode = process.env.NERKH_API_CODE;
+const originalRateUnit = process.env.NERKH_API_RATE_UNIT;
 const config: ChatConfig = { apiKey: "fixture", baseUrl: "https://api.gapgpt.app/v1", model: "gpt-4o-mini", secret: "s".repeat(32),
   inputUsd: 0.15, outputUsd: 0.6, tomanPerUsd: null, fxMarginPercent: 10, budgetMilli: 300000000, ipHeader: null };
 
-beforeEach(() => { process.env.NERKH_API_CODE = "test-only"; });
+beforeEach(() => {
+  process.env.NERKH_API_CODE = "test-only";
+  process.env.NERKH_API_RATE_UNIT = "rial";
+});
 afterEach(() => {
   globalThis.fetch = originalFetch;
   if (originalCode === undefined) delete process.env.NERKH_API_CODE;
   else process.env.NERKH_API_CODE = originalCode;
+  if (originalRateUnit === undefined) delete process.env.NERKH_API_RATE_UNIT;
+  else process.env.NERKH_API_RATE_UNIT = originalRateUnit;
 });
 
 test("chat reuses the catalog's cached USD rate, adds the buffer, and rounds upward", async () => {
   let calls = 0;
   globalThis.fetch = async () => {
     calls++;
-    return Response.json({ data: { prices: { USD: { current: "۱۰۰٬۰۰۰.۵" } } } });
+    return Response.json({ data: { prices: { USD: { current: "۱٬۰۰۰٬۰۰۰.۵" } } } });
   };
   await getCurrencyRates({ forceRefresh: true });
   const resolved = await Promise.all(Array.from({ length: 5 }, () => resolveChatBillingConfig(config)));
@@ -40,10 +46,16 @@ test("manual all-in rate takes precedence, even during a Nerkh outage", async ()
   assert.equal(calls, 0);
 });
 
-test("zero margin uses the live USD quote without another rial conversion", async () => {
-  globalThis.fetch = async () => Response.json({ prices: { USD: 100000 } });
+test("zero margin uses the normalized live USD quote without another conversion", async () => {
+  globalThis.fetch = async () => Response.json({ prices: { USD: 1000000 } });
   await getCurrencyRates({ forceRefresh: true });
   assert.equal((await resolveChatBillingConfig({ ...config, fxMarginPercent: 0 })).tomanPerUsd, 100000);
+});
+
+test("normalizes nerkh rial quotes to toman quotes once", async () => {
+  globalThis.fetch = async () => Response.json({ prices: { AED: 630000 } });
+  const { rates } = await getCurrencyRates({ forceRefresh: true });
+  assert.equal(rates.AED, 63000);
 });
 
 test("an AED-only response cannot enable a paid USD-billed request", async () => {

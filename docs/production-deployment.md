@@ -36,6 +36,7 @@ Set environment variables in each Liara app **before building**:
 | `CHAT_ENABLED`, `BLOG_AI_ENABLED` | `true`; copy your existing working provider configuration |
 | `AUTH_TRUSTED_IP_HEADER` | Empty until proxy header overwrite is verified |
 | `NERKH_API_CODE` | Required if any products use dynamic pricing |
+| `NERKH_API_RATE_UNIT` | `rial` for nerkh-api.ir (the service converts rates to Tomans); use `toman` only for a compatible toman-valued endpoint |
 
 Use a password manager or `openssl rand -hex 32` to generate secrets independently.
 Never use the example placeholders. Full optional provider settings are described
@@ -242,6 +243,9 @@ runs, including multiple app replicas. After a crash, a lease expires within an
 hour. Existing order-level claims still enforce payment/shipment idempotency.
 Cron requests have a 55-minute deadline; investigate long jobs rather than
 manually deleting active leases. A skipped overlapping request is safe.
+After setting `NERKH_API_RATE_UNIT=rial`, trigger one admin pricing refresh (or
+wait for the first pricing cron run) so existing dynamic products are rewritten
+from rial-based stored quotes to their correct toman prices.
 
 Smoke checks after **each** deployment:
 

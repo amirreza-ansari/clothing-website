@@ -53,9 +53,11 @@ DYNAMIC_PRICING_REFRESH_MS=300000
 ```
 
 The rate parser reads the `prices.USD` and `prices.AED` entries from the
-`/api/YOUR_API_CODE/currency/` JSON response, caches them in memory for five
-minutes by default, and refreshes dynamic products on catalog/PDP reads when
-the cache is stale.
+`/api/YOUR_API_CODE/currency/` JSON response, converts the provider's rial
+quotes to tomans once, caches them in memory for five minutes by default, and
+refreshes dynamic products on catalog/PDP reads when the cache is stale. Set
+`NERKH_API_RATE_UNIT=toman` only for a compatible endpoint that already returns
+toman quotes.
 
 The admin dashboard is available at `/admin/login`. Set `ADMIN_PASSWORD` and
 `CRON_SECRET` in `.env.local` before deploying; the cron refresh endpoint is

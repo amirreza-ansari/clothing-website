@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "deploy": "liara deploy --detach",
+    "deploy": "npx --yes @liara/cli@9.5.1 deploy --detach",
     "dev": "next dev --webpack",
     "build": "next build",
     "build:webpack": "next build --webpack",

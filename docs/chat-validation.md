@@ -22,7 +22,7 @@ The configured GapGPT key, MongoDB connection and Nerkh API were exercised again
 
 ## Before activation
 
-The live Nerkh response returned a numeric USD quote without a unit marker. The existing shared product-pricing service treats that number as tomans; official documentation/examples inspected did not establish whether it is rials or tomans. **Confirm that unit convention before relying on exact toman accounting or automatic product prices.** No guessed tenfold currency conversion was applied during this validation. Alternatively, use a verified all-in `CHAT_TOMAN_PER_USD` override for chat and review product-rate units separately. Keep the provider key credit limit as the independent spending boundary.
+The Nerkh response returns numeric USD/AED quotes in rials. The shared rate service converts them to tomans once before product pricing and chat accounting. A compatible private endpoint that already returns tomans must set `NERKH_API_RATE_UNIT=toman`; otherwise leave the production default as `rial`. Keep the provider key credit limit as the independent spending boundary.
 
 After resolving that unit check and reviewing the answers, set `CHAT_ENABLED=true` and restart/redeploy. No activation or deployment was performed by this test run.
 
