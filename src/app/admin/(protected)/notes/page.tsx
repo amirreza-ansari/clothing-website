@@ -40,12 +40,12 @@ export default async function NotesPage() {
       <p>سرویس‌های اولیه فروشگاه در این فهرست قرار دارند؛ می‌توانید آن‌ها را ویرایش یا حذف کنید و یادداشت تازه بسازید.</p>
       <p className="text-muted-foreground">اعتبار و تاریخ انقضا را در وب‌سایت هر سرویس بررسی و اینجا ثبت کنید. یادآوری‌ها فقط در این صفحه نمایش داده می‌شوند؛ موجودی و وضعیت اشتراک به‌صورت خودکار بررسی نمی‌شود.</p>
     </div>
-    <details className="admin-panel mb-6">
+    <details data-mentor="create" className="admin-panel mb-6">
       <summary className="flex cursor-pointer items-center gap-2 font-bold text-primary"><Plus className="size-5" />افزودن یادداشت</summary>
-      <ActionForm action={saveAdminNote} label="ایجاد یادداشت" className="mt-5" focusErrors><NoteFields /></ActionForm>
+      <ActionForm mentorId="note" action={saveAdminNote} label="ایجاد یادداشت" className="mt-5" focusErrors><NoteFields /></ActionForm>
     </details>
     {!notes.length ? <EmptyState text="یادداشتی ندارید؛ اولین یادداشت را اضافه کنید." /> : <div className="grid items-start gap-5 xl:grid-cols-2">
-      {notes.map((note) => <article key={note._id} className="admin-panel min-w-0">
+      {notes.map((note) => <article data-mentor-record={note._id} key={note._id} className="admin-panel min-w-0">
         <div className="flex items-start gap-3">
           <NotebookPen className="mt-1 size-5 shrink-0 text-primary" />
           <h2 className="min-w-0 flex-1 break-words font-bold">{note.title}</h2>
@@ -58,11 +58,11 @@ export default async function NotesPage() {
           <div className="flex flex-wrap gap-2"><dt>تمدید / انقضا:</dt><dd>{note.renewalDate ? displayDate(note.renewalDate) : "تعیین نشده"}</dd></div>
           <div className="flex flex-wrap gap-2"><dt>آخرین بررسی:</dt><dd>{note.lastCheckedAt ? note.lastCheckedAt.toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" }) : "هنوز بررسی نشده"}</dd></div>
         </dl>
-        {!note.completed && <ActionForm action={checkAdminNote} label="بررسی شد؛ یادآوری هفته آینده"><input type="hidden" name="id" value={note._id} /></ActionForm>}
+        {!note.completed && <ActionForm mentorId="note-check" action={checkAdminNote} label="بررسی شد؛ یادآوری هفته آینده"><input type="hidden" name="id" value={note._id} /></ActionForm>}
         <details className="mt-5 border-t border-border pt-4" key={`${note._id}-${note.updatedAt?.toISOString()}`}>
           <summary className="cursor-pointer text-sm font-bold">ویرایش یادداشت</summary>
-          <ActionForm action={saveAdminNote} className="mt-4" focusErrors><NoteFields note={note} /></ActionForm>
-          <ActionForm action={deleteAdminNote} label="حذف یادداشت" confirm="این یادداشت حذف شود؟" className="mt-4"><input type="hidden" name="id" value={note._id} /></ActionForm>
+          <ActionForm mentorId="note" action={saveAdminNote} className="mt-4" focusErrors><NoteFields note={note} /></ActionForm>
+          <ActionForm mentorId="note-delete" action={deleteAdminNote} label="حذف یادداشت" confirm="این یادداشت حذف شود؟" className="mt-4"><input type="hidden" name="id" value={note._id} /></ActionForm>
         </details>
       </article>)}
     </div>}

@@ -1,0 +1,37 @@
+.admin-mentor-popover.driver-popover {
+  font-family: inherit; direction: rtl; text-align: right;
+  background: var(--card); color: var(--foreground); border: 1px solid var(--border);
+  border-radius: 16px; padding: 20px; width: min(360px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px); max-height: 65dvh; overflow-y: auto;
+}
+.admin-mentor-popover .driver-popover-title { font-size: 16px; line-height: 1.8; padding-left: 22px; }
+.admin-mentor-popover .driver-popover-description { font-size: 13px; line-height: 2; white-space: pre-line; }
+.admin-mentor-popover .driver-popover-close-btn { left: 8px; right: auto; color: var(--muted-foreground); }
+.admin-mentor-popover .driver-popover-footer { flex-direction: column; align-items: stretch; gap: 10px; }
+.admin-mentor-popover .mentor-progress, .admin-mentor-popover .mentor-hint { font-size: 12px; line-height: 1.9; color: var(--muted-foreground); }
+.admin-mentor-popover .mentor-hint { margin-top: 10px; }
+.admin-mentor-popover .mentor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-mentor-popover .mentor-actions button {
+  font-family: inherit; border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+  border-radius: 9px; min-height: 42px; padding: 8px 12px; font-size: 12px; text-shadow: none; cursor: pointer;
+}
+.admin-mentor-popover .mentor-actions button:first-child { background: var(--primary); color: var(--primary-foreground); }
+.admin-mentor-popover button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.admin-mentor-popover .driver-popover-arrow { display: none; }
+@media (prefers-reduced-motion: reduce) { .driver-overlay, .driver-popover { animation: none !important; transition: none !important; } }
+
+/* Reserve a separate area for instructions so no task control is obscured. */
+.admin-mentor-popover.driver-popover {
+  left: 12px !important; right: 12px !important; top: auto !important; bottom: 12px !important;
+  width: calc(100vw - 24px); max-width: none; max-height: 44dvh; min-width: 0;
+}
+.mentor-layout-active .admin-workspace {
+  height: 52dvh; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+}
+@media (min-width: 1280px) {
+  .mentor-layout-active .admin-workspace { height: auto; min-height: 100dvh; overflow: visible; margin-left: 390px; }
+  .admin-mentor-popover.driver-popover {
+    width: 360px; right: auto !important; top: 24px !important; bottom: auto !important;
+    max-height: calc(100dvh - 48px);
+  }
+}

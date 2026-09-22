@@ -17,7 +17,7 @@ export default async function Page({
   return (
     <>
       <BlogNav />
-      <h1 className="mb-6 text-2xl font-black">ویرایش مقاله</h1>
+      <h1 data-mentor="page-heading" className="mb-6 text-2xl font-black">ویرایش مقاله</h1>
       {review && (
         <aside className="mb-6 space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-5 text-sm leading-7" aria-label="بازبینی مقاله هوش مصنوعی">
           <h2 className="font-bold">بازبینی مقاله هوش مصنوعی</h2>

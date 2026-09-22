@@ -16,7 +16,7 @@ export default async function Page() {
   return (
     <>
       <BlogNav />
-      <h1 className="mb-6 text-2xl font-black">چیدمان و تنظیمات وبلاگ</h1>
+      <h1 data-mentor="page-heading" className="mb-6 text-2xl font-black">چیدمان و تنظیمات وبلاگ</h1>
       <BlogSettingsForm
         settings={settings}
         posts={posts.map((p) => ({

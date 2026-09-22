@@ -12,7 +12,7 @@ export default function BlogSettingsForm({
 }) {
   const [value, setValue] = useState(settings);
   return (
-    <ActionForm action={saveBlogSettings}>
+    <ActionForm mentorId="blog-settings" action={saveBlogSettings}>
       <input type="hidden" name="payload" value={JSON.stringify(value)} />
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-4 rounded-2xl border border-border bg-card p-6">

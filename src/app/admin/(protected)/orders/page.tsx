@@ -81,7 +81,7 @@ export default async function OrdersPage({
       {!orders.length && <EmptyState text="سفارشی با این مشخصات پیدا نشد." />}
       <div className="space-y-4">
         {orders.map((order) => (
-          <details
+          <details data-mentor-record={String(order._id)}
             key={`${order._id}-${order.updatedAt}`}
             className="admin-panel group"
           >
@@ -173,7 +173,7 @@ export default async function OrdersPage({
                 )}
                 {order.paymentStatus === "paid" &&
                 order.status !== "canceled" ? (
-                  <ActionForm action={updateOrder} className="mt-5">
+                  <ActionForm mentorId="order" action={updateOrder} className="mt-5">
                     <input type="hidden" name="id" value={String(order._id)} />
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Field label="وضعیت ارسال">

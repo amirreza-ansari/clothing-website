@@ -35,7 +35,7 @@ export default async function Page({
   return (
     <>
       <BlogNav />
-      <h1 className="mb-6 text-2xl font-black">دیدگاه‌های وبلاگ</h1>
+      <h1 data-mentor="page-heading" className="mb-6 text-2xl font-black">دیدگاه‌های وبلاگ</h1>
       <nav className="mb-6 flex gap-3">
         {[
           ["pending", "در انتظار بررسی"],
@@ -53,7 +53,7 @@ export default async function Page({
       </nav>
       <div className="space-y-5">
         {rows.map((row) => (
-          <article
+          <article data-mentor-record={String(row._id)}
             key={String(row._id)}
             className="rounded-2xl border border-border bg-card p-5"
           >
@@ -75,7 +75,7 @@ export default async function Page({
             <p className="my-4 whitespace-pre-wrap text-sm leading-8">
               {String(row.text)}
             </p>
-            <ActionForm action={moderateBlogComment}>
+            <ActionForm mentorId="blog-comment" action={moderateBlogComment}>
               <input type="hidden" name="id" value={String(row._id)} />
               <label className="block text-xs">
                 وضعیت
@@ -97,7 +97,7 @@ export default async function Page({
             </ActionForm>
             <div className="mt-4">
               <ActionForm
-                action={moderateBlogComment}
+                mentorId="blog-comment" action={moderateBlogComment}
                 label="حذف دیدگاه"
                 confirm="این دیدگاه برای همیشه حذف شود؟"
               >

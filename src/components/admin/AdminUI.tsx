@@ -12,7 +12,7 @@ export function PageHeading({
   return (
     <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+        <h1 data-mentor="page-heading" className="text-2xl font-extrabold tracking-tight sm:text-3xl">
           {title}
         </h1>
         <p className="mt-2 text-sm leading-7 text-muted-foreground">
@@ -41,7 +41,7 @@ export function SearchFilter({
   options?: { value: string; label: string }[];
 }) {
   return (
-    <form className="admin-panel mb-5 flex flex-col gap-3 sm:flex-row">
+    <form data-mentor="search" className="admin-panel mb-5 flex flex-col gap-3 sm:flex-row">
       <div className="relative flex-1">
         <Search className="absolute right-3 top-3.5 size-4 text-muted-foreground" />
         <input

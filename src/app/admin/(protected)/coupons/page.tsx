@@ -16,7 +16,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
   ]);
   return <>
     <PageHeading title="تخفیف‌ها" description="کد تخفیف درصدی یا مبلغ ثابت بسازید، زمان اعتبار را تعیین کنید و هر زمان خواستید آن را غیرفعال کنید." />
-    <details className="admin-panel mb-6" open={!total && !q && !status}>
+    <details data-mentor="create" className="admin-panel mb-6" open={!total && !q && !status}>
       <summary className="cursor-pointer text-base font-bold">ساخت کد تخفیف</summary>
       <div className="mt-5"><CouponForm /></div>
     </details>
@@ -24,7 +24,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
     {!coupons.length && <EmptyState text="کد تخفیفی برای نمایش وجود ندارد." />}
     <div className="space-y-4">{coupons.map((coupon) => {
       const label = !coupon.isActive ? "غیرفعال" : coupon.expiresAt && coupon.expiresAt <= now ? "منقضی‌شده" : coupon.startsAt && coupon.startsAt > now ? "زمان‌بندی‌شده" : "فعال";
-      return <details key={`${coupon._id}-${coupon.updatedAt.toISOString()}`} className="admin-panel">
+      return <details data-mentor-record={String(coupon._id)} key={`${coupon._id}-${coupon.updatedAt.toISOString()}`} className="admin-panel">
         <summary className="flex cursor-pointer flex-wrap items-center gap-4">
           <bdi className="font-bold text-primary">{coupon.code}</bdi>
           <span className="text-sm">{coupon.kind === "percent" ? `${coupon.value.toLocaleString("fa-IR")}٪` : formatToman(coupon.value)}</span>

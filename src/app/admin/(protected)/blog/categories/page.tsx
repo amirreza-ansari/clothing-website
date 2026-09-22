@@ -7,11 +7,11 @@ export default async function Page() {
   return (
     <>
       <BlogNav />
-      <h1 className="mb-6 text-2xl font-black">دسته‌بندی‌های وبلاگ</h1>
+      <h1 data-mentor="page-heading" className="mb-6 text-2xl font-black">دسته‌بندی‌های وبلاگ</h1>
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl border border-border bg-card p-6">
+        <section data-mentor="create" className="rounded-2xl border border-border bg-card p-6">
           <h2 className="mb-4 font-bold">دسته جدید</h2>
-          <ActionForm action={saveBlogCategory} label="افزودن دسته">
+          <ActionForm mentorId="blog-category" action={saveBlogCategory} label="افزودن دسته">
             <label className="block text-xs">
               نام دسته
               <input name="name" required maxLength={100} />
@@ -24,11 +24,11 @@ export default async function Page() {
         </section>
         <div className="space-y-4">
           {categories.map((c) => (
-            <section
+            <section data-mentor-record={c.id}
               key={c.id}
               className="space-y-4 rounded-2xl border border-border bg-card p-5"
             >
-              <ActionForm action={saveBlogCategory}>
+              <ActionForm mentorId="blog-category" action={saveBlogCategory}>
                 <input type="hidden" name="id" value={c.id} />
                 <label className="block text-xs">
                   نام دسته
@@ -40,7 +40,7 @@ export default async function Page() {
                 </label>
               </ActionForm>
               <ActionForm
-                action={saveBlogCategory}
+                mentorId="blog-category" action={saveBlogCategory}
                 label="حذف دسته"
                 confirm="دسته‌بندی حذف شود؟"
               >

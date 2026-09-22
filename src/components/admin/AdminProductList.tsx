@@ -65,7 +65,7 @@ export function AdminProductList({
 
       <div className="grid gap-3 lg:hidden">
         {products.map((product, index) => (
-          <article key={product._id} className="admin-panel">
+          <article data-mentor-record={product._id} key={product._id} className="admin-panel">
             <p className="mb-3 text-xs font-bold text-muted-foreground">
               ردیف {(startIndex + index + 1).toLocaleString("fa-IR")}
             </p>
@@ -146,7 +146,7 @@ export function AdminProductList({
           </thead>
           <tbody>
             {products.map((product, index) => (
-              <tr
+              <tr data-mentor-record={product._id}
                 key={product._id}
                 className="border-b border-border last:border-0"
               >

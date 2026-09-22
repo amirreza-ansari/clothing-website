@@ -14,6 +14,7 @@ import type {
   AdminPricingStatus,
   AdminProductFormInitial,
 } from "@/types/admin";
+import { mentorAuthRequired, mentorSuccess } from "@/lib/mentor/events";
 import { formatToman } from "@/lib/format";
 import { calculateDynamicPrice, calculateFinalPrice, roundProductPrice } from "@/lib/price-rounding";
 import { Button } from "@/components/ui/button";
@@ -233,6 +234,7 @@ export function ProductForm({
         body: JSON.stringify({ ...(mode === "import" ? { url: aiProductUrl.trim() } : { mode, description }), ...(savedId ? { productId: savedId } : {}) }),
       });
       const data = await response.json() as ProductAiResult & Partial<ProductPageImportResult> & { error?: string };
+      if (response.status === 401) mentorAuthRequired();
       if (!response.ok) throw new Error(data.error || "تکمیل هوشمند انجام نشد.");
       if (!data.fields || !Array.isArray(data.warnings) || (mode === "slug" && !data.fields.slug))
         throw new Error("پاسخ هوش مصنوعی معتبر نبود. دوباره تلاش کنید.");
@@ -260,6 +262,7 @@ export function ProductForm({
         if (mode === "import") {
           setAiImageSearch(null);
           await copyPageImages(data.images!.filter((url) => productImageSourceUrl(url)).slice(0, 20), controller);
+          if (!controller.signal.aborted) mentorSuccess("product-import", formRef.current);
           return;
         }
         const imageDescription = [data.fields.name, data.fields.brand, data.fields.slug].filter(Boolean).join(" · ").slice(0, 1000);
@@ -268,6 +271,7 @@ export function ProductForm({
         setAiNotice(findImages
           ? "اطلاعات پیشنهادی وارد فرم شد. تصاویر محصول هم جستجو می‌شوند؛ عکس‌های مناسب را انتخاب کنید، اطلاعات و رنگ‌ها را بررسی کنید و سپس محصول را ذخیره کنید."
           : "اطلاعات پیشنهادی وارد فرم شد. اطلاعات و رنگ‌ها را بررسی کنید و سپس محصول را ذخیره کنید.");
+        mentorSuccess("product-ai", formRef.current);
       }
     } catch (error) {
       if (!controller.signal.aborted) setAiError(error instanceof Error && error.name === "TimeoutError"
@@ -392,11 +396,13 @@ export function ProductForm({
       const data = (await response.json().catch(() => ({}))) as { error?: string; product?: { _id: string; updatedAt: string } };
 
       if (!response.ok) {
+        if (response.status === 401) mentorAuthRequired();
         setError(data.error ?? "خطایی هنگام ذخیره محصول رخ داد.");
         return;
       }
 
       if (!data.product) throw new Error("Missing saved product");
+      mentorSuccess("product", formRef.current);
       setSavedId(data.product._id);
       // Keep the current route tree while generation runs. A reload of this
       // recovery URL redirects to the saved product rather than creating again.
@@ -436,7 +442,7 @@ export function ProductForm({
     state.pricingMode === "fixed" ? state.fixedPrice !== "" : Boolean(state.foreignPrice)].filter(Boolean).length;
   const inputClass = "w-full rounded-lg border border-input bg-card px-3 py-2.5 text-base";
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="space-y-6 pb-8 text-right">
+    <form data-mentor-form="product" data-mentor-record={initial?._id} ref={formRef} onSubmit={handleSubmit} className="space-y-6 pb-8 text-right">
       <div className="overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-l from-primary/10 via-card to-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-lg font-black">{state.name || "محصول بعدی فروشگاه شما"}</p><p className="mt-2 text-sm text-muted-foreground">از انتخاب دسته‌بندی تا رنگ و ویژگی‌ها؛ همه‌چیز در یک صفحه.</p></div><span className="flex items-center gap-2 rounded-full bg-card px-4 py-2 text-sm text-primary"><CheckCircle2 className="size-4" />{completed.toLocaleString("fa-IR")} از ۴ بخش تکمیل شده</span></div>
         <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-primary/10"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${completed * 25}%` }} /></div>
@@ -454,7 +460,7 @@ export function ProductForm({
         </div>
       ) : null}
 
-      <Card className="border-primary/25 bg-primary/5">
+      <Card data-mentor="product-ai" className="border-primary/25 bg-primary/5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Sparkles className="size-5 text-primary" />تکمیل محصول با هوش مصنوعی</CardTitle>
           <CardDescription>نشانی صفحه محصول را وارد کنید تا مشخصات و تصاویر آن دریافت شود، یا محصول را توضیح دهید.</CardDescription>
@@ -530,6 +536,7 @@ export function ProductForm({
           <CardDescription>نام، اسلاگ، برند و دسته‌بندی محصول را مشخص کنید.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5 sm:grid-cols-2">
+          <div data-mentor="product-identity" className="grid gap-5 sm:col-span-2 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="name">نام محصول</Label>
             <Input
@@ -562,10 +569,11 @@ export function ProductForm({
             <p className="text-xs text-muted-foreground">برای ساخت اسلاگ، ابتدا نام محصول را بنویسید.</p>
           </div>
 
+          </div>
           <div className="space-y-2">
             <Label htmlFor="categoryId">دسته‌بندی</Label>
             <select
-              id="categoryId"
+              data-mentor="product-category" data-mentor-available={categories.length > 0} id="categoryId"
               className={inputClass}
               value={state.categoryId}
               onChange={(event) => {
@@ -582,11 +590,11 @@ export function ProductForm({
               ))}
             </select>
           </div>
-          <div className="sm:col-span-2"><BrandPicker brands={availableBrands} value={state.brand} onChange={(brand) => updateField("brand", brand)} /></div>
+          <div data-mentor="product-brand" data-mentor-available={availableBrands.length > 0} className="sm:col-span-2"><BrandPicker brands={availableBrands} value={state.brand} onChange={(brand) => updateField("brand", brand)} /></div>
         </CardContent>
       </Card>
 
-      <Card id="product-pricing" className="scroll-mt-6">
+      <Card data-mentor="product-pricing" id="product-pricing" className="scroll-mt-6">
         <CardHeader>
           <CardTitle>قیمت‌گذاری</CardTitle>
           <CardDescription>
@@ -732,7 +740,7 @@ export function ProductForm({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card data-mentor="product-stock">
         <CardHeader>
           <CardTitle>فروش و موجودی</CardTitle>
           <CardDescription>تخفیف، موجودی، گارانتی و امتیاز محصول.</CardDescription>
@@ -794,7 +802,7 @@ export function ProductForm({
         </CardContent>
       </Card>
 
-      <Card id="product-features" className="scroll-mt-6 lg:col-span-2">
+      <Card data-mentor="product-features" data-mentor-valid={laptopSpecs || state.attributes.length > 0} id="product-features" className="scroll-mt-6 lg:col-span-2">
         <CardHeader>
           <CardTitle>ویژگی‌های محصول</CardTitle>
           <CardDescription>هر نوع محصول را با ویژگی‌های دلخواه معرفی کنید. یک الگو انتخاب کنید یا ویژگی‌ها را خودتان بسازید.</CardDescription>
@@ -871,7 +879,7 @@ export function ProductForm({
         </CardContent>
       </Card>
 
-      <Card id="product-images" className="scroll-mt-6 lg:col-span-2">
+      <Card data-mentor="product-images" data-mentor-valid={state.images.length > 0 && !imagesUploading} id="product-images" className="scroll-mt-6 lg:col-span-2">
         <CardHeader>
           <CardTitle>تصاویر محصول</CardTitle>
           <CardDescription>
@@ -888,7 +896,7 @@ export function ProductForm({
         </CardContent>
       </Card>
 
-      <Card id="product-colors" className="scroll-mt-6 lg:col-span-2">
+      <Card data-mentor="product-colors" id="product-colors" className="scroll-mt-6 lg:col-span-2">
         <CardHeader>
           <CardTitle>رنگ‌ها و نشان‌ها</CardTitle>
           <CardDescription>رنگ واقعی محصول را از تصویر بردارید یا با انتخاب‌گر رنگ اضافه کنید.</CardDescription>
@@ -921,7 +929,7 @@ export function ProductForm({
       </fieldset>
       <ProductBlogGenerator productId={savedId} disabled={submitting || imagesUploading || Boolean(aiBusy)}
         onSave={saveProduct} onBusyChange={setGenerationBusy} />
-      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border bg-card/95 p-4 shadow-xl backdrop-blur">
+      <div data-mentor="product-save" className="sticky bottom-3 z-20 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border bg-card/95 p-4 shadow-xl backdrop-blur">
         <div className="me-auto hidden sm:block"><p className="text-sm font-bold">{state.name || "محصول جدید"}</p><p className="mt-1 text-xs text-muted-foreground">{previewFinalPrice !== null ? formatToman(previewFinalPrice) : "اطلاعات را تکمیل و ذخیره کنید"}</p></div>
         <Button
           type="button"

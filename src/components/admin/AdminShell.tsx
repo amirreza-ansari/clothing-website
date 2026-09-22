@@ -26,7 +26,9 @@ import {
 import { adminLogout } from "@/app/admin/actions";
 import ThemeToggle from "@/components/landing/ThemeToggle";
 import BrandLogo from "@/components/brand/BrandLogo";
+import MentorProvider, { MentorHelp } from "./mentor/MentorProvider";
 const links = [
+  { href: "/admin/learn", label: "مرکز آموزش", icon: BookOpen },
   { href: "/admin/overview", label: "نمای کلی", icon: LayoutDashboard },
   { href: "/admin/products", label: "محصولات", icon: Package },
   { href: "/admin/brands", label: "برندها", icon: Tags },
@@ -102,7 +104,7 @@ export default function AdminShell({
     </div>
   );
   return (
-    <div className="admin-workspace min-h-screen bg-background" dir="rtl">
+    <MentorProvider><div className="admin-workspace min-h-screen bg-background" dir="rtl">
       <a
         href="#admin-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:z-[100] focus:bg-card focus:p-3"
@@ -161,6 +163,7 @@ export default function AdminShell({
                 مشاهده سایت
                 <ArrowUpLeft className="size-4" />
               </Link>
+              <MentorHelp />
               <ThemeToggle />
               <span
                 className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary"
@@ -181,6 +184,6 @@ export default function AdminShell({
           لپ ایران · فضای مدیریت فروشگاه
         </footer>
       </div>
-    </div>
+    </div></MentorProvider>
   );
 }

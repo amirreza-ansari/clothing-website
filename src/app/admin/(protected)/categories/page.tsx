@@ -115,14 +115,14 @@ export default async function CategoriesPage() {
           <Badge>{categories.length.toLocaleString("fa-IR")} دسته‌بندی</Badge>
         }
       />
-      <details className="admin-panel mb-6">
+      <details data-mentor="create" className="admin-panel mb-6">
         <summary className="flex items-center gap-2 font-bold text-primary">
           <Plus className="size-5" />
           افزودن دسته‌بندی جدید
           <ChevronDown className="mr-auto size-4" />
         </summary>
         <ActionForm
-          action={saveCategory}
+          mentorId="category" action={saveCategory}
           label="ایجاد دسته‌بندی"
           className="mt-6"
         >
@@ -134,7 +134,7 @@ export default async function CategoriesPage() {
       ) : (
         <div className="grid items-start gap-4 xl:grid-cols-2">
           {categories.map((category) => (
-            <details
+            <details data-mentor-record={String(category._id)}
               key={`${category._id}-${category.updatedAt}`}
               className="admin-panel group"
             >
@@ -175,11 +175,11 @@ export default async function CategoriesPage() {
                 >
                   مشاهده صفحه دسته‌بندی ↗
                 </Link>
-                <ActionForm action={saveCategory}>
+                <ActionForm mentorId="category" action={saveCategory}>
                   {fields(category)}
                 </ActionForm>
                 <ActionForm
-                  action={deleteCategory}
+                  mentorId="category-delete" action={deleteCategory}
                   label="حذف دسته‌بندی"
                   confirm="این دسته‌بندی حذف شود؟"
                   className="mt-4"

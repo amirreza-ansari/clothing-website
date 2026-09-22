@@ -31,10 +31,10 @@ export default function SettingsForm({ content }: { content: SiteContent }) {
     { key: "description", label: "معرفی فروشگاه و توضیحات سئو" },
   ] as const;
   return (
-    <ActionForm action={saveSiteContent} className="admin-panel">
+    <ActionForm mentorId="settings" action={saveSiteContent} className="admin-panel">
       <input type="hidden" name="scope" value="settings" />
       <input type="hidden" name="payload" value={JSON.stringify(value)} />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div data-mentor="settings-identity" className="grid gap-5 sm:grid-cols-2">
         {fields.map(({ key, label }) => (
           <Field key={key} label={label}>
             <input
@@ -49,7 +49,7 @@ export default function SettingsForm({ content }: { content: SiteContent }) {
           </Field>
         ))}
       </div>
-      <div className="rounded-2xl border border-primary/15 bg-primary/5 p-4">
+      <div data-mentor="settings-enamad" className="rounded-2xl border border-primary/15 bg-primary/5 p-4">
         <h2 className="font-bold text-foreground">نماد اعتماد الکترونیکی</h2>
         <p id="enamad-filename-help" className="mt-2 text-xs leading-6 text-muted-foreground">
           نام فایل اعلام‌شده توسط اینماد را همراه پسوند وارد کنید؛ برای نمونه 232474.txt.
@@ -103,7 +103,7 @@ export default function SettingsForm({ content }: { content: SiteContent }) {
           </p>
         )}
       </div>
-      <div className="rounded-2xl border border-primary/15 bg-primary/5 p-4">
+      <div data-mentor="settings-images" className="rounded-2xl border border-primary/15 bg-primary/5 p-4">
         <h2 className="font-bold text-foreground">بهینه‌سازی تصاویر آپلودی</h2>
         <p className="mt-2 text-xs leading-6 text-muted-foreground">
           تصاویر جدید پیش از ذخیره در فضای ابری کوچک می‌شوند و نسبت تصویر حفظ می‌شود.

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUp,
   ArrowDown,
@@ -17,6 +17,7 @@ import {
   Tags,
 } from "lucide-react";
 import type { SiteContent } from "@/types/site-content";
+import { MENTOR_PREPARE, MENTOR_READY } from "@/lib/mentor/events";
 import ActionForm from "@/components/admin/ActionForm";
 import { Field } from "@/components/admin/AdminUI";
 import MediaUpload from "@/components/admin/MediaUpload";
@@ -44,6 +45,15 @@ const tabs = [
 ] as const;
 export default function ContentEditor({ content }: { content: SiteContent }) {
   const [tab, setTab] = useState<Scope>("sections");
+  useEffect(() => {
+    const prepare = (event: Event) => {
+      const requested = (event as CustomEvent<{ tab: string }>).detail.tab;
+      if (tabs.some((item) => item.id === requested)) setTab(requested as Scope);
+    };
+    window.addEventListener(MENTOR_PREPARE, prepare);
+    window.dispatchEvent(new Event(MENTOR_READY));
+    return () => window.removeEventListener(MENTOR_PREPARE, prepare);
+  }, []);
   return (
     <div>
       <div
@@ -173,7 +183,7 @@ function SectionEditor({
       setContent((c) => ({ ...c, [scope]: [...c[scope], templates[scope]] }));
   }
   return (
-    <ActionForm action={saveSiteContent} label="ذخیره و انتشار تغییرات">
+    <ActionForm mentorId={`content-${scope}`} action={saveSiteContent} label="ذخیره و انتشار تغییرات">
       <input type="hidden" name="scope" value={scope} />
       <input type="hidden" name="payload" value={JSON.stringify(rows)} />
       <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-xs leading-6 text-muted-foreground">

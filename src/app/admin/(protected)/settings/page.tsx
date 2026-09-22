@@ -30,7 +30,7 @@ export default async function SettingsPage() {
       />
       <SettingsForm content={content} />
       <ChatUsagePanel />
-      <section className="admin-panel mt-6">
+      <section data-mentor="settings-connections" className="admin-panel mt-6">
         <h2 className="mb-4 flex items-center gap-2 font-bold">
           <ShieldCheck className="size-5 text-primary" />
           پیکربندی سرویس‌ها

@@ -86,3 +86,6 @@ Desktop.ini
 !/.npmrc
 /yarn.lock
 /pnpm-lock.yaml
+
+# Isolated admin mentor browser server
+/.next-mentor/

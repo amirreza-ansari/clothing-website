@@ -7,6 +7,7 @@ import {
   useEffect,
   useRef,
 } from "react";
+import { mentorAuthRequired, mentorSuccess } from "@/lib/mentor/events";
 const BusyContext = createContext(false);
 export function useActionFormBusy() {
   return useContext(BusyContext);
@@ -26,6 +27,10 @@ export default function ActionForm({
   blockedMessage,
   focusErrors = false,
   additionalActions,
+  mentorId,
+  mentorRecord,
+  mentorDirty,
+  onSuccess,
 }: {
   action: (state: ActionResult, data: FormData) => Promise<ActionResult>;
   children?: React.ReactNode;
@@ -36,9 +41,23 @@ export default function ActionForm({
   blockedMessage?: string;
   focusErrors?: boolean;
   additionalActions?: React.ReactNode;
+  mentorId?: string;
+  mentorRecord?: string;
+  mentorDirty?: boolean;
+  onSuccess?: (result: ActionResult) => void;
 }) {
   const [uploads, setUploads] = useState(0);
-  const [state, formAction, pending] = useActionState(action, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, formAction, pending] = useActionState(async (previous: ActionResult, data: FormData) => {
+    const submittedForm = formRef.current;
+    const result = await action(previous, data);
+    if (result.error === "برای ادامه وارد حساب مدیریت شوید.") mentorAuthRequired();
+    if (result.success && !result.error) {
+      if (mentorId) mentorSuccess(mentorId, submittedForm);
+      onSuccess?.(result);
+    }
+    return result;
+  }, {});
   const errorRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (focusErrors && state.error && !pending) errorRef.current?.focus();
@@ -49,6 +68,10 @@ export default function ActionForm({
         value={(busy) => setUploads((n) => Math.max(0, n + (busy ? 1 : -1)))}
       >
         <form
+          ref={formRef}
+          data-mentor-form={mentorId}
+          data-mentor-record={mentorRecord}
+          data-mentor-dirty={mentorDirty}
           action={formAction}
           className={className}
           onSubmit={(e) => {

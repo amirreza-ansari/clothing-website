@@ -70,7 +70,7 @@ export default async function ReviewsPage({
             (p) => String(p._id) === String(review.productId),
           );
           return (
-            <article key={String(review._id)} className="admin-panel">
+            <article data-mentor-record={String(review._id)} key={String(review._id)} className="admin-panel">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-sm font-bold">
                   {users.find((u) => String(u._id) === String(review.userId))
@@ -101,7 +101,7 @@ export default async function ReviewsPage({
               </p>
               <div className="flex flex-wrap gap-3">
                 <ActionForm
-                  action={moderateReview}
+                  mentorId="review" action={moderateReview}
                   label={review.isApproved ? "لغو تأیید" : "تأیید و نمایش"}
                 >
                   <input type="hidden" name="id" value={String(review._id)} />
@@ -111,12 +111,12 @@ export default async function ReviewsPage({
                     value={review.isApproved ? "reject" : "approve"}
                   />
                 </ActionForm>
-                {!review.isApproved && !review.isRejected && <ActionForm action={moderateReview} label="رد دیدگاه">
+                {!review.isApproved && !review.isRejected && <ActionForm mentorId="review" action={moderateReview} label="رد دیدگاه">
                   <input type="hidden" name="id" value={String(review._id)} />
                   <input type="hidden" name="operation" value="reject" />
                 </ActionForm>}
                 <ActionForm
-                  action={moderateReview}
+                  mentorId="review" action={moderateReview}
                   label="حذف"
                   confirm="دیدگاه حذف شود؟ امکان ثبت دوباره برای این کاربر باز نخواهد شد."
                 >

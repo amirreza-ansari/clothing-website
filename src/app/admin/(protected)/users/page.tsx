@@ -77,7 +77,7 @@ export default async function UsersPage({
       {!users.length && <EmptyState text="مشتری‌ای با این مشخصات پیدا نشد." />}
       <div className="grid items-start gap-4 xl:grid-cols-2">
         {users.map((user) => (
-          <details
+          <details data-mentor-record={String(user._id)}
             key={`${user._id}-${user.isBlocked}`}
             className="admin-panel group"
           >
@@ -112,7 +112,7 @@ export default async function UsersPage({
                 </p>
               </div>
             </div>
-            <ActionForm action={saveCustomer} className="mt-5">
+            <ActionForm mentorId="customer" action={saveCustomer} className="mt-5">
               <input type="hidden" name="id" value={String(user._id)} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="نام و نام خانوادگی">

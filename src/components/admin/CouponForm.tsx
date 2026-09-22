@@ -21,7 +21,7 @@ export default function CouponForm({ coupon }: { coupon?: CouponInput }) {
     name, value: values[name], onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setValues((previous) => ({ ...previous, [name]: event.target.value })),
   });
   return (
-    <ActionForm action={saveCoupon} label={coupon ? "ذخیره تخفیف" : "ساخت کد تخفیف"}>
+    <ActionForm mentorId="coupon" action={saveCoupon} label={coupon ? "ذخیره تخفیف" : "ساخت کد تخفیف"}>
       {coupon && <input type="hidden" name="id" value={coupon.id} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="کد تخفیف"><input {...field("code")} dir="ltr" required minLength={3} maxLength={40} placeholder="LAPIRAN10" /></Field>

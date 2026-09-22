@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AdminPricingStatus } from "@/types/admin";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+import { mentorAuthRequired, mentorSuccess } from "@/lib/mentor/events";
 
 function formatRate(rate: number | null): string {
   return rate === null ? "—" : rate.toLocaleString("fa-IR");
@@ -12,6 +14,7 @@ function formatRate(rate: number | null): string {
 
 export function PricingStatus() {
   const router = useRouter();
+  const refreshRef = useRef<HTMLButtonElement>(null);
   const [status, setStatus] = useState<AdminPricingStatus | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,6 +23,7 @@ export function PricingStatus() {
     try {
       const response = await fetch("/api/admin/pricing", { cache: "no-store" });
       const data = (await response.json()) as AdminPricingStatus;
+      if (response.status === 401) mentorAuthRequired();
       if (!response.ok) throw new Error();
       setStatus(data);
       setError(null);
@@ -34,7 +38,8 @@ export function PricingStatus() {
     fetch("/api/admin/pricing", { cache: "no-store" })
       .then(async (response) => {
         const data = (await response.json()) as AdminPricingStatus;
-        if (!response.ok) throw new Error();
+        if (response.status === 401) mentorAuthRequired();
+      if (!response.ok) throw new Error();
         return data;
       })
       .then((data) => {
@@ -58,7 +63,9 @@ export function PricingStatus() {
 
     try {
       const response = await fetch("/api/admin/pricing", { method: "POST" });
+      if (response.status === 401) mentorAuthRequired();
       if (!response.ok) throw new Error();
+      mentorSuccess("pricing", refreshRef.current);
       await loadStatus();
       router.refresh();
     } catch {
@@ -69,7 +76,7 @@ export function PricingStatus() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div data-mentor="pricing" className="grid gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle>نرخ‌های لحظه‌ای nerkh-api.ir</CardTitle>
@@ -132,7 +139,7 @@ export function PricingStatus() {
             </div>
           ) : null}
 
-          <Button onClick={refreshPrices} disabled={refreshing} className="w-full">
+          <Button ref={refreshRef} data-mentor="pricing-refresh" onClick={refreshPrices} disabled={refreshing} className="w-full">
             {refreshing ? "در حال به‌روزرسانی..." : "به‌روزرسانی نرخ و قیمت‌ها"}
           </Button>
         </CardContent>

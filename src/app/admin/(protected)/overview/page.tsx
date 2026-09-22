@@ -206,7 +206,7 @@ export default async function OverviewPage() {
         ))}
       </div>
       <div className="mb-6 grid gap-5 xl:grid-cols-[1.7fr_1fr]">
-        <section className="admin-panel min-w-0">
+        <section data-mentor="overview-sales" className="admin-panel min-w-0">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-bold">روند فروش</h2>
@@ -271,6 +271,7 @@ export default async function OverviewPage() {
             ].map(({ href, title, text, icon: Icon }) => (
               <Link
                 key={href}
+                data-mentor={href.startsWith("/admin/reviews") ? "overview-reviews" : undefined}
                 href={href}
                 className="flex items-center gap-3 rounded-2xl border border-border/70 p-3 transition-colors hover:bg-muted"
               >
@@ -290,7 +291,7 @@ export default async function OverviewPage() {
         </section>
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[1.7fr_1fr]">
-        <section className="admin-panel">
+        <section data-mentor="overview-orders" className="admin-panel">
           <div className="mb-5 flex justify-between">
             <h2 className="font-bold">آخرین سفارش‌ها</h2>
             <Link href="/admin/orders" className="text-xs text-primary">
@@ -352,7 +353,7 @@ export default async function OverviewPage() {
             </p>
           )}
         </section>
-        <section className="admin-panel">
+        <section data-mentor="overview-stock" className="admin-panel">
           <h2 className="flex items-center gap-2 font-bold">
             <CircleAlert className="size-5 text-orange-500" />
             نیاز به توجه

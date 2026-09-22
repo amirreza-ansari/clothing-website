@@ -65,7 +65,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-black text-foreground">ویرایش محصول</h1>
+          <h1 data-mentor="page-heading" className="text-2xl font-black text-foreground">ویرایش محصول</h1>
           <p className="mt-1 text-sm text-muted-foreground">{product.name}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

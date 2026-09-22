@@ -10,6 +10,7 @@ if (process.env.LIARA_ENDPOINT && process.env.LIARA_BUCKET_NAME) {
 }
 const nextConfig: NextConfig = {
   output: "standalone",
+  distDir: process.env.NEXT_TEST_DIST_DIR || ".next",
   // Liara runs these outside Next.js; import tracing cannot discover them.
   outputFileTracingIncludes: {
     "/*": ["./scripts/healthcheck.mjs", "./scripts/cron-request.mjs"],

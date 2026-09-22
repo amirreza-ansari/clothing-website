@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { mentorSuccess } from "@/lib/mentor/events";
 import ActionForm, {
   useActionFormBusy,
   type ActionResult,
@@ -108,6 +109,7 @@ export default function PostEditor({
         publishAt: result.publishAt ?? "",
         slug: saved.slug,
       });
+      mentorSuccess("blog-post", document.querySelector<HTMLElement>('[data-mentor-form="blog-post"]'));
       if (!post) router.replace(`/admin/blog/${result.id}`);
     }
     return result;
@@ -148,6 +150,9 @@ export default function PostEditor({
   }
   return (
     <ActionForm
+      mentorId="blog-post"
+      mentorRecord={post?.id}
+      mentorDirty={dirty}
       action={save}
       label="ذخیره مقاله"
       blocked={editorPanelOpen}
@@ -164,6 +169,7 @@ export default function PostEditor({
       <input type="hidden" name="payload" value={JSON.stringify(value)} />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
+          <div data-mentor="blog-identity">
           {text("title", "عنوان مقاله")}
           {text("slug", "نامک (نشانی مقاله)")}
           {text("summary", "خلاصه مقاله", true)}
@@ -171,7 +177,8 @@ export default function PostEditor({
             خلاصه مقاله برای انتشار الزامی است و در فهرست وبلاگ نمایش داده
             می‌شود.
           </p>
-          <div>
+          </div>
+          <div data-mentor="blog-body">
             <p className="mb-3 text-xs font-bold">متن مقاله</p>
             <RichEditor
               onReady={(body) => {
@@ -196,7 +203,7 @@ export default function PostEditor({
           </details>
         </div>
         <div className="space-y-5">
-          <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+          <section data-mentor="blog-publish" className="space-y-4 rounded-2xl border border-border bg-card p-5">
             <h2 className="font-bold">انتشار</h2>
             <div
               className="rounded-xl bg-primary/5 p-3 text-xs leading-7"
@@ -274,7 +281,7 @@ export default function PostEditor({
                   : "مقاله هنوز ذخیره نشده است"}
             </p>
           </section>
-          <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+          <section data-mentor="blog-meta" className="space-y-4 rounded-2xl border border-border bg-card p-5">
             <h2 className="font-bold">تصویر شاخص</h2>
             <MediaUpload
               hint="حداکثر ۱۰ مگابایت · تصویر افقی برای جلد مقاله"

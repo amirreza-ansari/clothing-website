@@ -40,23 +40,23 @@ export default function BrandManager({ brands, categories }: { brands: Brand[]; 
   const [category, setCategory] = useState("");
   const filtered = brands.filter((b) => `${b.name} ${b.label}`.toLowerCase().includes(query.toLowerCase()) && (!category || b.categoryIds.includes(category) || !b.categoryIds.length));
   return <div className="space-y-6">
-    <details className="admin-panel group">
+    <details data-mentor="create" className="admin-panel group">
       <summary className="flex cursor-pointer items-center gap-2 font-bold text-primary"><Plus className="size-5" />افزودن برند جدید</summary>
-      <ActionForm action={saveBrand} label="ایجاد برند" className="mt-6"><BrandFields categories={categories} /></ActionForm>
+      <ActionForm mentorId="brand" action={saveBrand} label="ایجاد برند" className="mt-6"><BrandFields categories={categories} /></ActionForm>
     </details>
     <div className="flex flex-col gap-3 sm:flex-row">
       <label className="flex flex-1 items-center gap-2 rounded-xl border border-border bg-card px-3"><Search className="size-4 text-muted-foreground" /><input aria-label="جستجوی برند" className="w-full bg-transparent py-3 outline-none" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جستجوی نام برند…" /></label>
       <select aria-label="فیلتر دسته‌بندی برند" className="rounded-xl border border-border bg-card px-3 py-3" value={category} onChange={(e) => setCategory(e.target.value)}><option value="">همه دسته‌بندی‌ها</option>{categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
     </div>
     <p className="text-sm text-muted-foreground">{filtered.length.toLocaleString("fa-IR")} برند · برای ویرایش، برند را باز کنید.</p>
-    <div className="space-y-3">{filtered.map((brand) => <details key={`${brand.id}-${brand.image}-${brand.label}-${brand.active}-${brand.showOnHome}-${brand.order}-${brand.categoryIds.join()}`} className="admin-panel">
+    <div className="space-y-3">{filtered.map((brand) => <details data-mentor-record={brand.id} key={`${brand.id}-${brand.image}-${brand.label}-${brand.active}-${brand.showOnHome}-${brand.order}-${brand.categoryIds.join()}`} className="admin-panel">
       <summary className="flex cursor-pointer items-center gap-4">
         <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-white p-2">{brand.image ? <img src={brand.image} alt="" className="size-full object-contain" /> : <Tags className="size-6 text-slate-400" />}</span>
         <span className="flex-1"><b className="block">{brand.label}</b><span className="mt-1 block text-xs text-muted-foreground">{brand.categoryIds.length ? categories.filter((c) => brand.categoryIds.includes(c.value)).map((c) => c.label.replace(/– /g, "")).join("، ") : "همه محصولات"}</span></span>
         <span className={`rounded-full px-3 py-1 text-xs ${brand.active ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{brand.active ? "فعال" : "غیرفعال"}</span>
         {!brand.image && <span className="text-xs text-orange-600">نیاز به تصویر</span>}
       </summary>
-      <ActionForm action={saveBrand} className="mt-6 border-t border-border pt-6"><BrandFields brand={brand} categories={categories} /></ActionForm>
+      <ActionForm mentorId="brand" action={saveBrand} className="mt-6 border-t border-border pt-6"><BrandFields brand={brand} categories={categories} /></ActionForm>
     </details>)}</div>
     {!filtered.length && <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">برندی با این مشخصات پیدا نشد.</p>}
   </div>;

@@ -5,7 +5,7 @@ export default async function Page() {
   return (
     <>
       <BlogNav />
-      <h1 className="mb-6 text-2xl font-black">مقاله جدید</h1>
+      <h1 data-mentor="page-heading" className="mb-6 text-2xl font-black">مقاله جدید</h1>
       <PostEditor categories={await getBlogCategories()} />
     </>
   );

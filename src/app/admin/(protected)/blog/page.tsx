@@ -35,7 +35,7 @@ export default async function Page({
   return (
     <>
       <BlogNav />
-      <h1 className="mb-6 text-2xl font-black">وبلاگ</h1>
+      <h1 data-mentor="page-heading" className="mb-6 text-2xl font-black">وبلاگ</h1>
       {!migrated && (
         <p
           role="alert"
@@ -68,7 +68,7 @@ export default async function Page({
       </p>
       <div className="space-y-3">
         {result.posts.map((post) => (
-          <article
+          <article data-mentor-record={post.id}
             key={post.id}
             className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5"
           >
