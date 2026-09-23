@@ -1,5 +1,6 @@
 import "server-only";
 import mongoose, { type Mongoose } from "mongoose";
+import { databaseOptions } from "./database-options";
 
 type ConnectionCache = {
   connection: Mongoose | null;
@@ -17,12 +18,7 @@ export async function connectDB(): Promise<Mongoose> {
   if (!uri) throw new Error("MONGODB_URI is not configured.");
   if (cache.connection?.connection.readyState === 1) return cache.connection;
   if (!cache.promise) {
-    cache.promise = mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 10_000,
-      connectTimeoutMS: 10_000,
-      autoCreate: false,
-      autoIndex: false,
-    });
+    cache.promise = mongoose.connect(uri, databaseOptions());
   }
   const pending = cache.promise;
   try {

@@ -27,6 +27,7 @@ Set environment variables in each Liara app **before building**:
 | `DEPLOYMENT_ENV` | `staging` or `production` |
 | `APP_BASE_URL` | Canonical HTTPS origin, no path/query/credentials |
 | `MONGODB_URI` | Explicit target database and correct `authSource` |
+| `MONGODB_MAX_POOL_SIZE` | Optional integer 1–100; defaults to 20 application connections per Node process per database server |
 | `AUTH_SECRET`, `CRON_SECRET` | Independently generated random values, at least 32 characters |
 | `ADMIN_PASSWORD` | Unique password, 16–128 characters |
 | `LIARA_ENDPOINT` | HTTPS S3 endpoint |
@@ -59,7 +60,7 @@ Rebuild after changing the origin, deployment environment or image origins.
 Keep secrets server-only; never use `NEXT_PUBLIC_` for credentials.
 
 Liara CLI uploads honor `.liaraignore`. It excludes every `.env*` file, local keys,
-dumps, tests, build output and alternate lockfiles. Use the CLI from this project
+dumps, tests, all root `.next*` build directories, memory profiles and alternate lockfiles. This includes `.next-seo`, `.next-mentor`, and future isolated test builds. Use the CLI from this project
 root; do not upload an unfiltered ZIP of your working directory.
 Keep the runtime data exclusion anchored as `/data/`: an unanchored `data/`
 also excludes `src/data/` and `scripts/data/`, causing missing-module errors
@@ -106,7 +107,7 @@ npm run brands:migrate -- --env=staging --env-file=/PRIVATE/staging.env
 
 Preflight is read-only: checks settings, ping, transaction topology and model
 indexes; missing collections/indexes fail until initialized. It does not prove
-provider acceptance or perform a transaction/write probe. Keep its result in the
+provider acceptance or perform a transaction/write probe. It validates the enabled article provider URL/model and MongoDB pool setting using the same validation as runtime. Keep its result in the
 release record. A preview without a merchant can pass without payment/shipping credentials.
 Check that catalog products, prices, stock, business content and support contacts
 are real; do not publish demonstration inventory or articles accidentally.
@@ -171,6 +172,33 @@ Liara's image-layer cache and Next.js's `.next/cache` are different. Do not uplo
 your local `.next` directory or assume a warm compiler cache on the managed
 builder. The standalone output includes only traced runtime dependencies, plus
 the health/cron scripts explicitly included in `next.config.ts`.
+
+### Runtime efficiency and article generation
+
+Each Node process reuses one MongoDB client. `MONGODB_MAX_POOL_SIZE` defaults to
+20, with no minimum idle connections, a 60-second idle timeout and a 10-second
+connection checkout deadline. This bounds database sockets and queued request
+waits on smaller Liara plans. Increase the limit only when measured contention
+justifies it and the database connection allowance can accommodate every replica;
+driver monitoring sockets are additional. These settings do not impose a query
+execution timeout or close an active operation.
+
+Product article generation persists a job, returns HTTP 202, and runs through
+Next.js `after()` on the managed Node server. Browser requests remain short;
+`maxDuration=600` is execution metadata, not a proxy timeout setting. The provider
+stream deadline is eight minutes and the job lease is nine minutes. A running
+status request uses one projected read and no write; source excerpts and product
+snapshots are excluded. Index/migration preparation is shared per connection,
+and article review uses the `draftId` index. The browser polls every five seconds,
+pauses in hidden tabs and backs off after network failures.
+
+Run the additive `db:create-indexes` command above to prepare the new `draftId`
+index before accepting traffic. Avoid restarting or deploying while an article
+is actively generating. A deployment can terminate an in-flight `after()` callback;
+the replacement process cannot resume the provider stream. The saved lease then
+expires and the administrator can retry. Committed results still recover their
+drafts on the next status check without overwriting editorial changes. There is
+no automatic paid retry or new queue service in this release.
 
 Keep the managed Next.js runtime for this release so its cron support remains
 available. A prebuilt Docker runtime would also need its own scheduler and a
@@ -307,6 +335,34 @@ header overwrite before launch and only then set `AUTH_TRUSTED_IP_HEADER` to
 
 Reference documentation checked for this release: Liara Next.js deployment,
 Node version selection, cron configuration, and the published CLI 9.5.1 schema.
+
+## Local evidence — September 23, 2026
+
+The Liara CLI 9.5.1 archive is 11,557,117 bytes (440 files), with the required
+application data and health/cron scripts and no `.env*`, dependencies, or `.next*`
+output. The earlier ignore list missed the local 440 MB `.next-seo` directory;
+all isolated Next.js build directories are now excluded by one root pattern.
+
+That exact archive passed a clean offline installation from the committed lockfile
+and a Turbopack production build with an unreachable MongoDB URI and test-only
+configuration. Compilation took 8.7 seconds and TypeScript checking 12.4 seconds
+locally. The standalone runtime including static assets was about 71 MB.
+Readiness, the actual health-check script, Persian fonts, image optimization,
+article generation polling/reload recovery, draft editing/publishing, sitemap
+inclusion and mobile layout passed against an isolated local database.
+
+Lint, type checking and 169 unit tests passed. The default integration run passed
+38 tests with five opt-in suites skipped; article persistence was additionally run
+against its own disposable database and passed. It verifies one projected read
+and no writes per healthy status poll, one index-preparation call across generation
+requests, draft recovery, concurrent requests and the new review index. Four other
+opt-in database suites were not run. The two article browser checks passed against
+the built standalone server. The integration currency fixture now explicitly uses
+rial inputs to match the provider contract; pricing behavior was unchanged.
+
+No production deployment, production data mutation, or additional paid AI request
+was performed for these deployment optimizations. Remote rollout, cloud networking
+and live provider acceptance still require the deployment checks above.
 
 ## Local evidence — September 21, 2026
 

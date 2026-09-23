@@ -1,3 +1,6 @@
+import { databaseOptions } from "./database-options";
+import { generationSettings } from "./blog/generation-settings";
+
 /** Pure validation: errors contain variable names only, never values. */
 type Environment = Record<string, string | undefined>;
 const placeholder = /^(?:your-|choose-a-|my-bucket)|USERNAME:PASSWORD@|\.example(?:\/|$)/i;
@@ -43,5 +46,11 @@ export function productionConfigErrors(env: Environment = process.env): string[]
       (env.DEPLOYMENT_ENV === "production" && env.ZARINPAL_SANDBOX !== "false")) errors.push("ZARINPAL_SANDBOX: choose an explicit gateway mode; production requires false");
   }
   if (env.CHAT_ENABLED === "true" || env.BLOG_AI_ENABLED === "true") requireValue("GAPGPT_API_KEY");
+  try { databaseOptions(env); }
+  catch (error) { errors.push((error as Error).message); }
+  if (env.BLOG_AI_ENABLED === "true") {
+    try { generationSettings(env); }
+    catch (error) { errors.push((error as Error).message); }
+  }
   return errors;
 }

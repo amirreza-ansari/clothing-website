@@ -1,6 +1,7 @@
 import "server-only";
 import { assembleGeneratedArticle } from "./generation-content";
 import { readArticleResponse } from "./generation-response";
+import { generationSettings } from "./generation-settings";
 import type { BlogGenerationRequest } from "@/types/blog-generation";
 import { record, type GenerationProduct } from "./generation-contract";
 
@@ -8,13 +9,9 @@ export class GenerationFailure extends Error {
   constructor(public code: "configuration" | "provider" | "timeout" | "invalid_output" | "stale" | "missing" | "conflict", public status = 503) { super(code); }
 }
 export function generationConfig() {
-  const apiKey = process.env.GAPGPT_API_KEY?.trim();
-  const baseUrl = (process.env.GAPGPT_BASE_URL || "https://api.gapgpt.app/v1").replace(/\/$/, "");
-  const model = process.env.BLOG_AI_MODEL?.trim() || "gpt-5.6-sol";
-  if (process.env.BLOG_AI_ENABLED !== "true" || !apiKey
-    || !["https://api.gapgpt.app/v1", "https://api.gapapi.com/v1"].includes(baseUrl)
-    || !/^[a-zA-Z0-9._-]{1,100}$/.test(model)) throw new GenerationFailure("configuration");
-  return { apiKey, baseUrl, model };
+  if (process.env.BLOG_AI_ENABLED !== "true") throw new GenerationFailure("configuration");
+  try { return generationSettings(); }
+  catch { throw new GenerationFailure("configuration"); }
 }
 export function generationAvailable() {
   try { generationConfig(); return true; } catch { return false; }

@@ -24,6 +24,7 @@ const schema = new Schema({
 }, { timestamps: true });
 schema.index({ activeProduct: 1 }, { unique: true, sparse: true });
 schema.index({ productId: 1, createdAt: -1 });
+schema.index({ draftId: 1 });
 export type BlogGeneration = InferSchemaType<typeof schema>;
 export const BlogGenerationModel: Model<BlogGeneration> = (mongoose.models.BlogGeneration as Model<BlogGeneration> | undefined)
   ?? mongoose.model<BlogGeneration>("BlogGeneration", schema);

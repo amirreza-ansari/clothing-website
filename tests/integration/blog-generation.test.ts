@@ -3,7 +3,7 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { connectDB } from "../../src/lib/db";
-import { generateProductDraft, getGeneration, generationReview } from "../../src/lib/blog/generation";
+import { generateProductDraft, getGeneration, latestGeneration, generationReview } from "../../src/lib/blog/generation";
 import { GenerationFailure } from "../../src/lib/blog/generation-provider";
 import { BlogGenerationModel } from "../../src/models/BlogGeneration";
 import { BlogPostModel } from "../../src/models/Blog";
@@ -13,11 +13,12 @@ import { findPost } from "../../src/lib/blog/data";
 import { articleFixture, generationRequest } from "../fixtures/blog-generation";
 
 const uri = process.env.BLOG_GENERATION_TEST_MONGODB_URI;
-test("generation persistence, concurrency, recovery, failure and editorial isolation", { skip: !uri }, async () => {
+test("generation persistence, concurrency, recovery, failure and editorial isolation", { skip: !uri }, async (t) => {
   const target = new URL(uri!);
   assert.ok(["localhost", "127.0.0.1"].includes(target.hostname) && target.pathname.endsWith("_test"));
   Object.assign(process.env, { MONGODB_URI: uri!, BLOG_AI_ENABLED: "true", GAPGPT_API_KEY: "integration-only", GAPGPT_BASE_URL: "https://api.gapgpt.app/v1" });
   await connectDB();
+  const prepareIndexes = t.mock.method(BlogGenerationModel, "createIndexes");
   assert.equal((await mongoose.connection.db!.listCollections().toArray()).length, 0, "Use an empty disposable database");
   try {
     const category = await CategoryModel.create({ name: "لپ‌تاپ", slug: "test-laptops" });
@@ -49,6 +50,21 @@ test("generation persistence, concurrency, recovery, failure and editorial isola
     const concurrentRequest = { ...request, idempotencyKey: randomUUID() };
     const active = generateProductDraft(concurrentRequest, async (snapshot) => { calls++; entered(); await gate; return { article: articleFixture(snapshot), usage: undefined }; });
     await started;
+    // A healthy poll is a single projected read, without any database writes.
+    const operations: { method: string; args: unknown[] }[] = [];
+    mongoose.set("debug", (collection, method, ...args) => {
+      if (collection === BlogGenerationModel.collection.name) operations.push({ method, args });
+    });
+    try {
+      assert.equal((await getGeneration(concurrentRequest.idempotencyKey))!.status, "running");
+      assert.deepEqual(operations.map((operation) => operation.method), ["findOne"]);
+      const options = operations[0].args[1] as { projection: Record<string, unknown> };
+      assert.equal(options.projection.status, 1);
+      for (const excluded of ["snapshot", "sources", "notes", "warnings"]) assert.equal(options.projection[excluded], undefined);
+      operations.length = 0;
+      assert.equal((await latestGeneration(request.productId))!.status, "running");
+      assert.deepEqual(operations.map((operation) => operation.method), ["findOne"]);
+    } finally { mongoose.set("debug", false); }
     const duplicate = await generateProductDraft({ ...request, idempotencyKey: randomUUID() }, provider);
     assert.equal(duplicate.status, "running");
     assert.equal(duplicate.id, concurrentRequest.idempotencyKey);
@@ -108,6 +124,8 @@ test("generation persistence, concurrency, recovery, failure and editorial isola
       draftId: String(new mongoose.Types.ObjectId()), expiresAt: new Date(Date.now() - 1000) });
     assert.equal((await getGeneration(abandoned._id))!.status, "failed");
     assert.equal(await BlogPostModel.findById(abandoned.draftId), null);
+    assert.equal(prepareIndexes.mock.callCount(), 1, "Index setup is shared by every generation request on this connection");
+    assert.ok((await BlogGenerationModel.listIndexes()).some((index) => index.key.draftId === 1));
   } finally {
     await mongoose.connection.dropDatabase();
     await mongoose.disconnect();

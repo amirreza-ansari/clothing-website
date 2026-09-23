@@ -265,14 +265,16 @@ test("missing usage and malformed JSON never trigger a repair call", async () =>
 test("live FX is frozen per call and subsequent calls use the refreshed rate", async () => {
   const { getCurrencyRates } = await import("../../src/lib/services/nerkh-api");
   const previousCode = process.env.NERKH_API_CODE;
+  const previousUnit = process.env.NERKH_API_RATE_UNIT;
   process.env.NERKH_API_CODE = "test-only";
-  let usd = 100000;
+  process.env.NERKH_API_RATE_UNIT = "rial";
+  let usd = 1000000;
   let modelCalls = 0;
   globalThis.fetch = async url => {
     if (String(url).includes("/chat/completions")) {
       modelCalls++;
       // Another request refreshes the catalog cache while GapGPT is responding.
-      if (modelCalls === 1) { usd = 200000; await getCurrencyRates({ forceRefresh: true }); }
+      if (modelCalls === 1) { usd = 2000000; await getCurrencyRates({ forceRefresh: true }); }
       return Response.json({ choices: [{ finish_reason: "stop", message: { content: '{"answer":"سلام"}' } }], usage: { prompt_tokens: 100, completion_tokens: 50 } });
     }
     return Response.json({ prices: { USD: usd } });
@@ -289,6 +291,8 @@ test("live FX is frozen per call and subsequent calls use the refreshed rate", a
   } finally {
     if (previousCode === undefined) delete process.env.NERKH_API_CODE;
     else process.env.NERKH_API_CODE = previousCode;
+    if (previousUnit === undefined) delete process.env.NERKH_API_RATE_UNIT;
+    else process.env.NERKH_API_RATE_UNIT = previousUnit;
   }
 });
 

@@ -27,7 +27,7 @@ export default function ProductBlogGenerator({ productId, disabled, onSave, onBu
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/admin/blog/generations${productId ? `?productId=${productId}` : ""}`, { signal: controller.signal, cache: "no-store" })
+    fetch(`/api/admin/blog/generations${productId ? `?productId=${productId}` : ""}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), cache: "no-store" })
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
@@ -44,27 +44,41 @@ export default function ProductBlogGenerator({ productId, disabled, onSave, onBu
     if (!generationId || generationStatus !== "running") return;
     const id = generationId;
     const controller = new AbortController();
-    let checking = false;
-    const timer = window.setInterval(async () => {
-      if (checking) return;
+    let checking = false, stopped = false, delay = 5000;
+    let timer: number | undefined;
+    async function check() {
+      if (checking || stopped || controller.signal.aborted || document.hidden) return;
       checking = true;
       try {
         const response = await fetch(`/api/admin/blog/generations?id=${id}`, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) });
         const data = await response.json();
         if (!response.ok) throw new Error();
+        delay = 5000;
         if (data.generation) {
           setGeneration(data.generation);
           setError("");
           setUncertain(false);
           if (data.generation.status !== "running") {
+            stopped = true;
             setBusy(false); onBusyChange(false); starting.current = false;
             if (data.generation.status === "completed") router.push(`/admin/blog/${data.generation.draftId}`);
           }
         }
-      } catch { if (!controller.signal.aborted) setError("ارتباط قطع شده است؛ در حال بررسی نتیجه ساخت مقاله…"); }
-      finally { checking = false; }
-    }, 3000);
-    return () => { clearInterval(timer); controller.abort(); };
+      } catch {
+        delay = Math.min(delay * 2, 30000);
+        if (!controller.signal.aborted) setError("ارتباط قطع شده است؛ در حال بررسی نتیجه ساخت مقاله…");
+      } finally {
+        checking = false;
+        if (!stopped && !controller.signal.aborted && !document.hidden) timer = window.setTimeout(check, delay);
+      }
+    }
+    function resume() {
+      window.clearTimeout(timer);
+      if (!document.hidden) void check();
+    }
+    timer = window.setTimeout(check, delay);
+    document.addEventListener("visibilitychange", resume);
+    return () => { window.clearTimeout(timer); controller.abort(); document.removeEventListener("visibilitychange", resume); };
   }, [generationId, generationStatus, onBusyChange, router]);
 
   async function send(request: BlogGenerationRequest) {

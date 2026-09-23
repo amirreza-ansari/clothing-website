@@ -2,9 +2,8 @@
 .agents/
 .gapcode/
 node_modules/
-.next/
-# Local mentor/admin Next.js output and caches are not needed by Liara.
-/.next-mentor/
+# Exclude all local Next.js builds, including isolated SEO/admin/test builds.
+/.next*/
 .env
 .env.*
 .secrets/
@@ -18,6 +17,8 @@ node_modules/
 *.sqlite*
 *.log
 *.tsbuildinfo
+*.heapprofile
+*.heapsnapshot
 next-env.d.ts
 npm-debug.log*
 yarn.lock

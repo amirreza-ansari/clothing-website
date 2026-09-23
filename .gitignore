@@ -20,6 +20,7 @@ node_modules/
 
 # Next.js and production build output
 .next/
+/.next-*/
 out/
 build/
 dist/
@@ -86,9 +87,3 @@ Desktop.ini
 !/.npmrc
 /yarn.lock
 /pnpm-lock.yaml
-
-# Isolated admin mentor browser server
-/.next-mentor/
-
-# Isolated SEO acceptance build
-/.next-seo/

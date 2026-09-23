@@ -4,6 +4,7 @@ import { productionConfigErrors, isCheckoutEnabled } from "../src/lib/production
 import { issueSession, verifySession } from "../src/lib/session-token";
 import { assertCheckoutEnabled, assertPaymentConfigured } from "../src/lib/checkout-availability";
 import { readinessResponse } from "../src/lib/readiness";
+import { databaseOptions } from "../src/lib/database-options";
 import { GET as live } from "../src/app/api/health/live/route";
 import { POST as requestPayment } from "../src/app/api/payment/request/route";
 const config = {
@@ -19,6 +20,23 @@ test("production validation redacts values and permits a full preview without a 
   for (const origin of ["http://store.test", "https://store.test/path", "https://user:secret@store.test", "https://localhost"]) {
     assert.ok(productionConfigErrors({ ...config, APP_BASE_URL: origin }).some(x => x.startsWith("APP_BASE_URL:")));
   }
+});
+
+test("deployment preflight catches invalid blog provider and database pool settings without exposing values", () => {
+  const enabled = { ...config, BLOG_AI_ENABLED: "true", GAPGPT_API_KEY: "private-provider-key" };
+  assert.deepEqual(productionConfigErrors(enabled), []);
+  for (const [key, value] of [["BLOG_AI_MODEL", "private invalid model"], ["GAPGPT_BASE_URL", "https://private-provider.invalid/v1"],
+    ["MONGODB_MAX_POOL_SIZE", "101"], ["MONGODB_MAX_POOL_SIZE", "0"], ["MONGODB_MAX_POOL_SIZE", "1.5"]]) {
+    const errors = productionConfigErrors({ ...enabled, [key]: value });
+    assert.ok(errors.some((error) => error.startsWith(`${key}:`)));
+    assert.ok(!errors.join().includes("private"));
+  }
+  assert.equal(databaseOptions({}).maxPoolSize, 20);
+  assert.equal(databaseOptions({ MONGODB_MAX_POOL_SIZE: "40" }).maxPoolSize, 40);
+  assert.equal(databaseOptions({}).minPoolSize, 0);
+  assert.ok(databaseOptions({}).maxIdleTimeMS > 0);
+  assert.ok(databaseOptions({}).waitQueueTimeoutMS > 0);
+  assert.deepEqual(productionConfigErrors({ ...config, BLOG_AI_ENABLED: "false", BLOG_AI_MODEL: "not configured yet" }), []);
 });
 test("live checkout requires a live gateway and support contact, without courier credentials", () => {
   const errors = productionConfigErrors({ ...config, CHECKOUT_ENABLED: "true", ZARINPAL_MERCHANT_ID: "configured-merchant", ZARINPAL_SANDBOX: "true" });
