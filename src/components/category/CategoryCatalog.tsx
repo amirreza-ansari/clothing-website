@@ -1,5 +1,6 @@
 "use client";
 
+import type { ProductsResponse } from "@/lib/catalog/contracts";
 import type { Brand, BrandCategory } from "@/types/brand";
 import { brandMatchesCategory } from "@/lib/brand-utils";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -10,6 +11,7 @@ import SortBar from "./SortBar";
 import ProductResults from "./ProductResults";
 
 interface CategoryCatalogProps {
+  results: ProductsResponse;
   brands: Brand[];
   brandCategories: BrandCategory[];
   categorySlug?: string;
@@ -17,6 +19,7 @@ interface CategoryCatalogProps {
 }
 
 export default function CategoryCatalog({
+  results,
   brands,
   brandCategories,
   categorySlug,
@@ -47,7 +50,7 @@ export default function CategoryCatalog({
           </div>
 
           <ProductResults
-            categorySlug={categorySlug}
+            data={results}
             query={query}
           />
         </section>

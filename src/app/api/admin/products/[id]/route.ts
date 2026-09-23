@@ -72,6 +72,9 @@ export async function PATCH(request: Request, { params }: AdminProductRouteConte
       {
         $set: {
           name: input.name,
+      ...(input.description !== undefined ? { description: input.description } : {}),
+      ...(input.seoTitle !== undefined ? { seoTitle: input.seoTitle } : {}),
+      ...(input.seoDescription !== undefined ? { seoDescription: input.seoDescription } : {}),
           slug: input.slug,
           brand: input.brand,
           price,

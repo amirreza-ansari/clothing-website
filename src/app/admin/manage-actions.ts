@@ -66,6 +66,9 @@ export async function saveCategory(
     );
     const input = {
       name: textField(data.get("name"), "نام دسته‌بندی", 100),
+      description: textField(data.get("description") ?? "", "معرفی دسته‌بندی", 12000, false),
+      seoTitle: textField(data.get("seoTitle") ?? "", "عنوان جستجو", 160, false),
+      seoDescription: textField(data.get("seoDescription") ?? "", "توضیح جستجو", 320, false),
       slug: slugField(data.get("slug")),
       parentId,
       image: safeLink(data.get("image") ?? "", true),

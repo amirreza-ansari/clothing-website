@@ -1,3 +1,4 @@
+import { decodePageSegment } from "@/lib/seo";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import Navbar from "@/components/landing/Navbar";
@@ -57,7 +58,9 @@ export default async function ArticlePage({
   params,
   searchParams,
 }: PageProps<"/blog/[slug]">) {
-  const { slug } = await params;
+  const { slug: encodedSegment } = await params;
+  const slug = decodePageSegment(encodedSegment);
+  if (slug === null) notFound();
   const post = await findPost(slug);
   if (!post) notFound();
   if (post.slug !== slug)

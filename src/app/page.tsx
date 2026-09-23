@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { absoluteUrl, HOME_TITLE, pageMetadata } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
 import { getBrands, getBrandCategories } from "@/lib/brands";
 import type { Metadata } from "next";
 import Navbar from "@/components/landing/Navbar";
@@ -13,14 +16,19 @@ import { getSiteContent } from "@/lib/site-content";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const c = await getSiteContent();
-  return { title: `${c.storeName} | ${c.tagline}`, description: c.description };
+  return pageMetadata({ title: HOME_TITLE, description: c.description, path: "/" });
 }
 export default async function HomePage() {
   const [content, brands, brandCategories] = await Promise.all([getSiteContent(), getBrands(), getBrandCategories()]);
   return (
     <div className="min-h-screen bg-background">
+      <JsonLd data={{ "@context": "https://schema.org", "@graph": [
+        { "@type": "WebSite", "@id": absoluteUrl("/#website"), url: absoluteUrl("/"), name: "لپ ایران", alternateName: "لپ‌ایران", inLanguage: "fa-IR", publisher: { "@id": absoluteUrl("/#organization") } },
+        { "@type": "Organization", "@id": absoluteUrl("/#organization"), name: "لپ ایران", url: absoluteUrl("/"), logo: absoluteUrl("/images/website-icon.png"), ...(content.phone ? { telephone: content.phone } : {}), ...(content.email ? { email: content.email } : {}) },
+      ] }} />
       <Navbar />
       <main className="mx-auto max-w-7xl px-3 py-3 sm:px-4 sm:py-6">
+        <header className="mb-5 px-1"><h1 className="text-lg font-bold sm:text-2xl">لپ ایران؛ فروشگاه لپ‌تاپ، سخت‌افزار و لوازم جانبی</h1><p className="mt-2 text-sm leading-7 text-muted-foreground">{content.description}</p></header>
         {content.sections
           .filter((s) => s.visible)
           .map((section) => {
@@ -66,6 +74,14 @@ export default async function HomePage() {
                 return null;
             }
           })}
+        <section className="my-8 rounded-2xl border border-border p-5">
+          <h2 className="text-lg font-bold">خرید از دسته‌بندی‌های لپ ایران</h2>
+          <nav aria-label="دسته‌بندی‌های فروشگاه" className="mt-4 flex flex-wrap gap-3">
+            {brandCategories.filter(c => c.slug).map(c => <Link key={c.id} href={`/category/${encodeURIComponent(c.slug!)}`} className="rounded-lg bg-muted px-3 py-2 text-sm text-primary">{c.name}</Link>)}
+            <Link href="/products" className="rounded-lg bg-muted px-3 py-2 text-sm text-primary">همه محصولات</Link>
+            <Link href="/blog" className="rounded-lg bg-muted px-3 py-2 text-sm text-primary">مجله و راهنمای خرید</Link>
+          </nav>
+        </section>
       </main>
       <Footer />
     </div>

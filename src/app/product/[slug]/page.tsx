@@ -1,3 +1,6 @@
+import { decodePageSegment } from "@/lib/seo";
+import { pageMetadata, productDescription, productSchema, breadcrumbSchema } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ReviewModel } from "@/models/Review";
@@ -31,14 +34,17 @@ interface ProductPageProps {
   searchParams: Promise<{ reviewsPage?: string }>;
 }
 
+export async function generateMetadata({ params }: ProductPageProps) {
+  const { slug } = await params;
+  const product = await getProductDetail(slug);
+  if (!product) notFound();
+  return pageMetadata({ title: product.seoTitle || `خرید ${product.name} | لپ ایران`, description: productDescription(product), path: `/product/${encodeURIComponent(product.slug)}`, image: product.images[0] });
+}
+
 export default async function ProductPage({ params, searchParams }: ProductPageProps) {
-  const { slug: routeSlug } = await params;
-  let slug: string;
-  try {
-    slug = decodeURIComponent(routeSlug);
-  } catch {
-    notFound();
-  }
+  const { slug: encodedSegment } = await params;
+  const slug = decodePageSegment(encodedSegment);
+  if (slug === null) notFound();
   const product = await getProductDetail(slug);
   if (!product) notFound();
   const [userId, articles] = await Promise.all([getSessionUserId(), productPosts(product._id)]);
@@ -66,6 +72,8 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
 
   return (
     <div className="min-h-screen bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <JsonLd data={productSchema(product, reviewCount, reviewRating)} />
+      <JsonLd data={breadcrumbSchema(product.breadcrumbs, `/product/${encodeURIComponent(product.slug)}`)} />
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-6">
@@ -132,6 +140,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
           {articles.length > 0 && <a href="#product-articles" className="shrink-0 text-muted-foreground hover:text-primary">نقد و بررسی</a>}
           <a href="#product-reviews" className="shrink-0 text-muted-foreground hover:text-primary">دیدگاه کاربران</a>
         </nav>
+        {product.description && <section className="my-8 rounded-2xl border border-border p-5"><h2 className="mb-3 text-lg font-bold">معرفی {product.name}</h2><p className="whitespace-pre-wrap text-sm leading-8">{product.description}</p></section>}
         <SpecsTable specs={product.specs} />
 
         {articles.length > 0 && <section id="product-articles" className="mt-10 scroll-mt-48 rounded-3xl border border-primary/15 bg-primary/5 p-5 sm:p-7">

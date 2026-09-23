@@ -34,6 +34,9 @@ import ProductColorPicker from "@/components/admin/ProductColorPicker";
 import ProductBlogGenerator from "@/components/admin/blog/ProductBlogGenerator";
 
 interface ProductFormState {
+  description: string;
+  seoTitle: string;
+  seoDescription: string;
   name: string;
   slug: string;
   brand: ProductBrand;
@@ -60,6 +63,7 @@ interface ProductFormState {
 }
 
 const EMPTY_STATE: ProductFormState = {
+  description: "", seoTitle: "", seoDescription: "",
   name: "",
   slug: "",
   brand: "",
@@ -89,6 +93,9 @@ function toFormState(initial?: AdminProductFormInitial): ProductFormState {
   if (!initial) return EMPTY_STATE;
 
   return {
+    description: initial.description ?? "",
+    seoTitle: initial.seoTitle ?? "",
+    seoDescription: initial.seoDescription ?? "",
     name: initial.name,
     slug: initial.slug,
     brand: initial.brand,
@@ -355,6 +362,9 @@ export function ProductForm({
     setError(null);
 
     const payload = {
+      description: state.description,
+      seoTitle: state.seoTitle,
+      seoDescription: state.seoDescription,
       name: state.name,
       slug: state.slug,
       brand: state.brand,
@@ -443,6 +453,13 @@ export function ProductForm({
   const inputClass = "w-full rounded-lg border border-input bg-card px-3 py-2.5 text-base";
   return (
     <form data-mentor-form="product" data-mentor-record={initial?._id} ref={formRef} onSubmit={handleSubmit} className="space-y-6 pb-8 text-right">
+      <fieldset className="admin-panel space-y-4">
+        <legend className="font-bold">معرفی محصول و نمایش در جستجو</legend>
+        <p className="text-sm text-muted-foreground">عنوان و توضیح جستجو اختیاری است؛ در صورت خالی بودن، از مشخصات محصول ساخته می‌شود.</p>
+        {([['description', 'معرفی محصول', 12000], ['seoTitle', 'عنوان جستجو', 160], ['seoDescription', 'توضیح جستجو', 320]] as const).map(([key, label, max]) => (
+          <div key={key} className="space-y-2"><Label htmlFor={key}>{label}</Label><textarea id={key} value={state[key]} maxLength={max} rows={key === 'description' ? 5 : 2} onChange={event => updateField(key, event.target.value)} className="w-full rounded-lg border border-border bg-background p-3 text-sm" /></div>
+        ))}
+      </fieldset>
       <div className="overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-l from-primary/10 via-card to-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-lg font-black">{state.name || "محصول بعدی فروشگاه شما"}</p><p className="mt-2 text-sm text-muted-foreground">از انتخاب دسته‌بندی تا رنگ و ویژگی‌ها؛ همه‌چیز در یک صفحه.</p></div><span className="flex items-center gap-2 rounded-full bg-card px-4 py-2 text-sm text-primary"><CheckCircle2 className="size-4" />{completed.toLocaleString("fa-IR")} از ۴ بخش تکمیل شده</span></div>
         <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-primary/10"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${completed * 25}%` }} /></div>

@@ -63,6 +63,9 @@ export async function POST(request: Request) {
     const { price, pricing } = await resolveProductPrice(input);
     const product = await ProductModel.create({
       name: input.name,
+      ...(input.description !== undefined ? { description: input.description } : {}),
+      ...(input.seoTitle !== undefined ? { seoTitle: input.seoTitle } : {}),
+      ...(input.seoDescription !== undefined ? { seoDescription: input.seoDescription } : {}),
       slug: input.slug,
       brand: input.brand,
       price,

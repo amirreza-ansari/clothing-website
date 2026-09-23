@@ -34,6 +34,9 @@ export interface AdminProductListItem {
 }
 
 export interface AdminProductFormInitial {
+  description?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   _id?: string;
   name: string;
   slug: string;

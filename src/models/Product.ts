@@ -51,6 +51,9 @@ const specsSchema = new Schema(
 
 const productSchema = new Schema(
   {
+    description: { type: String, default: "", trim: true, maxlength: 12000 },
+    seoTitle: { type: String, default: "", trim: true, maxlength: 160 },
+    seoDescription: { type: String, default: "", trim: true, maxlength: 320 },
     /** Farsi display name, e.g. «لپ‌تاپ ایسوس ROG Strix G16». */
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, trim: true, lowercase: true },
@@ -99,7 +102,7 @@ export type ProductDocument = InferSchemaType<typeof productSchema> & {
 
 const cachedProductModel = mongoose.models.Product as Model<ProductDocument> | undefined;
 
-if (cachedProductModel && (Boolean(cachedProductModel.schema.path("brand").options.enum) || !cachedProductModel.schema.path("reservedStock") || !cachedProductModel.schema.path("specs.attributes") || !cachedProductModel.schema.path("pricing.roundingZeros"))) {
+if (cachedProductModel && (!cachedProductModel.schema.path("seoTitle") || Boolean(cachedProductModel.schema.path("brand").options.enum) || !cachedProductModel.schema.path("reservedStock") || !cachedProductModel.schema.path("specs.attributes") || !cachedProductModel.schema.path("pricing.roundingZeros"))) {
   // Refresh old development models so newly added fields are persisted.
   mongoose.deleteModel("Product");
 }

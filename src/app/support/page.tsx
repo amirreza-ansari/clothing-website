@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import { getSiteContent } from "@/lib/site-content";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -6,10 +7,11 @@ import ContentPage from "@/components/content/ContentPage";
 // Store content comes from MongoDB, which is only required at request time.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/support",
   title: "پشتیبانی و پرسش‌های متداول | لپ ایران",
   description: "پاسخ پرسش‌های خرید، پرداخت، ارسال و گارانتی.",
-};
+});
 export default async function SupportPage() {
   const content = await getSiteContent();
   const email = content.email || process.env.SUPPORT_EMAIL?.trim();

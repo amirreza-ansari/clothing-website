@@ -19,7 +19,7 @@ function ImageContent({ src, alt, sizes, priority = false, zoomed = false }: { s
   return (
     <>
       {status === "loading" && <Skeleton className="absolute inset-0 rounded-none" />}
-      <Image key={useOriginal ? "original" : "optimized"} src={src} alt={alt} fill sizes={sizes} loading={priority ? "eager" : "lazy"} unoptimized={useOriginal}
+      <Image key={useOriginal ? "original" : "optimized"} src={src} alt={alt} fill sizes={sizes} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} unoptimized={useOriginal}
         onLoad={() => setStatus("loaded")} onError={() => {
           if (useOriginal) {
             setStatus("error");
@@ -29,7 +29,7 @@ function ImageContent({ src, alt, sizes, priority = false, zoomed = false }: { s
             setUseOriginal(true);
           }
         }}
-        className={cn("object-contain transition-[opacity,transform] duration-500 motion-reduce:transition-none", status === "loaded" ? "opacity-100" : "opacity-0", zoomed ? "scale-150" : "group-hover:scale-105")} />
+        className={cn("object-contain transition-[opacity,transform] duration-500 motion-reduce:transition-none", zoomed ? "scale-150" : "group-hover:scale-105")} />
     </>
   );
 }

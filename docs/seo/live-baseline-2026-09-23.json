@@ -1,0 +1,98 @@
+{
+  "measuredAt": "2026-09-23T11:22:17.989Z",
+  "origin": "https://lapiran.com",
+  "methodology": "One unthrottled Chromium mobile-viewport sample per page, 2.5 second observation after load. Lab diagnostics only; no field INP or ranking measurement. Cross-origin transfer sizes may be unavailable.",
+  "productCount": 8,
+  "robots": "User-Agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /checkout\nDisallow: /cart\nDisallow: /login\nDisallow: /signup\nDisallow: /favorites\nDisallow: /account\n\nSitemap: https://lapiran.com/sitemap.xml\n",
+  "sitemapStatus": 200,
+  "results": [
+    {
+      "path": "/",
+      "status": 200,
+      "title": "لپ ایران | انتخاب هوشمند، خرید آسان",
+      "canonical": null,
+      "robots": [],
+      "h1": [],
+      "rawProductLinks": 0,
+      "rawCategoryLinks": 2,
+      "imagesMissingAlt": 0,
+      "schemaTypes": [],
+      "metrics": {
+        "lcpMs": 4624,
+        "cls": 0.00902333470980851,
+        "ttfbMs": 147.79999999981374,
+        "domContentLoadedMs": 4076,
+        "horizontalOverflow": false,
+        "imageBytesTransferred": 0
+      }
+    },
+    {
+      "path": "/category/laptop",
+      "status": 200,
+      "title": "لپ ایران | انتخاب هوشمند فناوری",
+      "canonical": null,
+      "robots": [],
+      "h1": [
+        "لپ‌تاپ"
+      ],
+      "rawProductLinks": 0,
+      "rawCategoryLinks": 0,
+      "imagesMissingAlt": 0,
+      "schemaTypes": [],
+      "metrics": {
+        "lcpMs": 1856,
+        "cls": 0.00036305421393620645,
+        "ttfbMs": 150.79999999981374,
+        "domContentLoadedMs": 572.7999999998137,
+        "horizontalOverflow": false,
+        "imageBytesTransferred": 20718
+      }
+    },
+    {
+      "path": "/product/laptop-surface-pro-7-i5-1035g4-8gb-256gb-ssd-intel-iris-plus",
+      "status": 200,
+      "title": "لپ ایران | انتخاب هوشمند فناوری",
+      "canonical": null,
+      "robots": [],
+      "h1": [
+        "لپ تاپ سرفیس استوک SURFACE Pro 7 I5-1035G4 8GB 256GB SSD Intel iris Plus"
+      ],
+      "rawProductLinks": 0,
+      "rawCategoryLinks": 1,
+      "imagesMissingAlt": 0,
+      "schemaTypes": [],
+      "metrics": {
+        "lcpMs": 1968,
+        "cls": 0,
+        "ttfbMs": 124.20000000018626,
+        "domContentLoadedMs": 1282.5999999996275,
+        "horizontalOverflow": false,
+        "imageBytesTransferred": 0
+      }
+    },
+    {
+      "path": "/blog/apple-macbook-neo-mhf-d4-buying-guide-6ab25fc39bf7ba581dbfc598",
+      "status": 200,
+      "title": "راهنمای خرید MacBook Neo MHF D4 اپل و بررسی مشخصات | لپ ایران",
+      "canonical": "https://lapiran.com/blog/apple-macbook-neo-mhf-d4-buying-guide-6ab25fc39bf7ba581dbfc598",
+      "robots": [],
+      "h1": [
+        "راهنمای خرید مک‌بوک اپل مدل MacBook Neo MHF D4؛ بررسی مشخصات ثبت‌شده و محدودیت‌ها"
+      ],
+      "rawProductLinks": 1,
+      "rawCategoryLinks": 0,
+      "imagesMissingAlt": 0,
+      "schemaTypes": [
+        "BlogPosting"
+      ],
+      "metrics": {
+        "lcpMs": 1024,
+        "cls": 0,
+        "ttfbMs": 151.70000000018626,
+        "domContentLoadedMs": 651.5,
+        "horizontalOverflow": false,
+        "imageBytesTransferred": 0
+      }
+    }
+  ]
+}

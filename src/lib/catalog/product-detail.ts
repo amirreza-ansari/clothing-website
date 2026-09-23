@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { getProductSpecItems } from "@/lib/product-specs";
 import { getCategoryAncestors } from "@/lib/catalog/categories";
 import { connectDB } from "@/lib/db";
@@ -55,6 +56,9 @@ function mapProduct(
   return {
     _id: String(product._id ?? ""),
     slug: String(product.slug ?? ""),
+    description: String(product.description ?? ""),
+    seoTitle: String(product.seoTitle ?? ""),
+    seoDescription: String(product.seoDescription ?? ""),
     name: productName,
     englishName: productName,
     brand,
@@ -73,11 +77,11 @@ function mapProduct(
   };
 }
 
-export async function getProductDetail(slug: string): Promise<ProductDetail | null> {
+export const getProductDetail = cache(async (slug: string): Promise<ProductDetail | null> => {
   await connectDB();
   await ensureFreshDynamicProductPrices();
   const product = await ProductModel.findOne({ slug }).lean();
   if (!product) return null;
   const breadcrumbs = await getBreadcrumbs(product.name, product.categoryId);
   return mapProduct(product as unknown as Record<string, unknown>, breadcrumbs);
-}
+});

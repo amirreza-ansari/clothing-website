@@ -102,6 +102,11 @@ export default async function CategoriesPage() {
             این گزینه فقط نمایش زیر اسلایدر اصلی را کنترل می‌کند. همه دسته‌بندی‌ها و زیرمجموعه‌ها همیشه در منوی فروشگاه نمایش داده می‌شوند.
           </p>
         </div>
+        <div className="my-4 space-y-4">
+          <Field label="معرفی دسته‌بندی"><textarea name="description" rows={5} maxLength={12000} defaultValue={category?.description ?? ""} /></Field>
+          <Field label="عنوان جستجو (اختیاری)"><input name="seoTitle" maxLength={160} defaultValue={category?.seoTitle ?? ""} /></Field>
+          <Field label="توضیح جستجو (اختیاری)"><textarea name="seoDescription" maxLength={320} defaultValue={category?.seoDescription ?? ""} /></Field>
+        </div>
         <MediaUpload initialValue={category?.image ?? ""} />
       </>
     );

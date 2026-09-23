@@ -3,6 +3,9 @@ import mongoose, { Schema, type InferSchemaType, type Model, type Types } from "
 
 const categorySchema = new Schema(
   {
+    description: { type: String, default: "", trim: true, maxlength: 12000 },
+    seoTitle: { type: String, default: "", trim: true, maxlength: 160 },
+    seoDescription: { type: String, default: "", trim: true, maxlength: 320 },
     /** Farsi display name, e.g. «لپ‌تاپ گیمینگ». */
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, trim: true, lowercase: true },
@@ -25,7 +28,7 @@ export type CategoryDocument = InferSchemaType<typeof categorySchema> & {
   _id: Types.ObjectId;
 };
 
-if (mongoose.models.Category && !mongoose.models.Category.schema.path("image")) mongoose.deleteModel("Category");
+if (mongoose.models.Category && (!mongoose.models.Category.schema.path("image") || !mongoose.models.Category.schema.path("seoTitle"))) mongoose.deleteModel("Category");
 
 export const CategoryModel: Model<CategoryDocument> =
   mongoose.models.Category ?? mongoose.model<CategoryDocument>("Category", categorySchema);

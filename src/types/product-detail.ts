@@ -14,6 +14,9 @@ export interface SpecItem {
 }
 
 export interface ProductDetail {
+  description?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   _id: string;
   slug: string;
   name: string;

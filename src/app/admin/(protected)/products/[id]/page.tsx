@@ -35,6 +35,9 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   const initial: AdminProductFormInitial = {
     _id: product._id.toString(),
     name: product.name,
+    description: product.description ?? "",
+    seoTitle: product.seoTitle ?? "",
+    seoDescription: product.seoDescription ?? "",
     slug: product.slug,
     brand: product.brand as ProductBrand,
     categoryId: product.categoryId.toString(),

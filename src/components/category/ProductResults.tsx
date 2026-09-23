@@ -3,33 +3,31 @@
 import { usePathname, useRouter } from "next/navigation";
 import { PackageSearch, RotateCcw } from "lucide-react";
 import ProductCard from "./ProductCard";
-import ProductGridSkeleton from "./ProductGridSkeleton";
+
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
-import { useResource } from "@/hooks/use-resource";
-import { isProductsResponse } from "@/lib/catalog/contracts";
-import RequestError from "@/components/feedback/RequestError";
+import Link from "next/link";
+import type { ProductsResponse } from "@/lib/catalog/contracts";
+
 
 interface ProductResultsProps {
-  categorySlug?: string;
+  data: ProductsResponse;
   query: string;
 }
 
 export default function ProductResults({
-  categorySlug,
+  data,
   query,
 }: ProductResultsProps) {
   const router = useRouter();
   const pathname = usePathname();
   const params = new URLSearchParams(query);
-  if (categorySlug) params.set("category", categorySlug);
-  const { data, loading, error, retry } = useResource(`/api/products?${params}`, isProductsResponse);
-  const products = data?.products ?? [];
-  const totalCount = data?.totalCount ?? 0;
-  const changePage = (page: number) => {
+  const products = data.products;
+  const totalCount = data.totalCount;
+  const pageHref = (page: number) => {
     const next = new URLSearchParams(query);
-    next.set("page", String(page));
-    router.push(`${pathname}?${next}`, { scroll: false });
+    if (page === 1) next.delete("page"); else next.set("page", String(page));
+    return `${pathname}${next.size ? `?${next}` : ""}`;
   };
 
   const resetFilters = () => {
@@ -46,15 +44,11 @@ export default function ProductResults({
       <div className="flex items-center justify-between gap-3 px-1 py-2">
         <span className="text-sm font-extrabold text-foreground">{params.get("q") ? "نتایج جستجو" : "محصولات"}</span>
         <span className="text-xs font-bold text-muted-foreground">
-          {loading ? "در حال بارگذاری..." : error ? "اطلاعات در دسترس نیست" : `${formatNumber(totalCount)} کالا`}
+          {`${formatNumber(totalCount)} کالا`}
         </span>
       </div>
 
-      {loading ? (
-        <ProductGridSkeleton />
-      ) : error ? (
-        <RequestError message={error} onRetry={retry} />
-      ) : products.length === 0 ? (
+      {products.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
           <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-muted">
             <PackageSearch className="size-8 text-muted-foreground" />
@@ -83,9 +77,9 @@ export default function ProductResults({
       )}
       {data && data.totalPages > 1 && (
         <nav aria-label="صفحه‌بندی محصولات" className="flex items-center justify-center gap-4 py-4">
-          <Button variant="outline" disabled={data.currentPage <= 1} onClick={() => changePage(data.currentPage - 1)}>قبلی</Button>
+          {data.currentPage > 1 ? <Button variant="outline" asChild><Link href={pageHref(data.currentPage - 1)} scroll={false}>قبلی</Link></Button> : <Button variant="outline" disabled>قبلی</Button>}
           <span className="text-sm text-muted-foreground">صفحه {formatNumber(data.currentPage)} از {formatNumber(data.totalPages)}</span>
-          <Button variant="outline" disabled={data.currentPage >= data.totalPages} onClick={() => changePage(data.currentPage + 1)}>بعدی</Button>
+          {data.currentPage < data.totalPages ? <Button variant="outline" asChild><Link href={pageHref(data.currentPage + 1)} scroll={false}>بعدی</Link></Button> : <Button variant="outline" disabled>بعدی</Button>}
         </nav>
       )}
     </div>

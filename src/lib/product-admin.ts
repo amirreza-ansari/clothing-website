@@ -16,6 +16,9 @@ import type {
 } from "@/types/product";
 
 export type AdminProductInput = {
+  description?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   name: string;
   slug: string;
   brand: ProductBrand;
@@ -145,6 +148,12 @@ function parseSpecs(value: unknown): ProductSpecs {
   };
 }
 
+function optionalText(value: unknown, max: number): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || value.trim().length > max) throw new ProductInputError("متن معرفی یا سئو معتبر نیست یا بیش از حد طولانی است.");
+  return value.trim();
+}
+
 export function parseAdminProductInput(value: unknown): AdminProductInput {
   if (!isRecord(value)) throw new ProductInputError("اطلاعات محصول نامعتبر است.");
 
@@ -161,6 +170,9 @@ export function parseAdminProductInput(value: unknown): AdminProductInput {
   }
 
   return {
+    description: optionalText(value.description, 12000),
+    seoTitle: optionalText(value.seoTitle, 160),
+    seoDescription: optionalText(value.seoDescription, 320),
     name: requiredString(value.name, "نام محصول"),
     slug: requiredString(value.slug, "اسلاگ").toLowerCase(),
     brand: parseBrand(value.brand),
@@ -237,6 +249,9 @@ export async function resolveProductPrice(
 
 export function serializeAdminProduct(product: {
   _id: Types.ObjectId | string;
+  description?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   name: string;
   slug: string;
   brand: ProductBrand;
@@ -256,6 +271,9 @@ export function serializeAdminProduct(product: {
 }): AdminProduct {
   return {
     _id: String(product._id),
+    description: product.description ?? "",
+    seoTitle: product.seoTitle ?? "",
+    seoDescription: product.seoDescription ?? "",
     name: product.name,
     slug: product.slug,
     brand: product.brand,

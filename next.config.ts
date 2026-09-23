@@ -10,6 +10,9 @@ if (process.env.LIARA_ENDPOINT && process.env.LIARA_BUCKET_NAME) {
 }
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Resolve metadata before the response for every visitor; catalog data is shared
+  // within the request, so this also avoids stale robots tags after navigation.
+  htmlLimitedBots: /.*/,
   distDir: process.env.NEXT_TEST_DIST_DIR || ".next",
   // Liara runs these outside Next.js; import tracing cannot discover them.
   outputFileTracingIncludes: {

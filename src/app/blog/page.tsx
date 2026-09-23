@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { listingPolicy, pageMetadata, searchValues, validPage } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Search, ArrowLeft, BookOpen } from "lucide-react";
@@ -17,19 +19,16 @@ import {
   getBlogSettings,
   listPosts,
   popularPosts,
-  siteOrigin,
 } from "@/lib/blog/data";
 export const dynamic = "force-dynamic";
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: PageProps<"/blog">): Promise<Metadata> {
   const s = await getBlogSettings();
-  return {
-    title: `${s.title} | لپ ایران`,
-    description: s.description,
-    alternates: { canonical: `${siteOrigin()}/blog` },
-  };
+  return pageMetadata({ title: `${s.title} | لپ ایران`, description: s.description, ...listingPolicy("/blog", searchValues(await searchParams)) });
 }
 export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
   const params = await searchParams;
+  const requestedPage = validPage(searchValues(params));
+  if (requestedPage === null) notFound();
   const value = (key: string) =>
     typeof params[key] === "string" ? (params[key] as string) : "";
   const q = value("q").slice(0, 150),
@@ -47,12 +46,13 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
       q,
       category: categoryId,
       tag,
-      page: Number(value("page")) || 1,
+      page: requestedPage,
       limit: settings.pageSize,
     }),
     featuredPosts(settings),
     popularPosts(settings.sidebarLimit),
   ]);
+  if (requestedPage > Math.max(1, result.pages)) notFound();
   const filtered = Boolean(q || category || tag);
   const all = value("all") === "1" || Number(value("page")) > 1;
   const showLatest = settings.latestVisible || filtered || all;
@@ -61,8 +61,8 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
     if (q) p.set("q", q);
     if (category) p.set("category", category);
     if (tag) p.set("tag", tag);
-    if (all) p.set("all", "1");
-    p.set("page", String(page));
+    if (all && page === 1) p.set("all", "1");
+    if (page > 1) p.set("page", String(page));
     return `/blog?${p}`;
   }
   return (

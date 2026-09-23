@@ -1,21 +1,27 @@
+import { catalogPageData } from "@/lib/catalog/page-data";
+import { listingPolicy, pageMetadata, searchValues, paginatedTitle } from "@/lib/seo";
 import { getBrands, getBrandCategories } from "@/lib/brands";
-import { Suspense } from "react";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import CategoryCatalog from "@/components/category/CategoryCatalog";
-import ProductGridSkeleton from "@/components/category/ProductGridSkeleton";
 import CatalogHeading from "@/components/category/CatalogHeading";
 
 export const dynamic = "force-dynamic";
-export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
+export async function generateMetadata({ searchParams }: PageProps<"/products">) {
+  const params = searchValues(await searchParams);
+  const results = await catalogPageData(params.toString());
+  const policy = listingPolicy("/products", params);
+  return pageMetadata({ title: paginatedTitle("خرید لپ‌تاپ، سخت‌افزار و لوازم جانبی | لپ ایران", results.currentPage), description: "محصولات لپ ایران را بر اساس مشخصات، برند و قیمت مقایسه کنید و موجودی و گارانتی هر محصول را ببینید.", ...policy, noindex: policy.noindex || results.totalCount === 0 });
+}
+export default async function ProductsPage({ searchParams }: PageProps<"/products">) {
   const params = await searchParams;
   const q = Array.isArray(params.q) ? params.q[0] : params.q;
-  const [brands, brandCategories] = await Promise.all([getBrands(), getBrandCategories()]);
+  const [brands, brandCategories, results] = await Promise.all([getBrands(), getBrandCategories(), catalogPageData(searchValues(params).toString())]);
   return <div className="min-h-screen bg-background">
     <Navbar />
     <main className="mx-auto max-w-7xl px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pb-12">
       <CatalogHeading title={q?.trim() ? `نتایج جستجو برای «${q.trim().slice(0, 120)}»` : "محصولات فروشگاه"} />
-      <Suspense fallback={<ProductGridSkeleton />}><CategoryCatalog brands={brands} brandCategories={brandCategories} /></Suspense>
+      <CategoryCatalog results={results} brands={brands} brandCategories={brandCategories} />
     </main>
     <Footer />
   </div>;

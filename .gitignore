@@ -89,3 +89,6 @@ Desktop.ini
 
 # Isolated admin mentor browser server
 /.next-mentor/
+
+# Isolated SEO acceptance build
+/.next-seo/

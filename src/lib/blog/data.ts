@@ -163,7 +163,7 @@ export async function listPosts({
     pages: Math.max(1, Math.ceil(total / limit)),
   };
 }
-export async function findPost(slug: string) {
+export const findPost = cache(async (slug: string) => {
   if (!(await blogMigrated()))
     return (
       (await legacyFallback()).find(
@@ -176,7 +176,7 @@ export async function findPost(slug: string) {
     ...publicFilter(),
   }).lean();
   return row ? (await withCounts([serializePost(row)]))[0] : null;
-}
+});
 
 export async function productPosts(productId: string): Promise<BlogPost[]> {
   if (!/^[a-f\d]{24}$/i.test(productId) || !(await blogMigrated())) return [];
