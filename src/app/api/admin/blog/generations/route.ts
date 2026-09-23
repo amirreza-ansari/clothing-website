@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { AdminInputError } from "@/lib/admin-validation";
@@ -9,7 +9,7 @@ import { generationAvailable, GenerationFailure, GENERATION_MESSAGES } from "@/l
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 300;
+export const maxDuration = 600;
 const headers = { "Cache-Control": "private, no-store" };
 const json = (value: unknown, status = 200) => NextResponse.json(value, { status, headers });
 
@@ -41,7 +41,12 @@ export async function POST(request: Request) {
   try { raw = await readBoundedJson(request.body, 220000); }
   catch { return json({ error: "حجم یا قالب درخواست معتبر نیست." }, 400); }
   try {
-    const generation = await generateProductDraft(parseGenerationRequest(raw));
+    const generation = await generateProductDraft(parseGenerationRequest(raw), undefined, (work) => {
+      after(async () => {
+        await work();
+        revalidatePath("/admin/blog", "layout");
+      });
+    });
     if (generation.status === "completed") revalidatePath("/admin/blog", "layout");
     return json({ generation }, generation.status === "running" ? 202 : 200);
   } catch (error) {

@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseGenerationRequest, validateGeneratedArticle, generationSlug } from "../src/lib/blog/generation-contract";
-import { generateArticle, generationConfig } from "../src/lib/blog/generation-provider";
-import { generationProduct as product, generationRequest as request, articleFixture } from "./fixtures/blog-generation";
+import { generateArticle, generationConfig, ARTICLE_OUTPUT_TOKENS, ARTICLE_LEASE_MS, ARTICLE_TIMEOUT_MS } from "../src/lib/blog/generation-provider";
+import { assembleGeneratedArticle } from "../src/lib/blog/generation-content";
+import { generationProduct as product, generationRequest as request, articleFixture, compactArticleFixture } from "./fixtures/blog-generation";
 
 test("generation input accepts bounded source excerpts and rejects unsafe or empty references", () => {
   assert.deepEqual(parseGenerationRequest(request), request);
@@ -65,11 +66,13 @@ test("provider is independent of storefront chat, bounded, and rejects truncated
     }
   });
   assert.equal(generationConfig().model, "gpt-5.6-sol");
-  let response: unknown = { choices: [{ finish_reason: "stop", message: { content: JSON.stringify(articleFixture()) } }], usage: { prompt_tokens: 100, completion_tokens: 200 } };
+  let response: unknown = { choices: [{ finish_reason: "stop", message: { content: JSON.stringify(compactArticleFixture()) } }], usage: { prompt_tokens: 100, completion_tokens: 200 } };
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     assert.equal(url, "https://api.gapgpt.app/v1/chat/completions");
     const payload = JSON.parse(String(init.body));
-    assert.equal(payload.max_completion_tokens, 16000);
+    assert.equal(payload.max_completion_tokens, ARTICLE_OUTPUT_TOKENS);
+    assert.equal(payload.stream, true);
+    assert.equal(payload.stream_options.include_usage, true);
     assert.equal(payload.model, "gpt-5.6-sol");
     assert.ok(payload.messages[0].content.includes("No browsing took place"));
     return Response.json(response);
@@ -79,4 +82,29 @@ test("provider is independent of storefront chat, bounded, and rejects truncated
   await assert.rejects(generateArticle(product, request, []), /invalid_output/);
   response = { choices: [{ finish_reason: "stop", message: { content: "not JSON" } }] };
   await assert.rejects(generateArticle(product, request, []), /invalid_output/);
+});
+
+test("compact prose becomes valid rich content with exact catalog specs and an encoded internal link", () => {
+  const snapshot = { ...product, slug: "لپ تاپ-ایسوس", images: [...product.images, ...product.images] };
+  const assembled = assembleGeneratedArticle(compactArticleFixture(), snapshot);
+  const { post } = validateGeneratedArticle(assembled, snapshot, request, []);
+  const nodes = post.body.content!;
+  assert.equal(nodes.filter((node) => node.type === "image").length, 1);
+  assert.equal(nodes.filter((node) => node.type === "productCard").length, 1);
+  const table = nodes.find((node) => node.type === "table")!;
+  assert.deepEqual(table.content!.slice(1).map((row) => row.content!.map((cell) => cell.content![0].content![0].text)), product.specs.map((s) => [s.label, s.value]));
+  assert.ok(JSON.stringify(post.body).includes(`/product/${encodeURIComponent(snapshot.slug)}`));
+  assert.ok(JSON.stringify(post.body).includes(`${product.name} در لپ ایران`));
+  for (const patch of [{ sections: [] }, { faqs: [] }, { introduction: [] }, { conclusion: "" }])
+    assert.throws(() => assembleGeneratedArticle({ ...compactArticleFixture(), ...patch }, product));
+  const noImages = assembleGeneratedArticle(compactArticleFixture(), { ...product, images: [], specs: [] });
+  assert.ok(validateGeneratedArticle(noImages, { ...product, images: [], specs: [] }, request, []).post);
+  const compact = compactArticleFixture();
+  const singleParagraphs = assembleGeneratedArticle({ ...compact, introduction: compact.introduction[0],
+    sections: compact.sections.map((section) => ({ ...section, paragraphs: section.paragraphs[0] })),
+  }, product);
+  assert.deepEqual(singleParagraphs.body, assembleGeneratedArticle(compact, product).body);
+  assert.ok(ARTICLE_TIMEOUT_MS > 180_000);
+  assert.ok(ARTICLE_LEASE_MS > ARTICLE_TIMEOUT_MS);
+  assert.ok(ARTICLE_LEASE_MS < 600_000);
 });

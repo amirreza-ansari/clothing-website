@@ -1,4 +1,5 @@
-import { decodePageSegment } from "@/lib/seo";
+import { decodePageSegment, breadcrumbSchema, jsonLd } from "@/lib/seo";
+import { articleSchema, articleSeoTitle } from "@/lib/blog/seo";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import Navbar from "@/components/landing/Navbar";
@@ -32,12 +33,13 @@ export async function generateMetadata({
     image = new URL(post.cover || "/images/hero/laptop-2026.png", siteOrigin())
       .href;
   return {
-    title: `${title} | لپ ایران`,
+    title: articleSeoTitle(title),
     description,
     alternates: { canonical: url },
     openGraph: {
       type: "article",
       locale: "fa_IR",
+      siteName: "لپ ایران",
       title,
       description,
       url,
@@ -80,19 +82,9 @@ export default async function ArticlePage({
     popularPosts(settings.sidebarLimit),
     relatedPosts(post, settings.relatedLimit),
   ]);
-  const json = {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: post.title,
-    description: post.summary,
-    datePublished: post.publishAt || undefined,
-    dateModified: post.updatedAt || undefined,
-    image: new URL(post.cover || "/images/hero/laptop-2026.png", siteOrigin())
-      .href,
-    author: { "@type": "Person", name: post.author },
-    mainEntityOfPage: `${siteOrigin()}/blog/${encodeURIComponent(post.slug)}`,
-    inLanguage: "fa-IR",
-  };
+  const json = [articleSchema(post), breadcrumbSchema([
+    { label: "خانه", href: "/" }, { label: "وبلاگ", href: "/blog" }, { label: post.title },
+  ], `/blog/${encodeURIComponent(post.slug)}`)];
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -100,7 +92,7 @@ export default async function ArticlePage({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(json).replace(/</g, "\\u003c"),
+            __html: jsonLd(json),
           }}
         />
         <ArticleView

@@ -18,11 +18,12 @@ async function main() {
   };
   const request = { productId: product.id, productVersion: product.version, idempotencyKey: randomUUID(),
     notes: "مخاطب دانشجویان هستند. این محصول یک نمونه ساختگی برای ارزیابی نگارش است؛ نام مدل یا مشخصات دیگری به آن اضافه نکن.", sources: [] };
+  const started = Date.now();
   const result = await generateArticle(product, request, []);
   const validated = validateGeneratedArticle(result.article, product, request, []);
   const path = "/tmp/lamerd-blog-ai-check.json";
   await writeFile(path, JSON.stringify({ model: generationConfig().model, usage: result.usage, ...validated }, null, 2), { mode: 0o600 });
-  console.log(JSON.stringify({ valid: true, model: generationConfig().model, words: plainText(validated.post.body).split(/\s+/).length, usage: result.usage, report: path }));
+  console.log(JSON.stringify({ valid: true, model: generationConfig().model, elapsedMs: Date.now() - started, words: plainText(validated.post.body).split(/\s+/).length, usage: result.usage, report: path }));
 }
 main().catch((error) => {
   console.error(error instanceof GenerationFailure ? `GapGPT acceptance check failed: ${error.code}. No automatic retry was made.` : error instanceof Error ? error.message : "Acceptance check failed.");

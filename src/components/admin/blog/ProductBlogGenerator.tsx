@@ -22,6 +22,8 @@ export default function ProductBlogGenerator({ productId, disabled, onSave, onBu
   const [uncertain, setUncertain] = useState(false);
   const pending = useRef<BlogGenerationRequest | null>(null);
   const starting = useRef(false);
+  const generationId = generation?.id;
+  const generationStatus = generation?.status;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,12 +41,15 @@ export default function ProductBlogGenerator({ productId, disabled, onSave, onBu
   }, [productId, onBusyChange]);
 
   useEffect(() => {
-    if (!generation || generation.status !== "running") return;
-    const id = generation.id;
+    if (!generationId || generationStatus !== "running") return;
+    const id = generationId;
     const controller = new AbortController();
+    let checking = false;
     const timer = window.setInterval(async () => {
+      if (checking) return;
+      checking = true;
       try {
-        const response = await fetch(`/api/admin/blog/generations?id=${id}`, { cache: "no-store", signal: controller.signal });
+        const response = await fetch(`/api/admin/blog/generations?id=${id}`, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) });
         const data = await response.json();
         if (!response.ok) throw new Error();
         if (data.generation) {
@@ -57,15 +62,17 @@ export default function ProductBlogGenerator({ productId, disabled, onSave, onBu
           }
         }
       } catch { if (!controller.signal.aborted) setError("ارتباط قطع شده است؛ در حال بررسی نتیجه ساخت مقاله…"); }
+      finally { checking = false; }
     }, 3000);
     return () => { clearInterval(timer); controller.abort(); };
-  }, [generation, onBusyChange, router]);
+  }, [generationId, generationStatus, onBusyChange, router]);
 
   async function send(request: BlogGenerationRequest) {
     pending.current = request;
     try {
       const response = await fetch("/api/admin/blog/generations", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request),
+        signal: AbortSignal.timeout(30000),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -76,7 +83,7 @@ export default function ProductBlogGenerator({ productId, disabled, onSave, onBu
         return;
       }
       const next = data.generation as BlogGenerationStatus;
-      setGeneration(next);
+      setGeneration((current) => current?.id === next.id && current.status !== "running" ? current : next);
       setUncertain(false);
       if (next.status !== "running") {
         setBusy(false); onBusyChange(false); starting.current = false;
@@ -93,10 +100,12 @@ export default function ProductBlogGenerator({ productId, disabled, onSave, onBu
     starting.current = true;
     setBusy(true); onBusyChange(true); setError(""); setMessage("در حال ذخیره محصول…");
     setGeneration(null);
-    const saved = await onSave();
+    let saved: Awaited<ReturnType<typeof onSave>>;
+    try { saved = await onSave(); }
+    catch { setError("ذخیره محصول انجام نشد. دوباره تلاش کنید."); }
     if (!saved) { setBusy(false); onBusyChange(false); starting.current = false; setMessage(""); return; }
     const request: BlogGenerationRequest = { productId: saved.id, productVersion: saved.version, idempotencyKey: crypto.randomUUID(), notes, sources };
-    setMessage("محصول ذخیره شد. در حال نگارش و آماده‌سازی پیش‌نویس؛ این کار ممکن است چند دقیقه طول بکشد…");
+    setMessage("محصول ذخیره شد. در حال نگارش مقاله و آماده‌سازی عنوان سئو، پرسش‌های متداول و پیوند محصول؛ این کار ممکن است چند دقیقه طول بکشد. با تازه‌کردن صفحه می‌توانید وضعیت را دوباره ببینید.");
     // Poll even if the POST connection is interrupted. Initial missing status is normal.
     setGeneration({ id: request.idempotencyKey, productId: saved.id, status: "running" });
     await send(request);

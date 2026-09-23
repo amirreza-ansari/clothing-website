@@ -58,6 +58,31 @@ test("generation persistence, concurrency, recovery, failure and editorial isola
     assert.notEqual(completed.draftId, first.draftId);
     assert.notEqual((await BlogPostModel.findById(completed.draftId).lean())!.slug, draft!.slug);
 
+    // HTTP acknowledgement must not wait for the AI. Replays must not schedule twice.
+    const work: (() => Promise<void>)[] = [];
+    const queuedRequest = { ...request, idempotencyKey: randomUUID() };
+    const callsBefore = calls;
+    const scheduled = await generateProductDraft(queuedRequest, provider, (run) => { work.push(run); });
+    assert.equal(scheduled.status, "running");
+    assert.equal(calls, callsBefore);
+    assert.equal((await getGeneration(scheduled.id))!.status, "running");
+    assert.equal((await generateProductDraft(queuedRequest, provider, (run) => { work.push(run); })).id, scheduled.id);
+    assert.equal((await generateProductDraft({ ...request, idempotencyKey: randomUUID() }, provider, (run) => { work.push(run); })).id, scheduled.id);
+    assert.equal(work.length, 1);
+    await work[0]();
+    const finished = await getGeneration(scheduled.id);
+    assert.equal(finished!.status, "completed");
+    assert.equal(calls, callsBefore + 1);
+    assert.equal((await BlogPostModel.findById(finished!.draftId).lean())!.status, "draft");
+
+    const failedWork: (() => Promise<void>)[] = [];
+    const scheduledFailure = await generateProductDraft({ ...request, idempotencyKey: randomUUID() }, async () => {
+      throw new GenerationFailure("timeout");
+    }, (run) => { failedWork.push(run); });
+    await failedWork[0]();
+    assert.equal((await getGeneration(scheduledFailure.id))!.status, "failed");
+    assert.equal((await BlogGenerationModel.findById(scheduledFailure.id).lean())!.activeProduct, undefined);
+
     const failure = await generateProductDraft({ ...request, idempotencyKey: randomUUID() }, async () => { throw new GenerationFailure("provider"); });
     assert.equal(failure.status, "failed");
     assert.equal(failure.draftId, undefined);

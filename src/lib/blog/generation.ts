@@ -10,10 +10,9 @@ import { BlogPostModel, BlogCategoryModel } from "@/models/Blog";
 import { BlogGenerationModel, type BlogGeneration } from "@/models/BlogGeneration";
 import type { BlogGenerationRequest, BlogGenerationStatus, BlogGenerationReview } from "@/types/blog-generation";
 import { generationSlug, validateGeneratedArticle, type GenerationProduct } from "./generation-contract";
-import { generateArticle, generationConfig, GenerationFailure, GENERATION_MESSAGES } from "./generation-provider";
+import { generateArticle, generationConfig, GenerationFailure, GENERATION_MESSAGES, ARTICLE_LEASE_MS } from "./generation-provider";
 import { migrateBlog } from "./migrate";
 
-const LEASE_MS = 240000;
 async function prepare() {
   await connectDB();
   await migrateBlog();
@@ -55,7 +54,11 @@ export async function latestGeneration(productId: string) {
   const job = await BlogGenerationModel.findOne({ productId }).sort({ createdAt: -1 }).lean();
   return job ? status(job) : null;
 }
-export async function generateProductDraft(request: BlogGenerationRequest, provider = generateArticle): Promise<BlogGenerationStatus> {
+export async function generateProductDraft(
+  request: BlogGenerationRequest,
+  provider = generateArticle,
+  schedule?: (work: () => Promise<void>) => void,
+): Promise<BlogGenerationStatus> {
   await prepare();
   const requestHash = createHash("sha256").update(JSON.stringify(request)).digest("hex");
   const previous = await BlogGenerationModel.findById(request.idempotencyKey).lean();
@@ -80,7 +83,7 @@ export async function generateProductDraft(request: BlogGenerationRequest, provi
   try {
     job = (await BlogGenerationModel.create({
       _id: request.idempotencyKey, productId: request.productId, activeProduct: request.productId,
-      productVersion: request.productVersion, requestHash, status: "running", expiresAt: new Date(Date.now() + LEASE_MS),
+      productVersion: request.productVersion, requestHash, status: "running", expiresAt: new Date(Date.now() + ARTICLE_LEASE_MS),
       snapshot, notes: request.notes, sources: request.sources, model: config.model, draftId: String(new Types.ObjectId()),
     })).toObject();
   } catch (error) {
@@ -94,37 +97,47 @@ export async function generateProductDraft(request: BlogGenerationRequest, provi
     if (active) return status(active);
     throw new GenerationFailure("conflict", 409);
   }
-  try {
-    const result = await provider(snapshot, request, categories);
-    // Record reported usage even when validation subsequently rejects the output.
-    await BlogGenerationModel.updateOne({ _id: job._id, status: "running" }, { $set: { usage: result.usage } });
-    let validated: ReturnType<typeof validateGeneratedArticle>;
-    try { validated = validateGeneratedArticle(result.article, snapshot, request, categories); }
-    catch { throw new GenerationFailure("invalid_output"); }
-    const current = await ProductModel.findById(request.productId).lean();
-    if (!current) throw new GenerationFailure("missing", 404);
-    if (current.updatedAt.toISOString() !== request.productVersion) throw new GenerationFailure("stale", 409);
-    if (validated.post.categoryId && !(await BlogCategoryModel.exists({ _id: validated.post.categoryId }))) validated.post.categoryId = "";
-    const slug = generationSlug(validated.post.slug, job.draftId);
-    const now = new Date();
-    // Full ObjectId suffix also avoids collisions with old reserved slugs.
-    if (await BlogPostModel.exists({ slugs: slug })) throw new GenerationFailure("conflict", 409);
-    const committed = await BlogGenerationModel.findOneAndUpdate({ _id: job._id, status: "running", expiresAt: { $gt: now } }, {
-      $set: { status: "completed", result: { ...validated.post, slug, slugs: [slug], createdAt: now, updatedAt: now }, warnings: validated.warnings },
-      $unset: { activeProduct: 1 },
-    }, { returnDocument: "after" }).lean();
-    if (!committed) {
-      await expire(request.productId);
+  // Only the request that acquired the unique lease schedules a provider call.
+  // Replays and concurrent clicks return the persisted status above.
+  if (schedule) {
+    schedule(async () => { await execute(); });
+    return status(job);
+  }
+  return execute();
+
+  async function execute(): Promise<BlogGenerationStatus> {
+    try {
+      const result = await provider(snapshot, request, categories);
+      // Record reported usage even when validation subsequently rejects the output.
+      await BlogGenerationModel.updateOne({ _id: job._id, status: "running" }, { $set: { usage: result.usage } });
+      let validated: ReturnType<typeof validateGeneratedArticle>;
+      try { validated = validateGeneratedArticle(result.article, snapshot, request, categories); }
+      catch { throw new GenerationFailure("invalid_output"); }
+      const current = await ProductModel.findById(request.productId).lean();
+      if (!current) throw new GenerationFailure("missing", 404);
+      if (current.updatedAt.toISOString() !== request.productVersion) throw new GenerationFailure("stale", 409);
+      if (validated.post.categoryId && !(await BlogCategoryModel.exists({ _id: validated.post.categoryId }))) validated.post.categoryId = "";
+      const slug = generationSlug(validated.post.slug, job.draftId);
+      const now = new Date();
+      // Full ObjectId suffix also avoids collisions with old reserved slugs.
+      if (await BlogPostModel.exists({ slugs: slug })) throw new GenerationFailure("conflict", 409);
+      const committed = await BlogGenerationModel.findOneAndUpdate({ _id: job._id, status: "running", expiresAt: { $gt: now } }, {
+        $set: { status: "completed", result: { ...validated.post, slug, slugs: [slug], createdAt: now, updatedAt: now }, warnings: validated.warnings },
+        $unset: { activeProduct: 1 },
+      }, { returnDocument: "after" }).lean();
+      if (!committed) {
+        await expire(request.productId);
+        return (await getGeneration(job._id))!;
+      }
+      return status(committed);
+    } catch (error) {
+      // Never change a committed result into a failure if materialization failed.
+      await BlogGenerationModel.updateOne({ _id: job._id, status: "running" }, {
+        $set: { status: "failed", errorCode: error instanceof GenerationFailure ? error.code : "provider" },
+        $unset: { activeProduct: 1 },
+      });
       return (await getGeneration(job._id))!;
     }
-    return status(committed);
-  } catch (error) {
-    // Never change a committed result into a failure if materialization failed.
-    await BlogGenerationModel.updateOne({ _id: job._id, status: "running" }, {
-      $set: { status: "failed", errorCode: error instanceof GenerationFailure ? error.code : "provider" },
-      $unset: { activeProduct: 1 },
-    });
-    return (await getGeneration(job._id))!;
   }
 }
 export async function generationReview(postId: string): Promise<BlogGenerationReview | null> {

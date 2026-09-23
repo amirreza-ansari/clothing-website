@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import mongoose from "mongoose";
 import { articleFixture, generationProduct } from "../fixtures/blog-generation";
 import { validateGeneratedArticle } from "../../src/lib/blog/generation-contract";
-import type { BlogGenerationRequest } from "../../src/types/blog-generation";
+import type { BlogGenerationRequest, BlogGenerationStatus } from "../../src/types/blog-generation";
 
 const uri = process.env.BLOG_GENERATION_UI_MONGODB_URI;
 test.describe("product article generation", () => {
@@ -33,8 +33,13 @@ test.describe("product article generation", () => {
   }
   async function mockGeneration(page: Page, failFirst = false) {
     let calls = 0;
+    let result: BlogGenerationStatus | null = null;
+    let completed = false;
     await page.route("**/api/admin/blog/generations**", async (route) => {
-      if (route.request().method() === "GET") return route.fulfill({ json: { available: true, generation: null } });
+      if (route.request().method() === "GET") {
+        const generation = result && !completed ? { ...result, status: "running", draftId: undefined } : result;
+        return route.fulfill({ json: { available: true, generation } });
+      }
       const request = route.request().postDataJSON() as BlogGenerationRequest;
       calls++;
       const product = await connection.collection("products").findOne({ _id: new mongoose.Types.ObjectId(request.productId) });
@@ -52,16 +57,20 @@ test.describe("product article generation", () => {
       await connection.collection("bloggenerations").insertOne({ _id: request.idempotencyKey as unknown as mongoose.Types.ObjectId,
         draftId: String(id), productId: request.productId, productVersion: request.productVersion, status: "completed", model: "test-writer",
         notes: request.notes, sources: request.sources, warnings: ["ادعاهای مقاله را پیش از انتشار بررسی کنید."] });
-      await route.fulfill({ json: { generation: { id: request.idempotencyKey, productId: request.productId, status: "completed", draftId: String(id) } } });
+      result = { id: request.idempotencyKey, productId: request.productId, status: "completed", draftId: String(id) };
+      // Match the real route: acknowledge before the worker finishes, then poll.
+      await route.fulfill({ status: 202, json: { generation: { ...result, status: "running", draftId: undefined } } });
     });
+    return () => { completed = true; };
   }
   test("save new product, retry without duplicate, review and publish rich article", async ({ page, browser }) => {
+    test.setTimeout(60000);
     page.on("pageerror", (error) => console.error("Browser error:", error.message));
     expect((await page.request.get("/api/admin/blog/generations")).status()).toBe(401);
     expect((await page.request.post("/api/admin/blog/generations", { data: {} })).status()).toBe(401);
     await login(page);
     expect((await page.request.post("/api/admin/blog/generations", { headers: { Origin: "https://untrusted.example.com" }, data: {} })).status()).toBe(403);
-    await mockGeneration(page, true);
+    const completeGeneration = await mockGeneration(page, true);
     await page.goto("/admin/products/new");
     await page.getByLabel("نام محصول", { exact: true }).fill("لپ‌تاپ ساخت مقاله آزمایشی");
     await page.getByLabel("اسلاگ", { exact: true }).fill("generated-blog-product");
@@ -86,8 +95,14 @@ test.describe("product article generation", () => {
     await expect(page.getByText("پاسخ مدل معتبر نبود؛ دوباره تلاش کنید.", { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/admin\/products\/new\?savedProduct=[a-f0-9]{24}$/);
     expect(await connection.collection("products").countDocuments()).toBe(1);
+    const accepted = page.waitForResponse((response) => response.url().endsWith("/api/admin/blog/generations") && response.request().method() === "POST" && response.status() === 202);
     await page.getByRole("button", { name: "ذخیره و تلاش دوباره", exact: true }).click();
-    await expect(page).toHaveURL(/admin\/blog\/[a-f0-9]{24}$/);
+    await accepted;
+    await expect(page.getByRole("region", { name: "ساخت مقاله برای محصول" }).getByRole("status")).toContainText("در حال نگارش مقاله");
+    await page.reload();
+    await expect(page.getByRole("region", { name: "ساخت مقاله برای محصول" }).getByRole("status")).toContainText("در حال ساخت مقاله");
+    completeGeneration();
+    await expect(page).toHaveURL(/admin\/blog\/[a-f0-9]{24}$/, { timeout: 20000 });
     expect(await connection.collection("products").countDocuments()).toBe(1);
     await expect(page.getByLabel("بازبینی مقاله هوش مصنوعی")).toContainText("جستجوی خودکار وب انجام نشده");
     const editor = page.getByRole("textbox", { name: "متن مقاله", exact: true });
@@ -104,6 +119,7 @@ test.describe("product article generation", () => {
     await expect(publicPage.locator("meta[name='robots']").first()).toHaveAttribute("content", /noindex/);
     await page.getByLabel("عنوان مقاله", { exact: true }).fill("مقاله بازبینی‌شده محصول");
     await page.getByRole("button", { name: "ذخیره مقاله", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "مقاله ذخیره شد" })).toBeVisible();
     await expect(page.getByText("تغییرات ذخیره نشده", { exact: true })).toHaveCount(0);
     const preview = page.getByRole("link", { name: "پیش‌نمایش نسخه ذخیره‌شده" });
     const previewResponse = await page.request.get((await preview.getAttribute("href"))!);

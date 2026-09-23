@@ -4,12 +4,29 @@ import { decodePageSegment, breadcrumbSchema, jsonLd, listingPolicy, pageMetadat
 import { sitemapSlice, sitemapXml } from "../src/lib/sitemap-xml";
 import { parseAdminProductInput, serializeAdminProduct } from "../src/lib/product-admin";
 import type { ProductDetail } from "../src/types/product-detail";
+import { articleSchema, articleSeoTitle } from "../src/lib/blog/seo";
+import { legacyPost } from "../src/lib/blog/content";
+import { defaultSiteContent } from "../src/lib/site-defaults";
 
 const product: ProductDetail = {
   _id: "fixture", name: "سرفیس", slug: "سرفیس+۹", englishName: "Surface", brand: "Microsoft",
   price: 123000, finalPrice: 110700, discountPercent: 10, stock: 2, images: ["/image.png"],
   colors: [], warranty: "گارانتی فروشگاه", seller: "لپ ایران", rating: 5, highlights: [], specs: [], breadcrumbs: [],
 };
+
+test("article metadata identifies Lapiran as publisher, avoids duplicate branding and uses actual images", () => {
+  const post = legacyPost(defaultSiteContent.articles[0], 0, "2026-09-23T10:00:00.000Z");
+  assert.equal(articleSeoTitle("راهنمای لپ‌تاپ | لپ ایران"), "راهنمای لپ‌تاپ | لپ ایران");
+  assert.equal(articleSeoTitle("راهنمای لپ‌تاپ"), "راهنمای لپ‌تاپ | لپ ایران");
+  const schema = articleSchema({ ...post, cover: "", tags: ["راهنمای خرید"] });
+  assert.equal(schema.author["@type"], "Organization");
+  assert.equal(schema.publisher.name, "لپ ایران");
+  assert.equal(schema.mainEntityOfPage["@id"], schema.url);
+  assert.equal(schema.image, undefined);
+  assert.ok(schema.wordCount > 0);
+  assert.deepEqual(schema.keywords, ["راهنمای خرید"]);
+  assert.equal(articleSchema({ ...post, author: "نویسنده مهمان" }).author["@type"], "Person");
+});
 
 test("pagination keeps page-specific canonicals; filters/search are noindex and tracking is removed", () => {
   assert.deepEqual(listingPolicy("/products", new URLSearchParams("page=2&utm_source=test")), { path: "/products?page=2", noindex: false });
