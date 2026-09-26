@@ -20,7 +20,9 @@ import ReviewForm from "@/components/product/ReviewForm";
 import { Types } from "mongoose";
 import MobileBuyBar from "@/components/product/MobileBuyBar";
 import { getSessionUserId } from "@/lib/auth";
-import { isProductFavorite } from "@/lib/favorites";
+import { getFavoriteProductIds } from "@/lib/favorites";
+import { getSimilarProducts } from "@/lib/catalog/similar-products";
+import SimilarProducts from "@/components/product/SimilarProducts";
 
 import { getProductDetail } from "@/lib/catalog/product-detail";
 import { productPosts } from "@/lib/blog/data";
@@ -48,7 +50,10 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   const product = await getProductDetail(slug);
   if (!product) notFound();
   const [userId, articles] = await Promise.all([getSessionUserId(), productPosts(product._id)]);
-  const isFavorite = userId ? await isProductFavorite(userId, product._id) : false;
+  const favoriteProductIds = new Set(userId ? await getFavoriteProductIds(userId) : []);
+  const isFavorite = favoriteProductIds.has(product._id);
+  const similarProducts = await getSimilarProducts(product._id, favoriteProductIds);
+  const categoryHref = product.breadcrumbs.at(-2)?.href;
   const rawPage = Number((await searchParams).reviewsPage);
   const requestedPage = Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(rawPage, 100000) : 1;
   const publicFilter = { productId: new Types.ObjectId(product._id), isApproved: true, isDeleted: { $ne: true } };
@@ -139,14 +144,17 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
           <a href="#specs" className="shrink-0 text-primary">مشخصات فنی</a>
           {articles.length > 0 && <a href="#product-articles" className="shrink-0 text-muted-foreground hover:text-primary">نقد و بررسی</a>}
           <a href="#product-reviews" className="shrink-0 text-muted-foreground hover:text-primary">دیدگاه کاربران</a>
+          {similarProducts.length > 0 && <a href="#similar-products" className="shrink-0 text-muted-foreground hover:text-primary">محصولات مشابه</a>}
         </nav>
         {product.description && <section className="my-8 rounded-2xl border border-border p-5"><h2 className="mb-3 text-lg font-bold">معرفی {product.name}</h2><p className="whitespace-pre-wrap text-sm leading-8">{product.description}</p></section>}
-        <SpecsTable specs={product.specs} />
+        <SpecsTable key={product._id} specs={product.specs} />
 
         {articles.length > 0 && <section id="product-articles" className="mt-10 scroll-mt-48 rounded-3xl border border-primary/15 bg-primary/5 p-5 sm:p-7">
           <div className="mb-6 flex items-start gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><BookOpen className="size-5" /></span><div><h2 className="text-lg font-black">بیشتر بخوانید، دقیق‌تر انتخاب کنید</h2><p className="mt-1 text-sm leading-7 text-muted-foreground">نقد و بررسی و راهنماهای مرتبط با این محصول در مجله لپ ایران</p></div></div>
           <div className="grid gap-4 lg:grid-cols-2">{articles.map((post) => <ArticleCard key={post.id} post={post} category="مرتبط با این محصول" />)}</div>
         </section>}
+
+        <SimilarProducts products={similarProducts} categoryHref={categoryHref?.startsWith("/category/") ? categoryHref : undefined} />
 
         <section id="product-reviews" className="mt-10 scroll-mt-48">
 
