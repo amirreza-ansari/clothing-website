@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { PRICE_MAX, PRICE_MIN } from "./filter-options";
+import { PROPERTY_PREFIX } from "@/lib/catalog/filter-config";
 
 export const FILTER_PARAM_KEYS = [
   "minPrice",
@@ -17,12 +17,13 @@ export const FILTER_PARAM_KEYS = [
 ] as const;
 
 function parseList(params: URLSearchParams, key: string): string[] {
+  if (key.startsWith(PROPERTY_PREFIX)) return params.getAll(key);
   const value = params.get(key);
   if (!value) return [];
 
   return value
     .split(",")
-    .map((item) => item.trim())
+    .map((item) => ["colors", "brands"].includes(key) ? item.trim().toLowerCase() : item.trim())
     .filter(Boolean);
 }
 
@@ -32,10 +33,11 @@ function parsePrice(value: string | null, fallback: number): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return fallback;
 
-  return Math.min(PRICE_MAX, Math.max(PRICE_MIN, Math.floor(parsed)));
+  return Math.max(0, Math.floor(parsed));
 }
 
-export function useFilterParams() {
+export function useFilterParams(bounds = { min: 0, max: 0 }) {
+  const [pending, startTransition] = useTransition();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -45,7 +47,7 @@ export function useFilterParams() {
       params.delete("page");
       const query = params.toString();
       const url = `${pathname}${query ? `?${query}` : ""}`;
-      router.replace(url, { scroll: false });
+      startTransition(() => router.replace(url, { scroll: false }));
     },
     [pathname, router],
   );
@@ -60,13 +62,13 @@ export function useFilterParams() {
       const params = new URLSearchParams(searchParams.toString());
       const [nextMin, nextMax] = value;
 
-      if (nextMin > PRICE_MIN) {
+      if (nextMin > bounds.min) {
         params.set("minPrice", String(nextMin));
       } else {
         params.delete("minPrice");
       }
 
-      if (nextMax < PRICE_MAX) {
+      if (nextMax < bounds.max) {
         params.set("maxPrice", String(nextMax));
       } else {
         params.delete("maxPrice");
@@ -74,7 +76,7 @@ export function useFilterParams() {
 
       replaceUrl(params);
     },
-    [replaceUrl, searchParams],
+    [replaceUrl, searchParams, bounds.min, bounds.max],
   );
 
   const setInStock = useCallback(
@@ -102,7 +104,10 @@ export function useFilterParams() {
           : [...currentValues, value]
         : currentValues.filter((item) => item !== value);
 
-      if (nextValues.length > 0) {
+      if (key.startsWith(PROPERTY_PREFIX)) {
+        params.delete(key);
+        nextValues.forEach((item) => params.append(key, item));
+      } else if (nextValues.length > 0) {
         params.set(key, nextValues.join(","));
       } else {
         params.delete(key);
@@ -116,26 +121,18 @@ export function useFilterParams() {
   const clearAll = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
     FILTER_PARAM_KEYS.forEach((key) => params.delete(key));
+    [...params.keys()].filter((key) => key.startsWith(PROPERTY_PREFIX)).forEach((key) => params.delete(key));
     replaceUrl(params);
   }, [replaceUrl, searchParams]);
 
-  const activeCount = useMemo(() => {
-    return FILTER_PARAM_KEYS.reduce((count, key) => {
-      const value = searchParams.get(key);
-      return value ? count + 1 : count;
-    }, 0);
-  }, [searchParams]);
-
-  const minPrice = useMemo(
-    () => parsePrice(searchParams.get("minPrice"), PRICE_MIN),
-    [searchParams],
-  );
-  const maxPrice = useMemo(
-    () => parsePrice(searchParams.get("maxPrice"), PRICE_MAX),
-    [searchParams],
-  );
+  const activeCount = useMemo(() => [...new Set(searchParams.keys())].filter((key) =>
+    ((FILTER_PARAM_KEYS as readonly string[]).includes(key) || key.startsWith(PROPERTY_PREFIX)) && searchParams.get(key),
+  ).length, [searchParams]);
+  const minPrice = parsePrice(searchParams.get("minPrice"), bounds.min);
+  const maxPrice = parsePrice(searchParams.get("maxPrice"), bounds.max);
 
   return {
+    pending,
     searchParams,
     getList,
     minPrice,

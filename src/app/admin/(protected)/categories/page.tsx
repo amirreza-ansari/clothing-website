@@ -9,6 +9,7 @@ import {
   EmptyState,
 } from "@/components/admin/AdminUI";
 import ActionForm from "@/components/admin/ActionForm";
+import CategoryFilterEditor from "@/components/admin/CategoryFilterEditor";
 import MediaUpload from "@/components/admin/MediaUpload";
 import { saveCategory, deleteCategory } from "@/app/admin/manage-actions";
 import { Plus, Layers3, ChevronDown } from "lucide-react";
@@ -107,6 +108,7 @@ export default async function CategoriesPage() {
           <Field label="عنوان جستجو (اختیاری)"><input name="seoTitle" maxLength={160} defaultValue={category?.seoTitle ?? ""} /></Field>
           <Field label="توضیح جستجو (اختیاری)"><textarea name="seoDescription" maxLength={320} defaultValue={category?.seoDescription ?? ""} /></Field>
         </div>
+        <CategoryFilterEditor key={String(category?.updatedAt ?? "new")} categoryId={category ? String(category._id) : undefined} initial={category?.filterSettings} />
         <MediaUpload initialValue={category?.image ?? ""} />
       </>
     );
@@ -140,7 +142,7 @@ export default async function CategoriesPage() {
         <div className="grid items-start gap-4 xl:grid-cols-2">
           {categories.map((category) => (
             <details data-mentor-record={String(category._id)}
-              key={`${category._id}-${category.updatedAt}`}
+              key={String(category._id)}
               className="admin-panel group"
             >
               <summary className="flex items-center gap-4">
@@ -167,7 +169,7 @@ export default async function CategoriesPage() {
                     {(
                       productCounts.get(String(category._id)) ?? 0
                     ).toLocaleString("fa-IR")}{" "}
-                    محصول
+                    محصول مستقیم
                   </p>
                 </div>
                 <ChevronDown className="size-4 text-muted-foreground group-open:rotate-180" />
@@ -180,6 +182,8 @@ export default async function CategoriesPage() {
                 >
                   مشاهده صفحه دسته‌بندی ↗
                 </Link>
+                <Link href={`/admin/products?category=${encodeURIComponent(category.slug)}`} className="mb-4 ms-4 inline-block text-xs text-primary">مدیریت محصولات این دسته و زیرمجموعه‌ها</Link>
+                <p className="mb-4 text-xs leading-6 text-muted-foreground">محصول باید به این دسته یا یکی از زیرمجموعه‌های آن اختصاص داده شود. انتخاب دسته والد، محصول را در همه زیرمجموعه‌ها نمایش نمی‌دهد.</p>
                 <ActionForm mentorId="category" action={saveCategory}>
                   {fields(category)}
                 </ActionForm>

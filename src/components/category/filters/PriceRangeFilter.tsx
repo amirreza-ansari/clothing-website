@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Slider } from "radix-ui";
-import { PRICE_MAX, PRICE_MIN, PRICE_STEP } from "./filter-options";
 
 const PERSIAN_DIGITS = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
@@ -30,11 +29,6 @@ function formatAmount(value: number): string {
   return priceFormatter.format(value);
 }
 
-function roundToStep(value: number): number {
-  const offset = Math.round((value - PRICE_MIN) / PRICE_STEP) * PRICE_STEP;
-  return Math.min(PRICE_MAX, Math.max(PRICE_MIN, PRICE_MIN + offset));
-}
-
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -42,7 +36,7 @@ function clamp(value: number, min: number, max: number): number {
 interface PriceInputProps {
   label: string;
   value: number;
-  onCommit: (value: number) => void;
+  onCommit: (value: number) => number;
 }
 
 function PriceInput({ label, value, onCommit }: PriceInputProps) {
@@ -54,8 +48,7 @@ function PriceInput({ label, value, onCommit }: PriceInputProps) {
       return;
     }
 
-    onCommit(parsed);
-    event.currentTarget.value = formatAmount(parsed);
+    event.currentTarget.value = formatAmount(onCommit(parsed));
   }
 
   return (
@@ -64,6 +57,7 @@ function PriceInput({ label, value, onCommit }: PriceInputProps) {
       <input
         type="text"
         inputMode="numeric"
+        aria-label={label}
         dir="ltr"
         defaultValue={formatAmount(value)}
         onBlur={commit}
@@ -85,6 +79,8 @@ function PriceInput({ label, value, onCommit }: PriceInputProps) {
 interface PriceRangeFilterProps {
   min: number;
   max: number;
+  lowerBound: number;
+  upperBound: number;
   onChange: (value: readonly [number, number]) => void;
 }
 
@@ -92,35 +88,43 @@ export default function PriceRangeFilter({
   min,
   max,
   onChange,
+  lowerBound,
+  upperBound,
 }: PriceRangeFilterProps) {
+  const rangeMin = Math.min(lowerBound, min);
+  const rangeMax = Math.max(upperBound, max, rangeMin + 1);
   const [draftValue, setDraftValue] = useState<[number, number]>([min, max]);
 
   function commitMin(nextValue: number) {
-    const rounded = roundToStep(nextValue);
-    const upperBound = Math.max(PRICE_MIN, draftValue[1] - PRICE_STEP);
-    const nextMin = clamp(rounded, PRICE_MIN, upperBound);
+    const rounded = Math.round(nextValue);
+    const upperBound = Math.max(rangeMin, draftValue[1]);
+    const nextMin = clamp(rounded, rangeMin, upperBound);
     setDraftValue([nextMin, draftValue[1]]);
     onChange([nextMin, draftValue[1]]);
+    return nextMin;
   }
 
   function commitMax(nextValue: number) {
-    const rounded = roundToStep(nextValue);
-    const lowerBound = Math.min(PRICE_MAX, draftValue[0] + PRICE_STEP);
-    const nextMax = clamp(rounded, lowerBound, PRICE_MAX);
+    const rounded = Math.round(nextValue);
+    const lowerBound = Math.min(rangeMax, draftValue[0]);
+    const nextMax = clamp(rounded, lowerBound, rangeMax);
     setDraftValue([draftValue[0], nextMax]);
     onChange([draftValue[0], nextMax]);
+    return nextMax;
   }
 
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-2">
         <PriceInput
+          key={`min-${draftValue[0]}`}
           label="حداقل قیمت"
           value={draftValue[0]}
           onCommit={commitMin}
         />
         <span className="text-xs text-muted-foreground">تا</span>
         <PriceInput
+          key={`max-${draftValue[1]}`}
           label="حداکثر قیمت"
           value={draftValue[1]}
           onCommit={commitMax}
@@ -130,16 +134,16 @@ export default function PriceRangeFilter({
       <div className="px-1">
         <Slider.Root
           dir="rtl"
-          min={PRICE_MIN}
-          max={PRICE_MAX}
-          step={PRICE_STEP}
+          min={rangeMin}
+          max={rangeMax}
+          step={1}
           value={draftValue}
-          minStepsBetweenThumbs={1}
+          minStepsBetweenThumbs={0}
           onValueChange={(value) => setDraftValue([value[0], value[1]])}
           onValueCommit={(value) => {
             const nextValue: [number, number] = [
-              roundToStep(value[0]),
-              roundToStep(value[1]),
+              Math.round(value[0]),
+              Math.round(value[1]),
             ];
             setDraftValue(nextValue);
             onChange(nextValue);
@@ -161,8 +165,8 @@ export default function PriceRangeFilter({
       </div>
 
       <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-        <span>{formatAmount(PRICE_MIN)} تومان</span>
-        <span>{formatAmount(PRICE_MAX)} تومان</span>
+        <span>{formatAmount(lowerBound)} تومان</span>
+        <span>{formatAmount(upperBound)} تومان</span>
       </div>
     </div>
   );

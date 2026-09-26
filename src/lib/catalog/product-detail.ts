@@ -1,4 +1,5 @@
 import "server-only";
+import { colorOption } from "@/lib/product-colors";
 import { cache } from "react";
 import { getProductSpecItems } from "@/lib/product-specs";
 import { getCategoryAncestors } from "@/lib/catalog/categories";
@@ -23,19 +24,8 @@ async function getBreadcrumbs(productName: string, categoryId: unknown): Promise
 function toProductColors(colors: unknown): ProductColor[] {
   if (!Array.isArray(colors) || colors.length === 0) return [];
 
-  const labels: Record<string, string> = {
-    black: "مشکی", silver: "نقره‌ای", white: "سفید", gray: "خاکستری",
-    "#000000": "مشکی", "#111827": "مشکی", "#ffffff": "سفید",
-    "#9e9e9e": "خاکستری", "#6b7280": "خاکستری", "#64748b": "خاکستری",
-    "#c0c0c0": "نقره‌ای", "#cbd5e1": "نقره‌ای", "#d1d5db": "نقره‌ای",
-  };
-  return colors.map((value, index) => ({
-    name: labels[String(value).toLowerCase()] || (String(value).startsWith("#") ? `رنگ ${(index + 1).toLocaleString("fa-IR")}` : String(value)),
-    value:
-      typeof value === "string" && value.startsWith("#")
-        ? value
-        : ({ black: "#111827", silver: "#cbd5e1", white: "#ffffff", gray: "#64748b" }[String(value).toLowerCase()] ?? "#94a3b8"),
-  }));
+  return [...new Set(colors.filter((color): color is string => typeof color === "string").map((color) => color.trim().toLowerCase()))]
+    .filter(Boolean).map((color) => { const option = colorOption(color); return { name: option.label, value: option.swatch }; });
 }
 
 function mapProduct(

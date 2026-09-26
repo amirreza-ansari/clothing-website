@@ -1,3 +1,4 @@
+import type { CatalogFilterMeta } from "./filter-config";
 import type { Product } from "@/types/product";
 
 export interface ProductsResponse {
@@ -5,6 +6,7 @@ export interface ProductsResponse {
   totalCount: number;
   totalPages: number;
   currentPage: number;
+  filterMeta?: CatalogFilterMeta;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

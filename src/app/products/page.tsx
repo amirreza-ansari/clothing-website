@@ -1,6 +1,6 @@
 import { catalogPageData } from "@/lib/catalog/page-data";
 import { listingPolicy, pageMetadata, searchValues, paginatedTitle } from "@/lib/seo";
-import { getBrands, getBrandCategories } from "@/lib/brands";
+import { getBrands } from "@/lib/brands";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import CategoryCatalog from "@/components/category/CategoryCatalog";
@@ -16,12 +16,12 @@ export async function generateMetadata({ searchParams }: PageProps<"/products">)
 export default async function ProductsPage({ searchParams }: PageProps<"/products">) {
   const params = await searchParams;
   const q = Array.isArray(params.q) ? params.q[0] : params.q;
-  const [brands, brandCategories, results] = await Promise.all([getBrands(), getBrandCategories(), catalogPageData(searchValues(params).toString())]);
+  const [brands, results] = await Promise.all([getBrands(), catalogPageData(searchValues(params).toString())]);
   return <div className="min-h-screen bg-background">
     <Navbar />
     <main className="mx-auto max-w-7xl px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pb-12">
       <CatalogHeading title={q?.trim() ? `نتایج جستجو برای «${q.trim().slice(0, 120)}»` : "محصولات فروشگاه"} />
-      <CategoryCatalog results={results} brands={brands} brandCategories={brandCategories} />
+      <CategoryCatalog results={results} brands={brands} />
     </main>
     <Footer />
   </div>;

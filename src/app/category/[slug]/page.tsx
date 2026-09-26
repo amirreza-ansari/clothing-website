@@ -3,7 +3,7 @@ import { cache } from "react";
 import { catalogPageData } from "@/lib/catalog/page-data";
 import { listingPolicy, pageMetadata, searchValues, breadcrumbSchema, paginatedTitle } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
-import { getBrands, getBrandCategories } from "@/lib/brands";
+import { getBrands } from "@/lib/brands";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
@@ -36,7 +36,6 @@ const getCategoryData = cache(async (slug: string) => {
     name: category.name,
     slug: category.slug,
     ancestors,
-    laptopFilters: [category.slug, ...ancestors.map((item) => item.slug)].includes("laptop"),
   };
 });
 
@@ -58,7 +57,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   const { slug: encodedSegment } = await params;
   const slug = decodePageSegment(encodedSegment);
   if (slug === null) notFound();
-  const [category, brands, brandCategories] = await Promise.all([getCategoryData(slug), getBrands(), getBrandCategories()]);
+  const [category, brands] = await Promise.all([getCategoryData(slug), getBrands()]);
 
   if (!category) {
     notFound();
@@ -81,7 +80,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
         <CatalogHeading title={category.name} />
         {results.currentPage === 1 && category.description && <p className="mb-6 whitespace-pre-wrap text-sm leading-8 text-muted-foreground">{category.description}</p>}
 
-          <CategoryCatalog results={results} brands={brands} brandCategories={brandCategories} categorySlug={category.slug} laptopFilters={category.laptopFilters} />
+          <CategoryCatalog results={results} brands={brands} />
       </main>
 
       <Footer />

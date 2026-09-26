@@ -9,6 +9,8 @@ import { ProductModel, type ProductDocument } from "@/models/Product";
 import { ensureFreshDynamicProductPrices } from "@/lib/pricing";
 import { serializeProduct } from "@/lib/catalog/serialize";
 import { getCurrentFavoriteProductIds } from "@/lib/favorites";
+import { CATALOG_SPEC_EXPRESSION, discoverCatalogFilters } from "./facets";
+import { parsePropertySelections } from "./filter-config";
 import { productSearchConditions } from "./search";
 
 
@@ -30,6 +32,7 @@ type ProductFilters = {
   screenSizes: string[];
   inStock: boolean | null;
   colors: string[];
+  properties: ReturnType<typeof parsePropertySelections>;
   sort: SortOption;
   page: number;
   limit: number;
@@ -139,7 +142,8 @@ function parseSearchParams(searchParams: URLSearchParams): SearchFilters {
     screenSizes: parseCsv(searchParams.get("screenSize")),
     inStock: parseOptionalBoolean(searchParams.get("inStock")),
     section: searchParams.get("section"),
-    colors: parseCsv(searchParams.get("colors"), false),
+    colors: parseCsv(searchParams.get("colors")),
+    properties: parsePropertySelections(searchParams),
     sort: parseSort(searchParams.get("sort")),
     page,
     limit,
@@ -237,7 +241,11 @@ function buildProductQuery(
   }
 
   if (filters.colors.length > 0) {
-    conditions.push({ colors: { $in: filters.colors } });
+    conditions.push({ colors: { $in: filters.colors.map((color) => new RegExp(`^${escapeRegex(color)}$`, "i")) } });
+  }
+
+  for (const property of filters.properties) {
+    conditions.push({ catalogSpecs: { $elemMatch: { key: property.key, value: { $in: property.values } } } } as QueryFilter<ProductDocument>);
   }
 
   if (conditions.length === 0) return {};
@@ -278,8 +286,14 @@ export async function listProducts(searchParams: URLSearchParams) {
   const skip = (filters.page - 1) * filters.limit;
   const sort = SORT_STAGES[filters.sort];
 
-  const [products, countResult, priceMeta, brandMeta] = await Promise.all([
+  const settings = categorySlug ? (await CategoryModel.findOne({ slug: categorySlug }).select("filterSettings").lean())?.filterSettings : undefined;
+  // Keep options stable while narrowing results, including when a selection has no matches.
+  const scopeQuery = buildProductQuery({ ...filters, brands: [], cpu: [], ram: [], gpu: [], screenSizes: [], colors: [], properties: [], inStock: null });
+  const propertyStage = filters.properties.length ? [{ $addFields: { catalogSpecs: CATALOG_SPEC_EXPRESSION } }] : [];
+  const [products, countResult, filterMeta] = await Promise.all([
     ProductModel.aggregate<ProductDocument>([
+      { $match: scopeQuery },
+      ...propertyStage,
       { $match: productQuery },
       { $addFields: { finalPrice: FINAL_PRICE_EXPRESSION } },
       { $match: priceMatch },
@@ -288,47 +302,17 @@ export async function listProducts(searchParams: URLSearchParams) {
       { $limit: filters.limit },
     ]),
     ProductModel.aggregate<{ totalCount: number }>([
+      { $match: scopeQuery },
+      ...propertyStage,
       { $match: productQuery },
       { $addFields: { finalPrice: FINAL_PRICE_EXPRESSION } },
       { $match: priceMatch },
       { $count: "totalCount" },
     ]),
-    ProductModel.aggregate<{ minAvailablePrice: number; maxAvailablePrice: number }>([
-      { $match: buildProductQuery(filters) },
-      { $addFields: { finalPrice: FINAL_PRICE_EXPRESSION } },
-      {
-        $group: {
-          _id: null,
-          minAvailablePrice: { $min: "$finalPrice" },
-          maxAvailablePrice: { $max: "$finalPrice" },
-        },
-      },
-      { $project: { _id: 0, minAvailablePrice: 1, maxAvailablePrice: 1 } },
-    ]),
-    ProductModel.aggregate<{ name: string; slug: string; count: number }>([
-      { $match: buildProductQuery(filters, { excludeBrands: true }) },
-      { $addFields: { finalPrice: FINAL_PRICE_EXPRESSION } },
-      { $match: priceMatch },
-      {
-        $group: {
-          _id: "$brand",
-          count: { $sum: 1 },
-        },
-      },
-      { $sort: { count: -1, _id: 1 } },
-      {
-        $project: {
-          _id: 0,
-          name: "$_id",
-          slug: { $toLower: "$_id" },
-          count: 1,
-        },
-      },
-    ]),
+    discoverCatalogFilters(scopeQuery, FINAL_PRICE_EXPRESSION, settings),
   ]);
 
   const totalCount = countResult[0]?.totalCount ?? 0;
-  const priceBounds = priceMeta[0] ?? { minAvailablePrice: 0, maxAvailablePrice: 0 };
 
   return {
     products: products.map((product) =>
@@ -337,10 +321,6 @@ export async function listProducts(searchParams: URLSearchParams) {
     totalCount,
     totalPages: Math.ceil(totalCount / filters.limit),
     currentPage: filters.page,
-    filterMeta: {
-      minAvailablePrice: priceBounds.minAvailablePrice,
-      maxAvailablePrice: priceBounds.maxAvailablePrice,
-      availableBrands: brandMeta,
-    },
+    filterMeta,
   };
 }

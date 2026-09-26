@@ -4,6 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { PackageSearch, RotateCcw } from "lucide-react";
 import ProductCard from "./ProductCard";
 
+import { FILTER_PARAM_KEYS } from "./filters/use-filter-params";
+import { PROPERTY_PREFIX } from "@/lib/catalog/filter-config";
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
 import Link from "next/link";
@@ -24,6 +26,7 @@ export default function ProductResults({
   const params = new URLSearchParams(query);
   const products = data.products;
   const totalCount = data.totalCount;
+  const narrowed = [...params.keys()].some((key) => key === "q" || key.startsWith(PROPERTY_PREFIX) || (FILTER_PARAM_KEYS as readonly string[]).includes(key));
   const pageHref = (page: number) => {
     const next = new URLSearchParams(query);
     if (page === 1) next.delete("page"); else next.set("page", String(page));
@@ -54,19 +57,19 @@ export default function ProductResults({
             <PackageSearch className="size-8 text-muted-foreground" />
           </div>
           <h2 className="text-lg font-extrabold text-foreground">
-            کالایی با این مشخصات یافت نشد
+            {narrowed ? "کالایی با این مشخصات یافت نشد" : "هنوز محصولی در این بخش ثبت نشده است"}
           </h2>
           <p className="mt-2 max-w-md text-sm leading-7 text-muted-foreground">
-            فیلترها را تغییر دهید یا همه فیلترها را پاک کنید تا محصولات بیشتری ببینید.
+            {narrowed ? "فیلترها را تغییر دهید یا همه فیلترها را پاک کنید تا محصولات بیشتری ببینید." : "برای مشاهده کالاهای دیگر، به فهرست محصولات فروشگاه بروید."}
           </p>
-          <Button
+          {narrowed ? <Button
             variant="outline"
             className="mt-6 gap-2"
             onClick={resetFilters}
           >
             <RotateCcw className="size-4" />
             حذف همه فیلترها
-          </Button>
+          </Button> : <Button asChild variant="outline" className="mt-6"><Link href="/products">مشاهده همه محصولات</Link></Button>}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">

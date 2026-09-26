@@ -606,6 +606,7 @@ export function ProductForm({
                 </option>
               ))}
             </select>
+            <p className="text-xs leading-6 text-muted-foreground">دقیق‌ترین دسته را انتخاب کنید؛ مثلاً «پرینتر» به‌جای «لوازم جانبی». محصول در دسته انتخاب‌شده و والدهای آن دیده می‌شود.</p>
           </div>
           <div data-mentor="product-brand" data-mentor-available={availableBrands.length > 0} className="sm:col-span-2"><BrandPicker brands={availableBrands} value={state.brand} onChange={(brand) => updateField("brand", brand)} /></div>
         </CardContent>

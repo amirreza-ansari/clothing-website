@@ -9,46 +9,13 @@ import FilterSection from "./filters/FilterSection";
 import InStockFilter from "./filters/InStockFilter";
 import MobileFilterDrawer from "./filters/MobileFilterDrawer";
 import PriceRangeFilter from "./filters/PriceRangeFilter";
-import {
-  type BrandOption,
-  COLOR_OPTIONS,
-  GPU_OPTIONS,
-  PROCESSOR_OPTIONS,
-  RAM_OPTIONS,
-  SCREEN_OPTIONS,
-  type FilterOption,
-} from "./filters/filter-options";
+import type { BrandOption } from "./filters/filter-options";
+import { PROPERTY_PREFIX, type CatalogFilterMeta } from "@/lib/catalog/filter-config";
 import { useFilterParams } from "./filters/use-filter-params";
 
-interface CheckboxOptionGroupProps {
-  options: readonly FilterOption[];
-  selected: string[];
-  onToggle: (value: string, checked: boolean) => void;
-}
-
-function CheckboxOptionGroup({
-  options,
-  selected,
-  onToggle,
-}: CheckboxOptionGroupProps) {
-  return (
-    <div className="space-y-3">
-      {options.map((option) => (
-        <CheckboxFilter
-          key={option.value}
-          value={option.value}
-          checked={selected.includes(option.value)}
-          onCheckedChange={(checked) => onToggle(option.value, checked)}
-        >
-          {option.label}
-        </CheckboxFilter>
-      ))}
-    </div>
-  );
-}
-
-export default function FilterSidebar({ laptopFilters = true, brands }: { laptopFilters?: boolean; brands: BrandOption[] }) {
+export default function FilterSidebar({ meta, brands }: { meta?: CatalogFilterMeta; brands: BrandOption[] }) {
   const {
+    pending,
     searchParams,
     getList,
     minPrice,
@@ -59,89 +26,67 @@ export default function FilterSidebar({ laptopFilters = true, brands }: { laptop
     setInStock,
     toggleListValue,
     clearAll,
-  } = useFilterParams();
+  } = useFilterParams({ min: meta?.minAvailablePrice ?? 0, max: meta?.maxAvailablePrice ?? 0 });
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const selectedBrands = getList("brands");
-  const selectedProcessors = getList("cpu");
-  const selectedRam = getList("ram");
-  const selectedGpu = getList("gpu");
-  const selectedScreens = getList("screenSize");
-  const selectedColors = getList("colors");
+  const selectedColors = getList("colors").map((value) => value.toLowerCase());
   const inStockChecked = searchParams.get("inStock") === "true";
 
   const filterContent = (
-    <div className="divide-y divide-border">
-      <FilterSection title="محدوده قیمت">
+    <fieldset disabled={pending} aria-busy={pending} className="min-w-0 divide-y divide-border disabled:opacity-60">
+      {meta && meta.maxAvailablePrice > 0 && <FilterSection title="محدوده قیمت">
         <PriceRangeFilter
-          key={`${minPrice}-${maxPrice}`}
+          key={`${minPrice}-${maxPrice}-${meta.minAvailablePrice}-${meta.maxAvailablePrice}`}
+          lowerBound={meta.minAvailablePrice}
+          upperBound={meta.maxAvailablePrice}
           min={minPrice}
           max={maxPrice}
           onChange={setPrice}
         />
-      </FilterSection>
+      </FilterSection>}
 
-      <FilterSection title="برند">
+      {brands.length > 0 && <FilterSection title="برند">
         <BrandFilter
           options={brands}
           selected={selectedBrands}
           onToggle={(value, checked) => toggleListValue("brands", value, checked)}
         />
-      </FilterSection>
+      </FilterSection>}
 
-      {laptopFilters && (
-        <>
-          <FilterSection title="سری پردازنده">
-            <CheckboxOptionGroup
-              options={PROCESSOR_OPTIONS}
-              selected={selectedProcessors}
-              onToggle={(value, checked) => toggleListValue("cpu", value, checked)}
-            />
-          </FilterSection>
-
-          <FilterSection title="حافظه رم">
-            <CheckboxOptionGroup
-              options={RAM_OPTIONS}
-              selected={selectedRam}
-              onToggle={(value, checked) => toggleListValue("ram", value, checked)}
-            />
-          </FilterSection>
-
-          <FilterSection title="کارت گرافیک">
-            <CheckboxOptionGroup
-              options={GPU_OPTIONS}
-              selected={selectedGpu}
-              onToggle={(value, checked) => toggleListValue("gpu", value, checked)}
-            />
-          </FilterSection>
-
-          <FilterSection title="اندازه صفحه نمایش">
-            <CheckboxOptionGroup
-              options={SCREEN_OPTIONS}
-              selected={selectedScreens}
-              onToggle={(value, checked) =>
-                toggleListValue("screenSize", value, checked)
-              }
-            />
-          </FilterSection>
-
-        </>
-      )}
+      {meta?.properties.map((facet, index) => {
+        const key = `${PROPERTY_PREFIX}${facet.key}`;
+        const selected = getList(key);
+        const options = [...facet.options, ...selected.filter((value) => !facet.options.some((option) => option.value === value))
+          .map((value) => ({ value, label: value, count: 0 }))];
+        return <FilterSection key={facet.key} title={facet.label} count={selected.length} defaultOpen={index < 5 || selected.length > 0}>
+          <div className="max-h-64 space-y-3 overflow-y-auto overscroll-contain pe-1">
+            {options.map((option) => <CheckboxFilter key={option.value} value={option.value}
+              checked={selected.includes(option.value)}
+              onCheckedChange={(checked) => toggleListValue(key, option.value, checked)}>
+              <span className="flex min-w-0 items-start justify-between gap-2">
+                <span className="break-words" dir="auto">{option.label}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{option.count.toLocaleString("fa-IR")}</span>
+              </span>
+            </CheckboxFilter>)}
+          </div>
+        </FilterSection>;
+      })}
 
       <FilterSection title="موجودی کالا">
         <InStockFilter checked={inStockChecked} onCheckedChange={setInStock} />
       </FilterSection>
 
-      <FilterSection title="رنگ">
+      {!!meta?.colors.length && <FilterSection title="رنگ">
         <ColorFilter
-          options={COLOR_OPTIONS}
+          options={meta.colors}
           selected={selectedColors}
           onToggle={(value) =>
             toggleListValue("colors", value, !selectedColors.includes(value))
           }
         />
-      </FilterSection>
-    </div>
+      </FilterSection>}
+    </fieldset>
   );
 
   return (
@@ -157,6 +102,7 @@ export default function FilterSidebar({ laptopFilters = true, brands }: { laptop
               <button
                 type="button"
                 onClick={clearAll}
+                disabled={pending}
                 className="rounded-lg px-2 py-1 text-xs font-bold text-destructive transition-colors hover:bg-destructive/10"
               >
                 پاک کردن فیلترها

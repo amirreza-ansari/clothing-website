@@ -31,7 +31,8 @@ test.describe("categorized brands and flexible product editor", () => {
     await page.getByRole("button", { name: "کیبورد", exact: true }).click();
     await expect(page.getByRole("link", { name: /برند کیبورد آزمایشی/ })).toHaveAttribute("href", /brands=testperipheral&category=test-category-9/);
     await page.goto("/products?category=test-category-9");
-    await expect(page.getByRole("button", { name: "برند کیبورد آزمایشی", exact: true })).toBeVisible();
+    // Catalog filters only offer brands with products in this category.
+    await expect(page.getByRole("button", { name: "برند کیبورد آزمایشی", exact: true })).toHaveCount(0);
     await page.route("**/api/admin/pricing", (route) => route.fulfill({ json: { rates: { USD: null, AED: null } } }));
     await page.route("**/api/admin/blog/generations**", (route) => route.fulfill({ json: { available: false, generation: null } }));
     await page.goto("/admin/products/new");

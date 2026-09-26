@@ -1,4 +1,5 @@
 "use server";
+import { parseFilterSettings } from "@/lib/catalog/filter-config";
 import { Types } from "mongoose";
 import { revalidatePath } from "next/cache";
 import { isAdminRequest } from "@/lib/admin-auth";
@@ -64,7 +65,13 @@ export async function saveCategory(
       id,
       parentId,
     );
+    let filterSettings;
+    if (data.has("filterSettings")) {
+      try { filterSettings = parseFilterSettings(JSON.parse(String(data.get("filterSettings")))); }
+      catch (error) { throw new AdminInputError(error instanceof SyntaxError ? "تنظیمات فیلتر معتبر نیست." : (error as Error).message); }
+    }
     const input = {
+      ...(filterSettings ? { filterSettings } : {}),
       name: textField(data.get("name"), "نام دسته‌بندی", 100),
       description: textField(data.get("description") ?? "", "معرفی دسته‌بندی", 12000, false),
       seoTitle: textField(data.get("seoTitle") ?? "", "عنوان جستجو", 160, false),

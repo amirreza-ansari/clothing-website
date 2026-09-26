@@ -18,7 +18,7 @@ export default function ColorFilter({
   return (
     <div className="flex flex-wrap gap-3">
       {options.map((option) => {
-        const isSelected = selected.includes(option.value);
+        const isSelected = selected.some((value) => value.toLowerCase() === option.value.toLowerCase());
 
         return (
           <button
@@ -27,7 +27,7 @@ export default function ColorFilter({
             onClick={() => onToggle(option.value)}
             aria-pressed={isSelected}
             aria-label={option.label}
-            title={option.label}
+            title={`${option.label}${option.count !== undefined ? ` (${option.count.toLocaleString("fa-IR")} کالا)` : ""}`}
             className={cn(
               "flex size-9 items-center justify-center rounded-full border-2 transition-all",
               isSelected

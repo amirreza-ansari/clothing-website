@@ -1,3 +1,4 @@
+import { resolveCategoryIds } from "@/lib/catalog/list-products";
 import { adminQuery } from "@/lib/admin-query";
 import { SearchFilter, Pagination } from "@/components/admin/AdminUI";
 import Link from "next/link";
@@ -17,11 +18,16 @@ export default async function AdminProductsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { q, status, regex, page, skip } = adminQuery(await searchParams);
+  const params = await searchParams;
+  const categorySlug = typeof params.category === "string" ? params.category : "";
+  await connectDB();
+  const categoryIds = await resolveCategoryIds(categorySlug || null);
+  const { q, status, regex, page, skip } = adminQuery(params);
   const available = {
     $subtract: ["$stock", { $ifNull: ["$reservedStock", 0] }],
   };
   const filter = {
+    ...(categoryIds ? { categoryId: { $in: categoryIds } } : {}),
     ...(q ? { $or: [{ name: regex }, { slug: regex }, { brand: regex }] } : {}),
     ...(status === "low"
       ? { $expr: { $lte: [available, 3] } }
@@ -39,7 +45,7 @@ export default async function AdminProductsPage({
       .skip(skip)
       .limit(20)
       .lean(),
-    CategoryModel.find().select("name").lean(),
+    CategoryModel.find().select("name slug").sort({ name: 1 }).lean(),
     ProductModel.countDocuments(filter),
     Object.keys(filter).length > 0
       ? ProductModel.countDocuments({})
@@ -108,7 +114,12 @@ export default async function AdminProductsPage({
           { value: "available", label: "موجود" },
           { value: "discount", label: "تخفیف‌دار" },
         ]}
-      />
+      >
+        <select name="category" aria-label="فیلتر دسته‌بندی" defaultValue={categorySlug} className="sm:max-w-52">
+          <option value="">همه دسته‌بندی‌ها</option>
+          {categories.map((category) => <option key={String(category._id)} value={category.slug}>{category.name}</option>)}
+        </select>
+      </SearchFilter>
       <p className="text-sm text-muted-foreground">
         {items.length > 0 ? (
           <>
@@ -125,6 +136,7 @@ export default async function AdminProductsPage({
         page={page}
         total={total}
         path="/admin/products"
+        extraParams={categorySlug ? { category: categorySlug } : {}}
         q={q}
         status={status}
       />

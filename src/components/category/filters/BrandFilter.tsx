@@ -36,6 +36,7 @@ export default function BrandFilter({
                 {option.faName}
               </span>
             </span>
+            {option.count !== undefined && <span className="ms-auto text-xs text-muted-foreground">{option.count.toLocaleString("fa-IR")}</span>}
           </span>
         </CheckboxFilter>
       ))}

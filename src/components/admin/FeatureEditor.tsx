@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { MAX_PRODUCT_ATTRIBUTES } from "@/types/product";
 export type Feature = { label: string; value: string };
 const templates: Record<string, string[]> = {
+  "پرینتر": ["نوع چاپ", "فناوری چاپ", "چاپ دورو", "سایز کاغذ", "نوع اتصال"],
   "ماوس": ["نوع اتصال", "دقت حسگر", "تعداد کلیدها", "منبع تغذیه"],
   "کیبورد": ["نوع اتصال", "نوع سوییچ", "نورپردازی", "چیدمان کلیدها"],
   "مانیتور": ["اندازه صفحه", "وضوح تصویر", "نرخ نوسازی", "نوع پنل"],

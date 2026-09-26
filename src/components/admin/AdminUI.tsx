@@ -35,10 +35,12 @@ export function SearchFilter({
   q,
   status,
   options = [],
+  children,
 }: {
   q: string;
   status?: string;
   options?: { value: string; label: string }[];
+  children?: React.ReactNode;
 }) {
   return (
     <form data-mentor="search" className="admin-panel mb-5 flex flex-col gap-3 sm:flex-row">
@@ -69,6 +71,7 @@ export function SearchFilter({
           ))}
         </select>
       )}
+      {children}
       <button className="admin-button">جستجو و فیلتر</button>
     </form>
   );
@@ -79,16 +82,18 @@ export function Pagination({
   path,
   q = "",
   status = "",
+  extraParams = {},
 }: {
   page: number;
   total: number;
   path: string;
   q?: string;
   status?: string;
+  extraParams?: Record<string, string>;
 }) {
   const pages = Math.max(1, Math.ceil(total / 20));
   const href = (p: number) =>
-    `${path}?${new URLSearchParams({ page: String(p), q, status })}`;
+    `${path}?${new URLSearchParams({ ...extraParams, page: String(p), q, status })}`;
   return (
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
       <span>
