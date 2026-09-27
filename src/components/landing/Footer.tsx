@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { connection } from "next/server";
 import { Mail, Phone, MapPin, ArrowUpLeft } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
@@ -11,16 +10,6 @@ export default async function Footer() {
   const content = await getSiteContent();
   const phone = content.phone.trim() || process.env.SUPPORT_PHONE?.trim();
   const validPhone = phone && /^\+?[0-9]{8,15}$/.test(phone) ? phone : null;
-  const enamadImage = (
-    <Image
-      src="/images/enamad-icon.png"
-      alt="نماد اعتماد الکترونیکی (اینماد)"
-      width={768}
-      height={768}
-      sizes="128px"
-      className="size-32 object-contain"
-    />
-  );
   return (
     <footer className="relative mt-8 border-t sm:mt-12 border-border/70 bg-card before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-l before:from-transparent before:via-primary/40 before:to-transparent">
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-7 sm:gap-8 sm:py-12 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_auto]">
@@ -93,16 +82,23 @@ export default async function Footer() {
         <div>
           <h2 className="mb-3 text-sm font-bold sm:text-base">نماد اعتماد الکترونیکی</h2>
           <div className="w-fit rounded-2xl border border-border bg-white p-3">
-            {content.enamadUrl ? (
-              <a
-                href={content.enamadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-              >
-                {enamadImage}
-              </a>
-            ) : enamadImage}
+            <a
+              referrerPolicy="origin"
+              href="https://trustseal.enamad.ir/?id=7870012&Code=JTHjnFUSjtxXcytUJdcQcW24gjMOOC3R"
+              target="_blank"
+              rel="noopener"
+              className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            >
+              {/* eNAMAD requires a direct image request with the site's origin. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                referrerPolicy="origin"
+                src="https://trustseal.enamad.ir/logo.aspx?id=7870012&Code=JTHjnFUSjtxXcytUJdcQcW24gjMOOC3R"
+                alt="نماد اعتماد الکترونیکی (اینماد)"
+                {...{ code: "JTHjnFUSjtxXcytUJdcQcW24gjMOOC3R" }}
+                className="size-32 cursor-pointer object-contain"
+              />
+            </a>
           </div>
         </div>
       </div>
