@@ -47,19 +47,24 @@ export class ZarinPalGatewayError extends Error {
 function getGatewayConfig() {
   const merchantId = process.env.ZARINPAL_MERCHANT_ID?.trim();
   if (!merchantId) throw new ZarinPalGatewayError("ZarinPal is not configured.");
-  return { merchantId, baseUrl: process.env.ZARINPAL_SANDBOX !== "false" ? "https://sandbox.zarinpal.com" : "https://payment.zarinpal.com" };
+  const sandbox = process.env.ZARINPAL_SANDBOX !== "false";
+  return { merchantId, sandbox, baseUrl: sandbox ? "https://sandbox.zarinpal.com" : "https://payment.zarinpal.com" };
 }
 
 async function gatewayRequest(action: "request" | "verify", payload: Record<string, unknown>) {
   const { merchantId, baseUrl } = getGatewayConfig();
   try {
     const response = await fetch(`${baseUrl}/pg/v4/payment/${action}.json`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ merchant_id: merchantId, ...payload }),
       signal: AbortSignal.timeout(20_000), cache: "no-store",
     });
     const data = asZarinPalResponse(await response.json());
-    if (!response.ok) throw new ZarinPalGatewayError("Gateway request failed.");
+    const error = gatewayError(data);
+    // Business rejections use `errors`, often with HTTP 400/422. Outages remain retryable.
+    if (!response.ok && !(response.status >= 400 && response.status < 500 && response.status !== 429 && error)) {
+      throw new ZarinPalGatewayError("Gateway request failed.", error?.code);
+    }
     return data;
   } catch (error) {
     if (error instanceof ZarinPalGatewayError) throw error;
@@ -68,7 +73,20 @@ async function gatewayRequest(action: "request" | "verify", payload: Record<stri
 }
 
 function asZarinPalResponse(value: unknown): ZarinPalApiResponse {
-  return (value ?? {}) as ZarinPalApiResponse;
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new ZarinPalGatewayError("Invalid gateway response.");
+  }
+  return value as ZarinPalApiResponse;
+}
+
+function gatewayError(response: ZarinPalApiResponse): { code: number; message: string } | null {
+  const error = response.errors;
+  if (!error || typeof error !== "object" || !("code" in error) ||
+    typeof error.code !== "number" || error.code >= 0) return null;
+  const message = "message" in error && typeof error.message === "string"
+    ? error.message : "ZarinPal rejected the payment.";
+  const merchantId = process.env.ZARINPAL_MERCHANT_ID?.trim();
+  return { code: error.code, message: merchantId ? message.replaceAll(merchantId, "[redacted]") : message };
 }
 
 function toRialAmount(tomanAmount: number): number {
@@ -82,29 +100,33 @@ function toRialAmount(tomanAmount: number): number {
 export async function requestZarinPalPayment(
   request: ZarinPalPaymentRequest,
 ): Promise<{ authority: string; paymentUrl: string }> {
+  const { sandbox, baseUrl } = getGatewayConfig();
   const response = asZarinPalResponse(
     await gatewayRequest("request", {
       amount: toRialAmount(request.amount),
       callback_url: request.callbackUrl,
       description: request.description,
-      metadata: { mobile: request.mobile, email: request.email },
+      // Sandbox accepts contact metadata but its StartPay page then returns HTTP 500
+      // (verified September 28, 2026). Keep optional contact data on live payments only.
+      ...(!sandbox ? { metadata: { mobile: request.mobile, email: request.email } } : {}),
     }),
   );
 
   const data = response.data;
-  const code = data?.code ?? null;
-  const authority = data?.authority?.trim();
+  const error = gatewayError(response);
+  const code = error?.code ?? data?.code ?? null;
+  const authority = typeof data?.authority === "string" ? data.authority.trim() : "";
 
   if (code !== 100 || !authority) {
     throw new ZarinPalGatewayError(
-      data?.message || "ZarinPal could not create the payment request.",
+      error?.message || "ZarinPal could not create the payment request.",
       code,
     );
   }
 
   return {
     authority,
-    paymentUrl: `${getGatewayConfig().baseUrl}/pg/StartPay/${encodeURIComponent(authority)}`,
+    paymentUrl: `${baseUrl}/pg/StartPay/${encodeURIComponent(authority)}`,
   };
 }
 
@@ -121,7 +143,7 @@ export async function verifyZarinPalPayment(input: {
   );
 
   const data = response.data;
-  const code = data?.code ?? null;
+  const code = gatewayError(response)?.code ?? data?.code ?? null;
   const message = "پرداخت هنوز توسط زرین‌پال تأیید نشده است. دوباره وضعیت سفارش را بررسی کنید.";
 
   if ((code === 100 || code === 101) && data?.ref_id != null && String(data.ref_id).trim() && String(data.ref_id) !== "0") {

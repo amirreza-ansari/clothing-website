@@ -25,9 +25,9 @@ function resultUrl(
 }
 
 export async function GET(request: NextRequest) {
-  const origin = process.env.APP_BASE_URL ? siteOrigin() : new URL(request.url).origin;
   const authority = request.nextUrl.searchParams.get("Authority")?.trim() ?? "";
   const gatewayStatus = request.nextUrl.searchParams.get("Status") ?? "";
+  let orderId = "";
 
   try {
     await connectDB();
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const orderId = order._id.toString();
+    orderId = order._id.toString();
 
     if (order.paymentStatus === "paid" && order.zarinpalRefId) {
       return NextResponse.redirect(resultUrl(request, { orderId }));
@@ -103,9 +103,11 @@ export async function GET(request: NextRequest) {
     console.error("Payment callback verification failed:", error);
 
     return NextResponse.redirect(
-      `${origin}/checkout/payment/result?status=failed&message=${encodeURIComponent(
-        "بررسی تراکنش پرداخت با خطا مواجه شد. لطفا دوباره تلاش کنید.",
-      )}`,
+      resultUrl(request, {
+        status: "failed",
+        orderId,
+        message: "بررسی تراکنش پرداخت با خطا مواجه شد. لطفا دوباره تلاش کنید.",
+      }),
     );
   }
 }

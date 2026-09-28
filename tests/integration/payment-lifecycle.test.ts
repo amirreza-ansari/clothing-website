@@ -15,7 +15,7 @@ import { ReviewModel } from "../../src/models/Review";
 import { UserModel } from "../../src/models/User";
 import { submitProductReview, moderateProductReview } from "../../src/lib/reviews";
 import { resolveCheckoutItem } from "../../src/lib/checkout";
-import { reserveOrder, markOrderPaidAfterZarinPal, releaseExpiredReservation, recoverPayments } from "../../src/lib/payment-lifecycle";
+import { reserveOrder, markOrderPaidAfterZarinPal, releaseExpiredReservation, releaseFailedPaymentReservation, recoverPayments } from "../../src/lib/payment-lifecycle";
 import { requestZarinPalPayment, verifyZarinPalPayment } from "../../src/lib/zarinpal";
 
 let mongod: ChildProcess;
@@ -162,6 +162,43 @@ test("payment racing expiration is atomic", async () => {
   assert.equal((await OrderModel.findById(order.id))!.reservationStatus, "consumed");
 });
 
+test("failed initiation releases stock immediately and duplicate cleanup cannot release it twice", async () => {
+  const item = await product(); const order = await reserve(item.id);
+  const released = await Promise.all([releaseFailedPaymentReservation(order.id), releaseFailedPaymentReservation(order.id)]);
+  assert.equal(released.filter(Boolean).length, 1);
+  const stored = await OrderModel.findById(order.id);
+  assert.equal(stored!.paymentStatus, "failed");
+  assert.equal(stored!.reservationStatus, "released");
+  assert.equal(stored!.paymentNextCheckAt, null);
+  assert.equal((await ProductModel.findById(item.id))!.stock, 1);
+  assert.equal((await ProductModel.findById(item.id))!.reservedStock, 0);
+  await reserve(item.id);
+});
+
+test("failed initiation cleanup never releases an issued payment or changes a paid order", async () => {
+  const item = await product(); const order = await reserve(item.id); const payment = await authority(order.id);
+  assert.equal(await releaseFailedPaymentReservation(order.id), false);
+  assert.equal((await ProductModel.findById(item.id))!.reservedStock, 1);
+  await markOrderPaidAfterZarinPal(payment);
+  assert.equal(await releaseFailedPaymentReservation(order.id), false);
+  assert.equal((await OrderModel.findById(order.id))!.paymentStatus, "paid");
+  assert.equal((await ProductModel.findById(item.id))!.stock, 0);
+});
+
+test("callback verification outage preserves the order reference and remains recoverable", async () => {
+  const { GET: callback } = await import("../../src/app/api/payment/callback/route");
+  const { NextRequest } = await import("next/server");
+  const item = await product(); const order = await reserve(item.id); const payment = await authority(order.id);
+  globalThis.fetch = async () => { throw new Error("Temporary gateway outage"); };
+  const response = await callback(new NextRequest(`http://localhost/api/payment/callback?Authority=${payment.authority}&Status=OK`));
+  assert.equal(new URL(response.headers.get("location")!).searchParams.get("orderId"), order.id);
+  assert.equal((await OrderModel.findById(order.id))!.paymentStatus, "pending");
+  assert.equal((await ProductModel.findById(item.id))!.reservedStock, 1);
+  await OrderModel.updateOne({ _id: order._id }, { $set: { paymentNextCheckAt: new Date(0) } });
+  globalThis.fetch = async () => Response.json({ data: { code: 100, ref_id: "recovered-receipt" } });
+  assert.equal((await recoverPayments()).verified, 1);
+});
+
 test("worker recovers lost callbacks without contacting a shipping provider", async () => {
   const item = await product(); const order = await reserve(item.id); await authority(order.id);
   await OrderModel.updateOne({ _id: order._id }, { $set: { paymentNextCheckAt: new Date(0) } });
@@ -205,10 +242,10 @@ test("worker leaves legacy shipping attempts and stored tracking untouched witho
   }
 });
 
-test("gateway request uses Rial amount, metadata and sandbox; missing ref never confirms", async () => {
+test("sandbox request uses Rial amount and omits broken contact metadata; missing ref never confirms", async () => {
   globalThis.fetch = async (input, init) => {
     assert.equal(String(input), "https://sandbox.zarinpal.com/pg/v4/payment/request.json");
-    const body = JSON.parse(String(init?.body)); assert.equal(body.amount, 125000); assert.equal(body.metadata.mobile, "09123456789");
+    const body = JSON.parse(String(init?.body)); assert.equal(body.amount, 125000); assert.equal(body.metadata, undefined);
     return Response.json({ data: { code: 100, authority: "sandbox-authority" } });
   };
   const payment = await requestZarinPalPayment({ amount: 12500, callbackUrl: "https://staging.example/api/payment/callback", description: "آزمایش", mobile: "09123456789" });

@@ -8,6 +8,8 @@ Checkout resolves prices and product IDs from MongoDB, aggregates duplicate prod
 
 A verified ZarinPal response must contain code 100 or 101 and a reference ID. Confirmation binds the stored authority to the order and atomically saves payment success, consumes inventory and creates the pending fulfillment state. Duplicate confirmations do not repeat stock changes. Negative callbacks never downgrade a paid order.
 
+If gateway initiation fails before an authority is saved or a payment link is returned, the order is marked failed and its reservation is released immediately in a transaction. Cleanup is idempotent and cannot release an issued or paid payment. If cleanup itself fails, the expiration worker still releases the hold. Gateway business errors retain their provider codes, including HTTP 400/422 responses; network failures, rate limits and server errors remain retryable. Callback verification errors retain the order ID on the result page for follow-up.
+
 An expired hold is released atomically. A later verified payment reacquires inventory if all lines remain available. If any line is unavailable, payment stays paid and the order enters manual inventory review without partially consuming other lines. The result page explains that preparation needs review. An operator must resolve inventory or a refund; the software does not claim an automatic refund occurred.
 
 ## Fulfillment and recovery
@@ -76,3 +78,12 @@ The verifier checks persisted reservation, amount/authority, paid reference, con
 - ZarinPal merchant ID and `APP_BASE_URL`: missing. Live payment/redirect/callback success remains blocked.
 - Local integration suite uses a new temporary `mongod` replica set, with provider responses intercepted in-process. It exercises real MongoDB transactions and crash/concurrency behavior, but does not prove provider acceptance.
 - Browser tests mock catalog/category reads; they cover UI behavior, new content routes, validation failures and worker authorization. They are not live gateway tests.
+
+## Verification recorded September 28, 2026
+
+- The local merchant ID is present and has UUID format. The effective local configuration uses `ZARINPAL_SANDBOX=true` and `APP_BASE_URL=http://localhost:3000`.
+- The configured MongoDB passed a read-only ping/topology check and supports transactions. Customer orders and inventory were not modified.
+- A complete payment passed against the actual ZarinPal sandbox using a separate local Next.js server and a temporary MongoDB replica set: checkout request, saved authority, payment page, sandbox completion, callback verification, persisted receipt, inventory consumption, repeated verification, callback replay and the Persian success page. The test order totaled 109,000 Tomans, including packaging; no real money was charged. Temporary database records were removed afterward.
+- A sandbox defect was reproduced: requests containing optional mobile or email metadata returned code 100, but their hosted StartPay pages returned HTTP 500. Requests without those fields opened successfully. The client now omits contact metadata in sandbox mode and retains it in live mode.
+- A separate live request using the configured merchant and the documented public callback origin (`https://lapiran.com`) returned HTTP 422, code `-10`, message `Terminal ip not valid.` No live authority was issued or payment completed. This proves rejection from the development machine, not rejection from Liara. Test from the registered deployment server or update the terminal's permitted server IP in ZarinPal before claiming live payment acceptance.
+- Production still needs an explicit `ZARINPAL_SANDBOX=false` and the public HTTPS `APP_BASE_URL`. Local environment files were left unchanged; these fixes have not been deployed.

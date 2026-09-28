@@ -4,6 +4,7 @@ import { apiError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createPendingOrder, type CreatePendingOrderInput } from "@/lib/checkout";
 import { OrderModel } from "@/models/Order";
+import { releaseFailedPaymentReservation } from "@/lib/payment-lifecycle";
 import {
   requestZarinPalPayment,
   ZarinPalGatewayError,
@@ -46,13 +47,24 @@ export async function POST(request: Request) {
     const order = await createPendingOrder(body);
     const callbackUrl = `${origin}/api/payment/callback`;
 
-    const payment = await requestZarinPalPayment({
-      amount: order.totalAmount,
-      callbackUrl,
-      description: `پرداخت سفارش ${order._id.toString()} لپ ایران`,
-      mobile: order.address.receiverPhone,
-      email: body.email?.trim() || undefined,
-    });
+    let payment;
+    try {
+      payment = await requestZarinPalPayment({
+        amount: order.totalAmount,
+        callbackUrl,
+        description: `پرداخت سفارش ${order._id.toString()} لپ ایران`,
+        mobile: order.address.receiverPhone,
+        email: body.email?.trim() || undefined,
+      });
+    } catch (error) {
+      try {
+        await releaseFailedPaymentReservation(order.id);
+      } catch {
+        // The expiration worker can still release the hold if cleanup fails.
+        console.error("Failed to release payment reservation", { orderId: order.id });
+      }
+      throw error;
+    }
 
     await OrderModel.updateOne(
       { _id: order._id },

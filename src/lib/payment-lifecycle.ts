@@ -48,12 +48,24 @@ export async function reserveOrder(
 }
 
 export async function releaseExpiredReservation(orderId: string, now = new Date()) {
+  return releaseReservation(orderId, { kind: "expired", now });
+}
+
+/** No payment link was issued, so a failed initiation need not hold inventory. */
+export async function releaseFailedPaymentReservation(orderId: string) {
+  return releaseReservation(orderId, { kind: "unstarted" });
+}
+
+async function releaseReservation(orderId: string, reason: { kind: "expired"; now: Date } | { kind: "unstarted" }) {
   const db = await connectDB();
   return db.connection.transaction(async (session) => {
     const order = await OrderModel.findOneAndUpdate({
       _id: orderId, lifecycleVersion: 2, paymentStatus: { $ne: "paid" },
-      reservationStatus: "held", reservationExpiresAt: { $lte: now },
-    }, { $set: { reservationStatus: "released" } }, { session, returnDocument: "after" });
+      reservationStatus: "held",
+      ...(reason.kind === "expired" ? { reservationExpiresAt: { $lte: reason.now } } : { zarinpalAuthority: null }),
+    }, { $set: { reservationStatus: "released",
+      ...(reason.kind === "unstarted" ? { paymentStatus: "failed", paymentNextCheckAt: null } : {}),
+    } }, { session, returnDocument: "after" });
     if (!order) return false;
     for (const [productId, qty] of aggregateQuantities(order.items)) {
       const result = await ProductModel.updateOne({ _id: productId, reservedStock: { $gte: qty } },
