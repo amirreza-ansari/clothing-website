@@ -146,6 +146,10 @@ test.describe("Persian SEO with an isolated catalog", () => {
     const response = await page.goto(`/product/${encodeURIComponent("سرفیس+۹")}`);
     expect(response?.status()).toBe(200);
     expect(await response!.text()).toContain("معرفی محصول آزمایشی");
+    // Torob must find the same stable ID as the API without running JavaScript.
+    const html = load(await response!.text());
+    expect(html('head meta[name="product_id"]').attr("content")).toBe(String(firstId));
+    await expect(page.locator('meta[name="product_id"]')).toHaveAttribute("content", String(firstId));
     await expect(page).toHaveTitle("خرید سرفیس آزمایشی | لپ ایران");
     await expect(page.getByText("معرفی محصول آزمایشی", { exact: true })).toBeVisible();
     const data = JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent() || "{}");

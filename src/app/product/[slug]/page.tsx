@@ -40,7 +40,10 @@ export async function generateMetadata({ params }: ProductPageProps) {
   const { slug } = await params;
   const product = await getProductDetail(slug);
   if (!product) notFound();
-  return pageMetadata({ title: product.seoTitle || `خرید ${product.name} | لپ ایران`, description: productDescription(product), path: `/product/${encodeURIComponent(product.slug)}`, image: product.images[0] });
+  return {
+    ...pageMetadata({ title: product.seoTitle || `خرید ${product.name} | لپ ایران`, description: productDescription(product), path: `/product/${encodeURIComponent(product.slug)}`, image: product.images[0] }),
+    other: { product_id: product._id },
+  };
 }
 
 export default async function ProductPage({ params, searchParams }: ProductPageProps) {

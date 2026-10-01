@@ -63,6 +63,12 @@ The admin dashboard is available at `/admin/login`. Set `ADMIN_PASSWORD` and
 `CRON_SECRET` in `.env.local` before deploying; the cron refresh endpoint is
 `GET`/`POST /api/cron/pricing` with `Authorization: Bearer <CRON_SECRET>`.
 
+## Torob product feed
+
+`POST /api/torob/v3/products` exports the catalog using Torob API v3 and verifies
+Torob's signed JWTs. Product pages expose the same permanent ID in a `product_id`
+meta tag. See [Torob setup, testing, and support-ticket instructions](docs/torob.md).
+
 ## RTL and Design Conventions
 
 - Root document is `lang="fa-IR"` with `dir="rtl"`.
