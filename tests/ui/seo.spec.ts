@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import mongoose from "mongoose";
 import { createHmac } from "node:crypto";
 import { load } from "cheerio";
+import { defaultAboutPage } from "../../src/lib/about-content";
 
 const uri = process.env.SEO_UI_TEST_MONGODB_URI;
 test.describe("Persian SEO with an isolated catalog", () => {
@@ -41,7 +42,7 @@ test.describe("Persian SEO with an isolated catalog", () => {
       { productId: firstId, userId: new mongoose.Types.ObjectId(), rating: 2, comment: "دیدگاه حذف‌شده", isApproved: true, isDeleted: true, createdAt: now },
     ]);
     await connection.db!.collection<{ _id: string; key: string; content: object }>("sitecontents").insertOne({
-      _id: "storefront", key: "storefront", content: { storeName: "لپ ایران", description: "فروشگاه آزمایشی", blogMigratedAt: now.toISOString(), sections: [], pages: [{ slug: "about", title: "درباره لپ ایران", text: "معرفی فروشگاه", published: true }, { slug: "hidden-page", title: "مخفی", text: "مخفی", published: false }] },
+      _id: "storefront", key: "storefront", content: { storeName: "لپ ایران", description: "فروشگاه آزمایشی", blogMigratedAt: now.toISOString(), sections: [], pages: [{ ...defaultAboutPage }, { slug: "hidden-page", title: "مخفی", text: "مخفی", published: false }] },
     });
     await connection.collection("blogposts").insertMany([
       { slug: "public-post", slugs: ["public-post"], title: "راهنمای سرفیس", status: "published", publishAt: now, updatedAt: now, body: { type: "doc", content: [] } },
@@ -69,6 +70,76 @@ test.describe("Persian SEO with an isolated catalog", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://lapiran.com/category/laptop?page=2");
     await expect(page.getByRole("heading", { name: "سرفیس آزمایشی 17", exact: true })).toBeVisible();
     await context.close();
+  });
+
+  test("About content and metadata are complete without JavaScript", async ({ browser, baseURL, request }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    try {
+      const page = await context.newPage();
+      await page.goto("/about");
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(page.locator("h1")).toHaveText(defaultAboutPage.title);
+      await expect(page.locator("#our-story")).toBeVisible();
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://lapiran.com/about");
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /فناوری وقتی ارزشمند است/);
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://lapiran.com/images/about/social.png");
+      await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+      const graph = JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent() || "{}")["@graph"];
+      expect(graph.map((node: { "@type": string }) => node["@type"])).toEqual(["AboutPage", "Organization", "BreadcrumbList"]);
+      expect(graph[0].about["@id"]).toBe(graph[1]["@id"]);
+      await expect(page.locator('footer a[href="/about"]')).toHaveCount(1);
+      expect((await request.get("/images/about/social.png")).status()).toBe(200);
+      await page.goto("/");
+      await expect(page.locator("[data-about-preview]")).toBeVisible();
+      await expect(page.locator('[data-about-preview] a')).toHaveAttribute("href", "/about");
+    } finally { await context.close(); }
+  });
+
+  test("About adapts to mobile and dark mode and respects motion preferences", async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/about");
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const theme of ["light", "dark"]) {
+        await page.evaluate(value => document.documentElement.classList.toggle("dark", value === "dark"), theme);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px ${theme}`).toBe(true);
+        await expect(page.locator("#about-title")).toBeVisible();
+        expect(await page.locator("main").evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+        if (width === 390 || width === 1440) await page.screenshot({ path: testInfo.outputPath(`about-${width}-${theme}.png`), fullPage: true });
+      }
+    }
+    const scene = page.locator("[data-about-tilt]");
+    await scene.hover({ position: { x: 30, y: 30 } });
+    await expect(scene).toHaveCSS("transform", "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect.poll(() => page.locator("main").evaluate(el => el.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
+    await scene.hover({ position: { x: 70, y: 70 } });
+    await expect.poll(() => scene.evaluate(el => el.style.transform)).toContain("perspective");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(scene).toHaveCSS("transform", "none");
+    expect(errors).toEqual([]);
+  });
+
+  test("About publishing and homepage visibility remain independent", async ({ page, request }) => {
+    const store = connection.collection("sitecontents");
+    try {
+      await store.updateOne({ key: "storefront" }, { $set: { "content.sections": [{ id: "about", title: "معرفی", visible: false, limit: 1 }] } });
+      await page.goto("/");
+      await expect(page.locator("[data-about-preview]")).toHaveCount(0);
+      expect((await request.get("/about")).status()).toBe(200);
+      await store.updateOne({ key: "storefront" }, { $set: { "content.pages.0.published": false } });
+      expect((await request.get("/about", { headers: { "User-Agent": "Twitterbot" } })).status()).toBe(404);
+      const sitemap = load(await (await request.get("/sitemap.xml")).text(), { xmlMode: true });
+      expect(sitemap("loc").map((_, el) => sitemap(el).text()).get()).not.toContain("https://lapiran.com/about");
+      await page.goto("/");
+      await expect(page.locator("[data-about-preview]")).toHaveCount(0);
+      await expect(page.locator('footer a[href="/about"]')).toHaveCount(0);
+    } finally {
+      await store.updateOne({ key: "storefront" }, { $set: { "content.pages.0.published": true, "content.sections": [] } });
+    }
   });
 
   test("product markup matches payable price, stock and approved reviews", async ({ page }) => {
@@ -162,6 +233,36 @@ test.describe("Persian SEO with an isolated catalog", () => {
       await signedIn.reload();
       await expect(memberCard.getByRole("button", { name: "افزودن به علاقه‌مندی‌ها" })).toBeVisible();
     } finally { await member.close(); await guest.close(); }
+  });
+
+  test("admin About edits update the page, preview and metadata", async ({ page }) => {
+    test.skip(!process.env.SEO_UI_ADMIN_PASSWORD, "Requires matching test-only admin credentials");
+    try {
+      await page.goto("/admin/login");
+      await page.getByLabel("رمز عبور").fill(process.env.SEO_UI_ADMIN_PASSWORD!);
+      await page.getByRole("button", { name: "ورود به داشبورد", exact: true }).click();
+      await expect(page).toHaveURL(/\/admin\/overview$/);
+      await page.goto("/admin/content");
+      await page.getByRole("tab", { name: "صفحات", exact: true }).click();
+      const panel = page.locator("#panel-pages");
+      const about = panel.locator(".admin-panel").first();
+      await expect(about.getByLabel("نامک", { exact: true })).toHaveValue("about");
+      await about.getByLabel("عنوان", { exact: true }).fill("آشنایی با فروشگاه لپ ایران");
+      await about.getByRole("textbox", { name: /^متن صفحه/ }).fill("معرفی ویرایش‌شده فروشگاه.\n\nداستان ویرایش‌شده فروشگاه.");
+      await panel.getByRole("button", { name: "ذخیره و انتشار تغییرات", exact: true }).click();
+      await expect(panel.getByRole("status")).toContainText("تغییرات ذخیره");
+      await page.reload();
+      await page.getByRole("tab", { name: "صفحات", exact: true }).click();
+      await expect(page.locator("#panel-pages").getByLabel("عنوان", { exact: true }).first()).toHaveValue("آشنایی با فروشگاه لپ ایران");
+      await page.goto("/about");
+      await expect(page.locator("h1")).toHaveText("آشنایی با فروشگاه لپ ایران");
+      await expect(page.locator("#our-story")).toContainText("داستان ویرایش‌شده فروشگاه.");
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "معرفی ویرایش‌شده فروشگاه.");
+      await page.goto("/");
+      await expect(page.locator("[data-about-preview]")).toContainText("معرفی ویرایش‌شده فروشگاه.");
+    } finally {
+      await connection.collection("sitecontents").updateOne({ key: "storefront" }, { $set: { "content.pages.0": { ...defaultAboutPage } } });
+    }
   });
 
   test("admin product SEO fields persist across save and reload", async ({ page }) => {

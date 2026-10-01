@@ -13,6 +13,7 @@ import BrandGrid from "@/components/landing/BrandGrid";
 import TrustBadges from "@/components/landing/TrustBadges";
 import Footer from "@/components/landing/Footer";
 import { getSiteContent } from "@/lib/site-content";
+import AboutPreview from "@/components/about/AboutPreview";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const c = await getSiteContent();
@@ -33,6 +34,8 @@ export default async function HomePage() {
           .filter((s) => s.visible)
           .map((section) => {
             switch (section.id) {
+              case "about":
+                return <AboutPreview key={section.id} content={content} title={section.title} />;
               case "hero":
                 return <HeroCarousel key={section.id} slides={content.hero} />;
               case "categories":

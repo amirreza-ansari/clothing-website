@@ -3,6 +3,7 @@ import { defaultSupportQuestions } from "@/data/support";
 import { articles } from "@/data/articles";
 import type { SiteContent } from "@/types/site-content";
 import { DEFAULT_IMAGE_OPTIMIZATION } from "@/lib/image-optimization-settings";
+import { defaultAboutPage, defaultAboutSection } from "@/lib/about-content";
 export const defaultSiteContent: SiteContent = {
   faqs: defaultSupportQuestions.map(([question, answer]) => ({
     question,
@@ -80,6 +81,7 @@ export const defaultSiteContent: SiteContent = {
     },
     { id: "brands", title: "برندهای محبوب", visible: true, limit: 10 },
     { id: "trust", title: "مزایای خرید", visible: true, limit: 10 },
+    { ...defaultAboutSection },
   ],
   brands: ["ASUS", "Lenovo", "Apple", "MSI", "HP", "Dell", "Acer", "Razer"].map(
     (name) => ({
@@ -110,6 +112,6 @@ export const defaultSiteContent: SiteContent = {
     sections: article.sections.map((s) => ({ ...s })),
     published: true,
   })),
-  pages: [],
+  pages: [{ ...defaultAboutPage }],
   imageOptimization: { ...DEFAULT_IMAGE_OPTIMIZATION },
 };

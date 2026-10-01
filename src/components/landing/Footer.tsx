@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Mail, Phone, MapPin, ArrowUpLeft } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
 import BrandLogo from "@/components/brand/BrandLogo";
+import { aboutFooterLinks } from "@/lib/about-content";
 export default async function Footer() {
   // The footer also renders on framework error/404 routes during builds.
   // Read editable store content only once there is an incoming request.
@@ -30,7 +31,7 @@ export default async function Footer() {
             aria-label='پیوندهای پایین صفحه'
             className='grid grid-cols-2 gap-x-3 gap-y-1'
           >
-            {content.navigation.map((link, index) => (
+            {aboutFooterLinks(content).map((link, index) => (
               <Link
                 key={index}
                 href={link.href}

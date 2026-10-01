@@ -7,6 +7,7 @@ import {
   slugField,
 } from "@/lib/admin-validation";
 import { defaultSiteContent } from "@/lib/site-defaults";
+import { withAboutSection } from "@/lib/about-content";
 import { validateEnamadFilename, validateEnamadUrl } from "@/lib/enamad";
 type Row = Record<string, unknown>;
 function object(value: unknown): Row {
@@ -86,19 +87,19 @@ export function validateSiteSection(
     return { [scope]: rows };
   }
   if (scope === "sections") {
-    const rows = list(value, 8).map((v) => ({
+    const rows = list(value, defaultSiteContent.sections.length).map((v) => ({
       id: textField(v.id, "بخش", 40),
       title: textField(v.title, "عنوان", 150),
       visible: boolean(v.visible),
       limit: numberField(v.limit, "تعداد محصولات", 1, 20),
     }));
     if (
-      rows.length !== 8 ||
+      defaultSiteContent.sections.filter(s => s.id !== "about").some(s => !rows.some(v => v.id === s.id)) ||
       rows.some((v) => !defaultSiteContent.sections.some((s) => s.id === v.id))
     )
       throw new AdminInputError("بخش‌های صفحه اصلی معتبر نیستند.");
     unique(rows.map((v) => v.id));
-    return { sections: rows };
+    return { sections: withAboutSection(rows) };
   }
   if (scope === "brands")
     return {
