@@ -93,10 +93,12 @@ test("Torob JWT requires the correct signature, algorithm, audience, time window
   const good = await sign();
   await authenticateTorob(request(good), origin, Promise.resolve(pair.publicKey));
   await authenticateTorob(request(good, { "C-Torob-Token-Version": "1" }), origin, Promise.resolve(pair.publicKey));
+  await authenticateTorob(request(await sign({}, { v: "1" })), origin, Promise.resolve(pair.publicKey));
   const invalidTokens = ["malformed", `${good.slice(0, -10)}AAAAAAAAAA`, await sign({ exp: now - 1 }),
     await sign({ exp: now }), await sign({ nbf: now + 60 }), await sign({ aud: "another-shop.com" }),
     await sign({ aud: ["lapiran.com", "evil.com"] }), await sign({ exp: undefined }), await sign({ nbf: undefined }),
-    await sign({ aud: undefined }), await sign({}, { v: 2 }),
+    await sign({ aud: undefined }),
+    ...await Promise.all([2, "2", null, true, [1], "01", "1.0", " 1 "].map(v => sign({}, { v }))),
     await new SignJWT({ aud: "lapiran.com", exp: now + 300, nbf: now - 10 }).setProtectedHeader({ alg: "HS256" }).sign(new Uint8Array(32))];
   for (const token of invalidTokens) await assert.rejects(authenticateTorob(request(token), origin, Promise.resolve(pair.publicKey)), { status: 401 });
   const invalidVersions: Record<string, string>[] = [{}, { "X-Torob-Token-Version": "2" }, { "X-Torob-Token-Version": "1", "C-Torob-Token-Version": "2" }];
@@ -105,6 +107,42 @@ test("Torob JWT requires the correct signature, algorithm, audience, time window
   }
   // A token signed by our fixture key must never be accepted by the real route/key.
   await assert.rejects(authenticateTorob(request(good), origin), { status: 401 });
+});
+
+test("Torob's actual support token authenticates during its validity window, including through HTTP", async (t) => {
+  // Expired support fixture from October 2, 2026. Never used as a runtime credential.
+  // The signed header contains v: "1", although the guide illustrates v: 1.
+  const token = "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsInYiOiIxIn0.eyJhdWQiOiJsYXBpcmFuLmNvbSIsImV4cCI6MTc5MTA3MzQ2MSwibmJmIjoxNzkwOTUzMTYxfQ.8HgNQm2nmL2iLUFGWJarZK-qR8A8YfeDq-UTqOiEi6Hm-1hf0_ZAzw0xxYDS43g9MtMwG-SBXE-SGfG8fUTLAA";
+  const notBefore = 1790953161000;
+  const expires = 1791073461000;
+  t.mock.timers.enable({ apis: ["Date"], now: notBefore });
+  const request = (value = token, versionHeader = "X-Torob-Token-Version") => new Request(`${origin}/api/torob/v3/products`, {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Torob-Token": value, [versionHeader]: "1" },
+    body: JSON.stringify({ page: 1, sort: "date_added_desc" }),
+  });
+  // Use the real production public key and verifier; only the test clock is replaced.
+  await authenticateTorob(request(), origin);
+  await authenticateTorob(request(token, "C-Torob-Token-Version"), origin);
+  await assert.rejects(authenticateTorob(request(), "https://another-shop.com"), { status: 401 });
+  await assert.rejects(authenticateTorob(request(`${token.slice(0, -10)}AAAAAAAAAA`), origin), { status: 401 });
+  const body = { api_version: "torob_api_v3" as const, current_page: 1, total: 0, max_pages: 1, next_cursor: null, products: [] };
+  let queries = 0;
+  const handler = createTorobHandler({ origin: () => origin, authenticate: authenticateTorob,
+    products: async () => { queries++; return body; },
+  });
+  const response = await handler(request());
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), body);
+  t.mock.timers.setTime(expires - 1);
+  await authenticateTorob(request(), origin);
+  for (const time of [notBefore - 1, expires, expires + 86400000]) {
+    t.mock.timers.setTime(time);
+    const rejected = await handler(request());
+    assert.equal(rejected.status, 401);
+    assert.equal(rejected.headers.get("Cache-Control"), "no-store");
+    assert.deepEqual(Object.keys(await rejected.json()), ["error"]);
+  }
+  assert.equal(queries, 1, "Rejected tokens must not reach the database");
 });
 
 test("Torob HTTP handler authenticates first and returns JSON errors without caching", async () => {

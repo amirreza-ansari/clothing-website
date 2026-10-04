@@ -17,7 +17,9 @@ export async function authenticateTorob(request: Request, origin: string, key = 
     const { payload, protectedHeader } = await jwtVerify(token, await key, {
       algorithms: ["EdDSA"], audience: new URL(origin).host, requiredClaims: ["aud", "exp", "nbf"],
     });
-    if (payload.aud !== new URL(origin).host || (protectedHeader.v !== undefined && protectedHeader.v !== 1)) throw new Error();
+    // Torob issues v: "1" in real tokens; its guide also documents numeric v: 1.
+    const version = protectedHeader.v;
+    if (payload.aud !== new URL(origin).host || (version !== undefined && version !== 1 && version !== "1")) throw new Error();
   } catch {
     throw new AppError("توکن احراز هویت ترب ارسال نشده یا معتبر نیست.", 401);
   }
