@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decodePageSegment, breadcrumbSchema, jsonLd, listingPolicy, pageMetadata, productSchema, searchValues, validPage } from "../src/lib/seo";
 import { sitemapSlice, sitemapXml } from "../src/lib/sitemap-xml";
+import { normalizeSitemapSlug } from "../src/lib/sitemap-data";
 import { parseAdminProductInput, serializeAdminProduct } from "../src/lib/product-admin";
 import type { ProductDetail } from "../src/types/product-detail";
 import { articleSchema, articleSeoTitle } from "../src/lib/blog/seo";
@@ -75,6 +76,19 @@ test("JSON-LD cannot close its script and sitemap XML escapes URLs without inven
   assert.deepEqual(sitemapSlice(4, 7000, 1), { skip: 4996, limit: 2004 });
   assert.deepEqual(sitemapSlice(7004, 100, 1), { skip: 0, limit: 100 });
   assert.equal(sitemapSlice(4, 7000, 2).limit, 0);
+});
+
+test("sitemap slugs are normalized and invalid sitemap entries are omitted", () => {
+  assert.equal(normalizeSitemapSlug("  Surface Laptop + 9  "), "surface-laptop-9");
+  assert.equal(normalizeSitemapSlug("+++"), null);
+  assert.equal(normalizeSitemapSlug(null), null);
+  const xml = sitemapXml([
+    { url: "https://lapiran.com/product/surface-laptop-9" },
+    { url: "" as unknown as string },
+    { url: "not-a-url" },
+  ]);
+  assert.equal((xml.match(/<url>/g) || []).length, 1);
+  assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
 });
 
 test("admin SEO fields are bounded, optional for existing clients, and survive serialization", () => {

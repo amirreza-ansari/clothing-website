@@ -8,11 +8,29 @@ import { publicFilter } from "@/lib/blog/data";
 import { absoluteUrl } from "@/lib/seo";
 import { sitemapSlice, type SitemapEntry } from "@/lib/sitemap-xml";
 
+/** Normalize a database slug before it becomes a public sitemap URL. */
+export function normalizeSitemapSlug(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const slug = value.trim().toLocaleLowerCase("en-US")
+    .replace(/\s+/gu, "-")
+    .replace(/[^\p{L}\p{N}-]+/gu, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  return slug || null;
+}
+
+const validSlugQuery = { slug: { $type: "string" as const, $regex: /[\p{L}\p{N}]/u } };
+
+function slugUrl(prefix: string, value: unknown): string | null {
+  const slug = normalizeSitemapSlug(value);
+  return slug ? absoluteUrl(`${prefix}/${encodeURIComponent(slug)}`) : null;
+}
+
 export async function sitemapInventory() {
   await connectDB();
   const [content, categories, populated, products] = await Promise.all([
     getSiteContent(), CategoryModel.find().select("slug parentId updatedAt").lean(),
-    ProductModel.distinct("categoryId"), ProductModel.countDocuments(),
+    ProductModel.distinct("categoryId"), ProductModel.countDocuments(validSlugQuery),
   ]);
   const byId = new Map(categories.map(c => [String(c._id), c]));
   const eligible = new Set<string>();
@@ -27,13 +45,22 @@ export async function sitemapInventory() {
     }
   }
   const core: SitemapEntry[] = ["/", "/brands", "/support", "/blog", ...(products ? ["/products"] : [])].map(path => ({ url: absoluteUrl(path) }));
-  core.push(...categories.filter(c => eligible.has(String(c._id))).map(c => ({ url: absoluteUrl(`/category/${encodeURIComponent(c.slug)}`), lastModified: c.updatedAt })));
+  core.push(...categories.filter(c => eligible.has(String(c._id))).flatMap(c => {
+    const url = slugUrl("/category", c.slug);
+    return url ? [{ url, lastModified: c.updatedAt }] : [];
+  }));
   const reserved = new Set(["admin", "api", "account", "checkout", "cart", "login", "signup", "favorites", "products", "product", "category", "brands", "blog", "support", "deals"]);
-  core.push(...content.pages.filter(p => p.published && !reserved.has(p.slug)).map(p => ({ url: absoluteUrl(`/${encodeURIComponent(p.slug)}`) })));
+  core.push(...content.pages.flatMap(p => {
+    const slug = normalizeSitemapSlug(p.slug);
+    return p.published && slug && !reserved.has(slug) ? [{ url: absoluteUrl(`/${encodeURIComponent(slug)}`) }] : [];
+  }));
   const filter = publicFilter();
   const migrated = Boolean(content.blogMigratedAt);
-  if (!migrated) core.push(...content.articles.filter(p => p.published).map(p => ({ url: absoluteUrl(`/blog/${encodeURIComponent(p.slug)}`) })));
-  const posts = migrated ? await BlogPostModel.countDocuments(filter) : 0;
+  if (!migrated) core.push(...content.articles.flatMap(p => {
+    const url = p.published ? slugUrl("/blog", p.slug) : null;
+    return url ? [{ url }] : [];
+  }));
+  const posts = migrated ? await BlogPostModel.countDocuments({ ...filter, ...validSlugQuery }) : 0;
   const uniqueCore = [...new Map(core.map(entry => [entry.url, entry])).values()];
   return { core: uniqueCore, products, posts, filter, total: uniqueCore.length + products + posts };
 }
@@ -44,12 +71,18 @@ export async function sitemapPage(inventory: Awaited<ReturnType<typeof sitemapIn
   const productSlice = sitemapSlice(core.length, products, page);
   const postSlice = sitemapSlice(core.length + products, posts, page);
   const [productRows, postRows] = await Promise.all([
-    productSlice.limit ? ProductModel.find().select("slug updatedAt").sort({ _id: 1 }).skip(productSlice.skip).limit(productSlice.limit).lean() : [],
-    postSlice.limit ? BlogPostModel.find(filter).select("slug updatedAt").sort({ _id: 1 }).skip(postSlice.skip).limit(postSlice.limit).lean() : [],
+    productSlice.limit ? ProductModel.find(validSlugQuery).select("slug updatedAt").sort({ _id: 1 }).skip(productSlice.skip).limit(productSlice.limit).lean() : [],
+    postSlice.limit ? BlogPostModel.find({ ...filter, ...validSlugQuery }).select("slug updatedAt").sort({ _id: 1 }).skip(postSlice.skip).limit(postSlice.limit).lean() : [],
   ]);
   return [
     ...core.slice(coreSlice.skip, coreSlice.skip + coreSlice.limit),
-    ...productRows.map(p => ({ url: absoluteUrl(`/product/${encodeURIComponent(p.slug)}`), lastModified: p.updatedAt })),
-    ...postRows.map(p => ({ url: absoluteUrl(`/blog/${encodeURIComponent(p.slug)}`), lastModified: p.updatedAt })),
+    ...productRows.flatMap(p => {
+      const url = slugUrl("/product", p.slug);
+      return url ? [{ url, lastModified: p.updatedAt }] : [];
+    }),
+    ...postRows.flatMap(p => {
+      const url = slugUrl("/blog", p.slug);
+      return url ? [{ url, lastModified: p.updatedAt }] : [];
+    }),
   ];
 }
