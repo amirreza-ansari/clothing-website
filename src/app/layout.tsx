@@ -11,7 +11,6 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteOrigin()),
     applicationName: "لپ ایران",
     verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
-    icons: { icon: "/images/website-icon.png", apple: "/images/website-icon.png" },
     robots: process.env.DEPLOYMENT_ENV === "production" ? undefined : { index: false, follow: false },
     title: "لپ ایران | انتخاب هوشمند فناوری",
     description: "لپ ایران؛ فروشگاه تخصصی لپ‌تاپ، سخت‌افزار و لوازم جانبی در لامرد.",
