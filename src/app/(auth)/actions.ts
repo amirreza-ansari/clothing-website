@@ -1,138 +1,93 @@
 "use server";
 
-import { allowAuthAttempt, AUTH_LIMIT_MESSAGE } from "@/lib/auth-limit";
+import { createHash, randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
-import {
-  createUserSession,
-  destroyUserSession,
-  hashPassword,
-  verifyPassword,
-} from "@/lib/auth";
+import { createUserSession, destroyUserSession } from "@/lib/auth";
+import { allowAuthAttempt, AUTH_LIMIT_MESSAGE } from "@/lib/auth-limit";
+import { authSecret, safeEqual } from "@/lib/session-token";
 import { IRANIAN_MOBILE_REGEX, UserModel } from "@/models/User";
 import { customerReturnPath } from "@/lib/account-validation";
+import { kavenegarTemplate, sendTemplateSms } from "@/lib/kavenegar";
+import { normalizeMobileNumber } from "@/lib/mobile";
 
 export type AuthFormState = {
   error?: string;
+  step?: "mobile" | "code";
+  mobileNumber?: string;
 };
 
-const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
-const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+const OTP_TTL_MS = 5 * 60_000;
+const MAX_OTP_ATTEMPTS = 5;
 
-function normalizeMobileNumber(value: string): string {
-  let normalized = value
-    .replace(/[۰-۹]/g, (digit) => String(PERSIAN_DIGITS.indexOf(digit)))
-    .replace(/[٠-٩]/g, (digit) => String(ARABIC_DIGITS.indexOf(digit)))
-    .replace(/\D/g, "");
-
-  if (normalized.startsWith("0098")) {
-    normalized = `0${normalized.slice(4)}`;
-  } else if (normalized.startsWith("+98")) {
-    normalized = `0${normalized.slice(3)}`;
-  } else if (normalized.startsWith("98")) {
-    normalized = `0${normalized.slice(2)}`;
-  }
-
-  if (/^9\d{9}$/.test(normalized)) {
-    normalized = `0${normalized}`;
-  }
-
-  return normalized;
+function hashOtp(mobileNumber: string, code: string) {
+  return createHash("sha256").update(`${authSecret()}:${mobileNumber}:${code}`).digest("hex");
 }
 
-function isDuplicateKeyError(error: unknown): boolean {
-  return Boolean(
-    error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error as { code?: unknown }).code === 11000,
-  );
-}
+export async function requestOtp(_previousState: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const mobileNumber = normalizeMobileNumber(String(formData.get("mobileNumber") ?? ""));
+  if (!IRANIAN_MOBILE_REGEX.test(mobileNumber)) return { error: "شماره موبایل معتبر نیست. مثال: ۰۹۱۲۳۴۵۶۷۸۹", step: "mobile" };
+  if (!(await allowAuthAttempt("otp-request", mobileNumber))) return { error: AUTH_LIMIT_MESSAGE, step: "mobile" };
 
-export async function signupUser(
-  _previousState: AuthFormState,
-  formData: FormData,
-): Promise<AuthFormState> {
-  const name = String(formData.get("name") ?? "").trim();
-  const mobileNumber = normalizeMobileNumber(
-    String(formData.get("mobileNumber") ?? ""),
-  );
-  const password = String(formData.get("password") ?? "");
-
-  if (name.length < 2 || name.length > 50) {
-    return { error: "نام کاربری باید بین ۲ تا ۵۰ کاراکتر باشد." };
-  }
-
-  if (!IRANIAN_MOBILE_REGEX.test(mobileNumber)) {
-    return { error: "شماره موبایل معتبر نیست. مثال: ۰۹۱۲۳۴۵۶۷۸۹" };
-  }
-
-  if (password.length < 8 || password.length > 128) {
-    return { error: "رمز عبور باید بین ۸ تا ۱۲۸ کاراکتر باشد." };
-  }
-
+  const code = String(randomInt(100000, 1_000_000));
+  const otpCode = hashOtp(mobileNumber, code);
+  const expiresAt = new Date(Date.now() + OTP_TTL_MS);
   try {
-    if (!(await allowAuthAttempt("signup", mobileNumber))) return { error: AUTH_LIMIT_MESSAGE };
     await connectDB();
-
-    const existingUser = await UserModel.exists({ mobileNumber });
-
-    if (existingUser) {
-      return { error: "ثبت‌نام انجام نشد. اطلاعات را بررسی کنید یا وارد حساب خود شوید." };
+    const user = await UserModel.findOneAndUpdate(
+      { mobileNumber },
+      { $set: { otpCode, otpExpiresAt: expiresAt, otpAttempts: 0 }, $setOnInsert: { name: "کاربر جدید", role: "user", profileCompletedAt: null } },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
+    ).select("isBlocked mobileNumber").lean();
+    if (user?.isBlocked) {
+      await UserModel.updateOne({ mobileNumber }, { $set: { otpCode: null, otpExpiresAt: null, otpAttempts: 0 } });
+      return { error: "ورود به این حساب امکان‌پذیر نیست.", step: "mobile" };
     }
-
-    const passwordHash = await hashPassword(password);
-    const user = await UserModel.create({ name, mobileNumber, passwordHash });
-
-    await createUserSession(String(user._id));
+    await sendTemplateSms({ receptor: mobileNumber, template: kavenegarTemplate("otp"), token: code });
+    return { step: "code", mobileNumber };
   } catch (error) {
-    if (isDuplicateKeyError(error)) {
-      return { error: "ثبت‌نام انجام نشد. اطلاعات را بررسی کنید یا وارد حساب خود شوید." };
-    }
-
-    console.error("User signup failed");
-    return { error: "ثبت‌نام انجام نشد. لطفاً دوباره تلاش کنید." };
+    await UserModel.updateOne({ mobileNumber, otpCode }, { $set: { otpCode: null, otpExpiresAt: null, otpAttempts: 0 } }).catch(() => undefined);
+    console.error("OTP request failed", error instanceof Error ? error.name : "UnknownError");
+    return { error: "ارسال کد ورود انجام نشد. لطفاً دوباره تلاش کنید.", step: "mobile" };
   }
-
-  redirect(customerReturnPath(formData.get("next")));
 }
 
-export async function loginUser(
-  _previousState: AuthFormState,
-  formData: FormData,
-): Promise<AuthFormState> {
-  const mobileNumber = normalizeMobileNumber(
-    String(formData.get("mobileNumber") ?? ""),
-  );
-  const password = String(formData.get("password") ?? "");
-
-  if (!IRANIAN_MOBILE_REGEX.test(mobileNumber) || !password || password.length > 128) {
-    return { error: "شماره موبایل یا رمز عبور نادرست است." };
-  }
-
+export async function verifyOtp(_previousState: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const mobileNumber = normalizeMobileNumber(String(formData.get("mobileNumber") ?? ""));
+  const code = String(formData.get("code") ?? "").replace(/\D/g, "");
+  const next = customerReturnPath(formData.get("next"));
+  if (!IRANIAN_MOBILE_REGEX.test(mobileNumber) || !/^\d{6}$/.test(code)) return { error: "کد ورود یا شماره موبایل نادرست است.", step: "code", mobileNumber };
+  if (!(await allowAuthAttempt("otp-verify", mobileNumber))) return { error: AUTH_LIMIT_MESSAGE, step: "code", mobileNumber };
   try {
-    if (!(await allowAuthAttempt("login", mobileNumber))) return { error: AUTH_LIMIT_MESSAGE };
     await connectDB();
-
-    const user = await UserModel.findOne({ mobileNumber })
-      .select("+passwordHash")
-      .lean();
-
-    if (
-      user?.isBlocked ||
-      !user?.passwordHash ||
-      !(await verifyPassword(password, user.passwordHash))
-    ) {
-      return { error: "شماره موبایل یا رمز عبور نادرست است." };
+    const user = await UserModel.findOne({ mobileNumber, isBlocked: { $ne: true } }).select("+otpCode +otpExpiresAt +otpAttempts name profileCompletedAt").lean();
+    const expected = user?.otpCode;
+    if (!user || !expected || !user.otpExpiresAt || user.otpExpiresAt.getTime() <= Date.now() || (user.otpAttempts ?? 0) >= MAX_OTP_ATTEMPTS || !safeEqual(expected, hashOtp(mobileNumber, code))) {
+      if (user && (user.otpAttempts ?? 0) < MAX_OTP_ATTEMPTS) await UserModel.updateOne({ _id: user._id }, { $inc: { otpAttempts: 1 } });
+      return { error: "کد ورود نادرست یا منقضی شده است.", step: "code", mobileNumber };
     }
-
-    await createUserSession(String(user._id));
-  } catch {
-    console.error("User login failed");
-    return { error: "ورود انجام نشد. لطفاً دوباره تلاش کنید." };
+    const consumed = await UserModel.findOneAndUpdate(
+      { _id: user._id, otpCode: expected, otpExpiresAt: { $gt: new Date() } },
+      { $set: { otpCode: null, otpExpiresAt: null, otpAttempts: 0 } },
+      { returnDocument: "after" },
+    ).select("name profileCompletedAt").lean();
+    if (!consumed) return { error: "کد ورود قبلاً استفاده شده است.", step: "code", mobileNumber };
+    await createUserSession(String(consumed._id));
+    redirect(consumed.profileCompletedAt || consumed.name !== "کاربر جدید" ? next : `/account/profile?setup=1&next=${encodeURIComponent(next)}`);
+  } catch (error) {
+    console.error("OTP verification failed", error instanceof Error ? error.name : "UnknownError");
+    return { error: "ورود انجام نشد. لطفاً دوباره تلاش کنید.", step: "code", mobileNumber };
   }
+}
 
-  redirect(customerReturnPath(formData.get("next")));
+/** Kept as a compatibility export for stale client bundles during deployment. */
+export async function loginUser(_state: AuthFormState, formData: FormData) {
+  return requestOtp(_state, formData);
+}
+
+/** Registration is now implicit in verified phone login. */
+export async function signupUser(): Promise<AuthFormState> {
+  return { error: "ثبت‌نام جداگانه لازم نیست؛ با شماره موبایل خود وارد شوید." };
 }
 
 export async function logoutUser(): Promise<void> {

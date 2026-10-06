@@ -29,6 +29,7 @@ Set environment variables in each Liara app **before building**:
 | `MONGODB_URI` | Explicit target database and correct `authSource` |
 | `MONGODB_MAX_POOL_SIZE` | Optional integer 1–100; defaults to 20 application connections per Node process per database server |
 | `AUTH_SECRET`, `CRON_SECRET` | Independently generated random values, at least 32 characters |
+| `KAVENEGAR_API_KEY` and four `KAVENEGAR_*_TEMPLATE` values | Kavenegar API key plus approved OTP, paid, shipped, and delivered templates |
 | `ADMIN_PASSWORD` | Unique password, 16–128 characters |
 | `LIARA_ENDPOINT` | HTTPS S3 endpoint |
 | `LIARA_BUCKET_NAME`, `LIARA_ACCESS_KEY`, `LIARA_SECRET_KEY` | Target bucket and scoped credentials |
@@ -279,7 +280,7 @@ Smoke checks after **each** deployment:
 
 - Live and ready endpoints return 200; HTTPS redirects and secure cookies work.
 - Home, product/category, search and cart render Persian/RTL and correct prices.
-- Signup, login, logout, favorites and admin login work; unauthenticated admin
+- SMS login, logout, favorites and admin login work; unauthenticated admin
   mutations return 401. Old/expired session cookies no longer authenticate.
 - Shipping and payment pages work with a populated cart. Without a merchant, a
   valid `POST /api/payment/request` returns 503 before any order or inventory write.
@@ -306,6 +307,9 @@ For production set verified `ZARINPAL_MERCHANT_ID` and `ZARINPAL_SANDBOX=false`.
 Set real support phone/email. Arrange Tipax shipments manually with پس‌کرایه,
 then enter the tracking code and shipping status in the admin orders page.
 No Tipax API credentials or parcel configuration is required.
+Configure Kavenegar templates before launch. The fulfillment cron also drains the
+SMS outbox, retries temporary Kavenegar failures, and exposes failed notifications
+on the admin order screen for manual retry.
 Run preflight with the intended `CHECKOUT_ENABLED=true` settings before activation.
 Use a controlled launch window for one operator-authorized, low-value live purchase;
 verify amount, receipt, one inventory decrement, order record and manual shipping workflow.
@@ -327,8 +331,9 @@ backups and retain at least seven daily copies where the Liara plan supports it;
 verify a restore before launch and monthly thereafter. Confirm the actual backup
 schedule/retention in the console rather than assuming it is enabled.
 
-Auth limits use shared MongoDB counters: per 15 minutes, five attempts per account,
-30 login attempts per IP, ten signup attempts per IP, and ten admin attempts per IP.
+Auth limits use shared MongoDB counters: OTP requests are limited to four per
+mobile and eight per IP per 15 minutes; OTP verification is limited to ten per
+mobile and twenty per IP; admin attempts remain limited to ten per IP.
 Without a verified trusted IP header, everyone shares an IP bucket. Verify proxy
 header overwrite before launch and only then set `AUTH_TRUSTED_IP_HEADER` to
 `x-real-ip` or `x-forwarded-for`. Never trust a client-controlled forwarding header.

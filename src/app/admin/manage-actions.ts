@@ -11,6 +11,7 @@ import { OrderModel } from "@/models/Order";
 import { UserModel } from "@/models/User";
 import { moderateProductReview } from "@/lib/reviews";
 import { AppError } from "@/lib/errors";
+import { enqueueOrderSms, retrySmsNotification } from "@/lib/sms";
 import {
   AdminInputError,
   textField,
@@ -192,34 +193,35 @@ export async function updateOrder(
     );
     if (["shipped", "delivered"].includes(status) && !trackingCode)
       throw new AdminInputError("برای ارسال سفارش، کد رهگیری را وارد کنید.");
-    const result = await OrderModel.updateOne(
-      {
-        _id: id,
-        status: order.status,
-        paymentStatus: "paid",
-        updatedAt: order.updatedAt,
-      },
-      {
-        $set: {
-          status, trackingCode: trackingCode || null,
-          fulfillmentStatus: ["shipped", "delivered"].includes(status) ? "complete" : "pending",
-          fulfillmentNote: null,
-          shippingPaymentStatus: order.shippingMethod === "tipax" ? "POST_PAID_ON_DELIVERY" : null,
-        },
-        $push: {
-          fulfillmentAudit: {
-            at: new Date(),
-            action: "admin_update",
-            note: `status=${status}; tracking=${trackingCode}`,
-          },
-        },
-      },
-    );
-    if (!result.matchedCount)
-      throw new AdminInputError("سفارش تغییر کرده است. صفحه را تازه کنید.");
+    const db = await connectDB();
+    await db.connection.transaction(async (session) => {
+      const current = await OrderModel.findOne({ _id: id, status: order.status, paymentStatus: "paid", updatedAt: order.updatedAt }).session(session);
+      if (!current) throw new AdminInputError("سفارش تغییر کرده است. صفحه را تازه کنید.");
+      current.status = status as typeof current.status;
+      current.trackingCode = trackingCode || null;
+      current.fulfillmentStatus = ["shipped", "delivered"].includes(status) ? "complete" : "pending";
+      current.fulfillmentNote = null;
+      current.shippingPaymentStatus = current.shippingMethod === "tipax" ? "POST_PAID_ON_DELIVERY" : null;
+      current.fulfillmentAudit.push({ at: new Date(), action: "admin_update", note: `status=${status}; tracking=${trackingCode}` });
+      await current.save({ session });
+      if (status === "shipped" || status === "delivered") await enqueueOrderSms(current, status, session);
+    });
     revalidatePath("/admin/orders");
     revalidatePath("/admin/overview");
     return { success: "وضعیت سفارش ذخیره شد." };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+export async function retryOrderSms(_: ActionResult, data: FormData): Promise<ActionResult> {
+  try {
+    await authorize();
+    const notificationId = idField(data);
+    const result = await retrySmsNotification(notificationId);
+    if (!result.matchedCount) throw new AdminInputError("پیامک قابل تلاش مجدد پیدا نشد.");
+    revalidatePath("/admin/orders");
+    return { success: "ارسال پیامک برای تلاش مجدد در صف قرار گرفت." };
   } catch (e) {
     return failure(e);
   }

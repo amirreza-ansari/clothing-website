@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { AuthShell } from "@/components/auth/AuthShell";
-import { SignupForm } from "@/components/auth/SignupForm";
 import { customerReturnPath } from "@/lib/account-validation";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "ثبت‌نام | لپ ایران",
@@ -10,9 +9,5 @@ export const metadata: Metadata = {
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const next = customerReturnPath((await searchParams).next);
-  return (
-    <AuthShell mode="signup">
-      <SignupForm next={next} />
-    </AuthShell>
-  );
+  redirect(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`);
 }

@@ -59,8 +59,9 @@ refreshes dynamic products on catalog/PDP reads when the cache is stale. Set
 `NERKH_API_RATE_UNIT=toman` only for a compatible endpoint that already returns
 toman quotes.
 
-The admin dashboard is available at `/admin/login`. Set `ADMIN_PASSWORD` and
-`CRON_SECRET` in `.env.local` before deploying; the cron refresh endpoint is
+The admin dashboard is available at `/admin/login`. Set `ADMIN_PASSWORD`,
+`CRON_SECRET`, and the Kavenegar API/template variables in `.env.local` before
+deploying; the cron refresh endpoint is
 `GET`/`POST /api/cron/pricing` with `Authorization: Bearer <CRON_SECRET>`.
 
 ## Torob product feed
@@ -79,7 +80,7 @@ meta tag. See [Torob setup, testing, and support-ticket instructions](docs/torob
 
 ## Payment lifecycle and staging verification
 
-Checkout reserves inventory inside a MongoDB transaction (`reservedStock`) for ۳۰ minutes. Payment confirmation atomically consumes the reservation and decrements stock. Tipax shipments are arranged manually with پس‌کرایه: customers pay the courier on delivery, while checkout charges only the existing packaging fee. Staff enter tracking codes and update shipping status in the admin orders page. A scheduled `POST /api/cron/fulfillment` runs payment recovery and releases expired holds; it does not contact a courier.
+Checkout reserves inventory inside a MongoDB transaction (`reservedStock`) for ۳۰ minutes. Payment confirmation atomically consumes the reservation and decrements stock. Tipax shipments are arranged manually with پس‌کرایه: customers pay the courier on delivery, while checkout charges only the existing packaging fee. Staff enter tracking codes and update shipping status in the admin orders page. A scheduled `POST /api/cron/fulfillment` runs payment recovery, releases expired holds, and drains the Kavenegar SMS outbox; it does not contact a courier.
 
 Run the deterministic checks with `npm test`, `npm run typecheck`, `npm run lint`, and `npm run test:integration`. The integration suite requires `mongod` on PATH, starts a temporary local MongoDB replica set and never uses the configured database. Provider responses in this suite are simulated.
 

@@ -16,3 +16,4 @@ export { BrandModel } from "./Brand";
 export { CouponModel } from "./Coupon";
 
 export { AdminNoteModel } from "./AdminNote";
+export { SmsNotificationModel, type SmsNotificationDocument } from "./SmsNotification";

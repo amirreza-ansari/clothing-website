@@ -33,6 +33,8 @@ const userSchema = new Schema(
     /** Hashed one-time code for mobile OTP login; never expose to clients. */
     otpCode: { type: String, default: null, select: false },
     otpExpiresAt: { type: Date, default: null, select: false },
+    otpAttempts: { type: Number, default: 0, select: false },
+    profileCompletedAt: { type: Date, default: null },
     /** Hashed password for the fallback login method; never expose to clients. */
     passwordHash: { type: String, default: null, select: false },
   },

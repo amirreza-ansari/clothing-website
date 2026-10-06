@@ -3,6 +3,7 @@ import "server-only";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { recoverPayments } from "@/lib/payment-lifecycle";
+import { processSmsOutbox } from "@/lib/sms";
 import { apiError } from "@/lib/api-error";
 
 export const runtime = "nodejs";
@@ -15,6 +16,9 @@ export async function POST(request: Request) {
   if (!secret || expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
     return NextResponse.json({ error: "دسترسی به این عملیات مجاز نیست." }, { status: 401 });
   }
-  try { return NextResponse.json((await withCronLease("fulfillment", recoverPayments)) ?? { skipped: true }); }
+  try {
+    const result = await withCronLease("fulfillment", async () => ({ payments: await recoverPayments(), sms: await processSmsOutbox() }));
+    return NextResponse.json(result ?? { skipped: true });
+  }
   catch (error) { return apiError(error, "Payment recovery"); }
 }
