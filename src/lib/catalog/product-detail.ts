@@ -8,6 +8,7 @@ import { CategoryModel } from "@/models/Category";
 import { ProductModel } from "@/models/Product";
 import { ensureFreshDynamicProductPrices, serializePricing } from "@/lib/pricing";
 import { calculateFinalPrice } from "@/lib/price-rounding";
+import { legacyProductSlugs } from "@/lib/product-redirects";
 import type { BreadcrumbItem, ProductColor, ProductDetail } from "@/types/product-detail";
 
 async function getBreadcrumbs(productName: string, categoryId: unknown): Promise<BreadcrumbItem[]> {
@@ -15,8 +16,8 @@ async function getBreadcrumbs(productName: string, categoryId: unknown): Promise
   const ancestors = category ? await getCategoryAncestors(category.parentId, new Set([String(category._id)])) : [];
   return [
     { label: "خانه", href: "/" },
-    ...ancestors.map((item) => ({ label: item.name, href: `/category/${item.slug}` })),
-    ...(category ? [{ label: category.name, href: `/category/${category.slug}` }] : []),
+    ...ancestors.map((item) => ({ label: item.name, href: `/category/${encodeURIComponent(item.slug)}` })),
+    ...(category ? [{ label: category.name, href: `/category/${encodeURIComponent(category.slug)}` }] : []),
     { label: productName },
   ];
 }
@@ -70,7 +71,9 @@ function mapProduct(
 export const getProductDetail = cache(async (slug: string): Promise<ProductDetail | null> => {
   await connectDB();
   await ensureFreshDynamicProductPrices();
-  const product = await ProductModel.findOne({ slug }).lean();
+  let product = await ProductModel.findOne({ slug }).lean() ?? await ProductModel.findOne({ slugs: slug }).lean();
+  const legacy = legacyProductSlugs.get(slug);
+  if (!product && legacy) product = await ProductModel.findOne({ slug: legacy }).lean() ?? await ProductModel.findOne({ slugs: legacy }).lean();
   if (!product) return null;
   const breadcrumbs = await getBreadcrumbs(product.name, product.categoryId);
   return mapProduct(product as unknown as Record<string, unknown>, breadcrumbs);

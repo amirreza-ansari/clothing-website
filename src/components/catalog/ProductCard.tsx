@@ -12,6 +12,7 @@ import { toCartProductInputFromProduct } from "@/lib/cart";
 import { useCartStore } from "@/store/useCartStore";
 import type { Product } from "@/types/product";
 import { getProductSpecBadges } from "@/lib/product-specs";
+import { productPath } from "@/lib/urls";
 
 interface ProductCardProps {
   product: Product;
@@ -57,7 +58,7 @@ export default function ProductCard({
           onFavoriteChange={onFavoriteChange}
         />
 
-        <Link href={`/product/${product.slug}`} className="block">
+        <Link href={productPath(product.slug)} className="block">
           <div className="relative m-2 mb-0 aspect-[16/11] overflow-hidden rounded-xl bg-white sm:aspect-[16/9]">
             <ProductImage src={product.images[0]} alt={product.name} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 30vw" />
           </div>
@@ -76,7 +77,7 @@ export default function ProductCard({
           ) : null}
         </div>
 
-        <Link href={`/product/${product.slug}`} className="block">
+        <Link href={productPath(product.slug)} className="block">
           <h3 className="line-clamp-2 min-h-10 text-xs font-bold leading-5 text-foreground transition-colors group-hover:text-primary sm:text-sm sm:leading-5">
             {product.name}
           </h3>

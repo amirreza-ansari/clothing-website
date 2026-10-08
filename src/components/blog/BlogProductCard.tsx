@@ -1,6 +1,7 @@
 import { ArrowUpLeft, PackageSearch } from "lucide-react";
 import type { BlogProduct } from "@/types/blog";
 import { formatToman } from "@/lib/format";
+import { productPath } from "@/lib/urls";
 import BlogImage from "./BlogImage";
 
 export default function BlogProductCard({
@@ -60,7 +61,7 @@ export default function BlogProductCard({
     "blog-product-card flex items-center gap-4 rounded-2xl border border-primary/20 bg-card p-4 sm:gap-6 sm:p-5";
   return interactive ? (
     <a
-      href={`/product/${encodeURIComponent(product.slug)}`}
+      href={productPath(product.slug)}
       className={`${className} transition-colors hover:border-primary/60`}
       aria-label={`مشاهده محصول ${product.name}`}
     >

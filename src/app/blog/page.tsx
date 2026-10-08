@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { listingPolicy, pageMetadata, searchValues, validPage } from "@/lib/seo";
+import { listingPolicy, pageMetadata, searchValues, validPage, paginatedTitle } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Search, ArrowLeft, BookOpen } from "lucide-react";
@@ -23,7 +23,10 @@ import {
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ searchParams }: PageProps<"/blog">): Promise<Metadata> {
   const s = await getBlogSettings();
-  return pageMetadata({ title: `${s.title} | لپ ایران`, description: s.description, ...listingPolicy("/blog", searchValues(await searchParams)) });
+  const sp = searchValues(await searchParams);
+  const page = validPage(sp);
+  if (page === null) notFound();
+  return pageMetadata({ title: paginatedTitle(`${s.title} | لپ ایران`, page), description: s.description, ...listingPolicy("/blog", sp) });
 }
 export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
   const params = await searchParams;

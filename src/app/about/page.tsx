@@ -10,7 +10,7 @@ import AboutVisual from "@/components/about/AboutVisual";
 import styles from "@/components/about/about.module.css";
 import { getSiteContent } from "@/lib/site-content";
 import { getAboutCopy } from "@/lib/about-content";
-import { absoluteUrl, breadcrumbSchema, pageMetadata } from "@/lib/seo";
+import { absoluteUrl, breadcrumbSchema, pageMetadata, organizationSchema } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,7 @@ export default async function AboutPage() {
     <div className="min-h-screen bg-background">
       <JsonLd data={{ "@context": "https://schema.org", "@graph": [
         { "@type": "AboutPage", "@id": absoluteUrl("/about#webpage"), url: absoluteUrl("/about"), name: copy.title, description: copy.introduction, inLanguage: "fa-IR", about: { "@id": absoluteUrl("/#organization") }, breadcrumb: { "@id": absoluteUrl("/about#breadcrumb") } },
-        { "@type": "Organization", "@id": absoluteUrl("/#organization"), name: "لپ ایران", url: absoluteUrl("/"), logo: absoluteUrl("/images/website-icon.png"), ...(phone ? { telephone: phone } : {}), ...(content.email ? { email: content.email } : {}) },
+        organizationSchema(content),
         { ...breadcrumbSchema(breadcrumbs, "/about"), "@id": absoluteUrl("/about#breadcrumb") },
       ] }} />
       <Navbar />

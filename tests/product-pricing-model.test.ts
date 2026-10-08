@@ -3,7 +3,7 @@ import test from "node:test";
 import mongoose, { Schema } from "mongoose";
 
 test("a running development server replaces the cached pre-rounding discount calculation", async (t) => {
-  const schema = new Schema({ seoTitle: String, brand: String, reservedStock: Number, specs: { attributes: [String] },
+  const schema = new Schema({ slugs: [String], seoTitle: String, brand: String, reservedStock: Number, specs: { attributes: [String] },
     price: Number, discountPercent: Number, pricing: { roundingZeros: Number } });
   schema.virtual("finalPrice").get(function () {
     return Math.round(this.price! * (1 - this.discountPercent! / 100));

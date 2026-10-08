@@ -8,6 +8,7 @@ import { connectDB } from "@/lib/db";
 import { CategoryModel } from "@/models/Category";
 import { ProductModel } from "@/models/Product";
 import { isAdminRequest } from "@/lib/admin-auth";
+import { assertProductSlugAvailable } from "@/lib/product-slugs";
 import {
   ProductInputError,
   parseAdminProductInput,
@@ -64,12 +65,16 @@ export async function PATCH(request: Request, { params }: AdminProductRouteConte
       return NextResponse.json({ error: "دسته‌بندی یافت نشد." }, { status: 400 });
     }
 
-    input.brand = await validateProductBrand(input.brand, input.categoryId, await ProductModel.findById(id).select("brand categoryId").lean());
+    const existing = await ProductModel.findById(id).select("slug brand categoryId").lean();
+    if (!existing) return NextResponse.json({ error: "محصول یافت نشد." }, { status: 404 });
+    await assertProductSlugAvailable(input.slug, id);
+    input.brand = await validateProductBrand(input.brand, input.categoryId, existing);
 
     const { price, pricing } = await resolveProductPrice(input);
     const product = await ProductModel.findOneAndUpdate(
-      { _id: id, $expr: { $lte: [{ $ifNull: ["$reservedStock", 0] }, input.stock] } },
+      { _id: id, slug: existing.slug, $expr: { $lte: [{ $ifNull: ["$reservedStock", 0] }, input.stock] } },
       {
+        $addToSet: { slugs: { $each: [existing.slug, input.slug] } },
         $set: {
           name: input.name,
       ...(input.description !== undefined ? { description: input.description } : {}),
@@ -90,15 +95,18 @@ export async function PATCH(request: Request, { params }: AdminProductRouteConte
           rating: input.rating,
         },
       },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
 
     if (!product) {
-      return NextResponse.json({ error: "محصول یافت نشد یا موجودی آن در سفارش دیگری رزرو شده است." }, { status: 409 });
+      return NextResponse.json({ error: "محصول تغییر کرده یا موجودی آن رزرو شده است؛ صفحه را تازه کنید و دوباره تلاش کنید." }, { status: 409 });
     }
 
     return NextResponse.json({ product: serializeAdminProduct(product) });
   } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === 11000) {
+      return NextResponse.json({ error: "این نامک یا نشانی قبلی آن متعلق به محصول دیگری است." }, { status: 409 });
+    }
     if (error instanceof ProductInputError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }

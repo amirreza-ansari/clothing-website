@@ -1,4 +1,5 @@
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, webpageSchema, breadcrumbSchema } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
 import { getSiteContent } from "@/lib/site-content";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,8 +10,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = pageMetadata({
   path: "/support",
-  title: "پشتیبانی و پرسش‌های متداول | لپ ایران",
-  description: "پاسخ پرسش‌های خرید، پرداخت، ارسال و گارانتی.",
+  title: "تماس با ما و پشتیبانی | لپ ایران",
+  description: "راه‌های تماس با لپ ایران و پاسخ پرسش‌های خرید، پرداخت، ارسال و گارانتی محصولات فروشگاه.",
 });
 export default async function SupportPage() {
   const content = await getSiteContent();
@@ -21,9 +22,13 @@ export default async function SupportPage() {
   const validPhone = phone && /^\+?[0-9]{8,15}$/.test(phone) ? phone : null;
   return (
     <ContentPage
-      title="پشتیبانی و راهنمای خرید"
+      title="تماس با لپ ایران و پشتیبانی"
       description="پاسخ پرسش‌های متداول درباره انتخاب کالا، پرداخت و دریافت سفارش را اینجا بخوانید."
     >
+      <JsonLd data={{ "@context": "https://schema.org", "@graph": [
+        webpageSchema("/support", "تماس با لپ ایران و پشتیبانی", "راه‌های ارتباط با فروشگاه و پاسخ پرسش‌های خرید، پرداخت، ارسال و گارانتی.", "ContactPage"),
+        breadcrumbSchema([{ label: "خانه", href: "/" }, { label: "تماس و پشتیبانی" }], "/support"),
+      ] }} />
       <section aria-label="پرسش‌های متداول" className="max-w-4xl space-y-3">
         {content.faqs.map(({ question, answer }) => (
           <details

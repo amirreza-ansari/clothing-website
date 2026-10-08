@@ -7,6 +7,7 @@ import { connectDB } from "@/lib/db";
 import { CategoryModel } from "@/models/Category";
 import { ProductModel } from "@/models/Product";
 import { isAdminRequest } from "@/lib/admin-auth";
+import { assertProductSlugAvailable } from "@/lib/product-slugs";
 import {
   ProductInputError,
   parseAdminProductInput,
@@ -52,6 +53,7 @@ export async function POST(request: Request) {
 
     const body: unknown = await request.json();
     const input = parseAdminProductInput(body);
+    await assertProductSlugAvailable(input.slug);
 
     const category = await CategoryModel.exists({ _id: input.categoryId });
     if (!category) {
@@ -83,6 +85,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ product: serializeAdminProduct(product) }, { status: 201 });
   } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === 11000) {
+      return NextResponse.json({ error: "این نامک یا نشانی قبلی آن متعلق به محصول دیگری است." }, { status: 409 });
+    }
     if (error instanceof ProductInputError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }

@@ -3,29 +3,21 @@
 import { useId, useRef } from "react";
 import { ChevronLeft } from "lucide-react";
 import ProductCard from "@/components/catalog/ProductCard";
-import { useResource } from "@/hooks/use-resource";
-import { isProductList } from "@/lib/catalog/contracts";
-import RequestError from "@/components/feedback/RequestError";
-import { ProductSkeletons } from "@/components/feedback/Loading";
+import type { Product } from "@/types/product";
 import Link from "next/link";
 import CarouselArrows from "@/components/landing/CarouselArrows";
 
 interface ProductCarouselProps {
   title: string;
   section: string;
-  limit?: number;
+  products: Product[];
 }
 
 export default function ProductCarousel({
   title,
   section,
-  limit = 12,
+  products,
 }: ProductCarouselProps) {
-  const { data, loading, error, retry } = useResource(
-    `/api/products/featured?section=${encodeURIComponent(section)}&limit=${limit}`,
-    isProductList,
-  );
-  const products = data ?? [];
   const scrollRef = useRef<HTMLDivElement>(null);
   const railId = useId();
 
@@ -41,17 +33,6 @@ export default function ProductCarousel({
     }
   };
 
-  if (loading) {
-    return (
-      <section className="my-6 sm:my-10" aria-label={title}>
-        <div className="mb-3 flex items-center justify-between sm:mb-4">
-          <h2 className="text-base font-extrabold sm:text-2xl">{title}</h2>
-        </div>
-        <ProductSkeletons count={5} carousel />
-      </section>
-    );
-  }
-
   return (
     <section className="my-6 sm:my-10" aria-label={title}>
       <div className="mb-3 flex items-center justify-between gap-3 sm:mb-4">
@@ -61,9 +42,7 @@ export default function ProductCarousel({
         </Link>
       </div>
 
-      {error ? (
-        <RequestError message={error} onRetry={retry} />
-      ) : products.length === 0 ? (
+      {products.length === 0 ? (
         <p className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground">
           هنوز محصولی در این بخش موجود نیست.
         </p>

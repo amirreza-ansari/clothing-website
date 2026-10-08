@@ -2,15 +2,10 @@
 
 import { ChevronLeft, Flame } from "lucide-react";
 import ProductCard from "@/components/catalog/ProductCard";
-import { useResource } from "@/hooks/use-resource";
-import { isProductList } from "@/lib/catalog/contracts";
-import RequestError from "@/components/feedback/RequestError";
-import { ProductSkeletons } from "@/components/feedback/Loading";
+import type { Product } from "@/types/product";
 import Link from "next/link";
 
-export default function AmazingDeals({ title = "پیشنهادهای شگفت‌انگیز", limit = 4 }: { title?: string; limit?: number }) {
-  const { data, loading, error, retry } = useResource(`/api/products/featured?section=deals&limit=${limit}`, isProductList);
-  const products = data ?? [];
+export default function AmazingDeals({ title = "پیشنهادهای شگفت‌انگیز", products }: { title?: string; products: Product[] }) {
   return (
     <section className="my-6 overflow-hidden sm:my-10 rounded-2xl bg-gradient-to-br from-[#0d1b3d] to-[#0d1117] p-3 sm:p-6">
       <div className="mb-3 flex items-center justify-between gap-2 sm:mb-5">
@@ -33,9 +28,7 @@ export default function AmazingDeals({ title = "پیشنهادهای شگفت‌
         </Link>
       </div>
 
-      {loading ? <div className="[&_[role=status]]:text-white/80"><ProductSkeletons count={4} carousel className="lg:grid lg:grid-cols-4 [&>div]:lg:w-auto" /></div> : error ? (
-        <RequestError message={error} onRetry={retry} />
-      ) : products.length === 0 ? (
+      {products.length === 0 ? (
         <p className="py-10 text-center text-white/80">در حال حاضر پیشنهاد ویژه‌ای موجود نیست.</p>
       ) : <div tabIndex={0} aria-label="فهرست افقی پیشنهادهای شگفت‌انگیز" className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4 lg:grid lg:grid-cols-4">
         {products.map((product) => (

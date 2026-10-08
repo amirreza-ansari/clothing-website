@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decodePageSegment, breadcrumbSchema, jsonLd, listingPolicy, pageMetadata, productSchema, searchValues, validPage } from "../src/lib/seo";
+import { decodePageSegment, breadcrumbSchema, jsonLd, listingPolicy, pageMetadata, productSchema, searchValues, validPage, organizationSchema, collectionSchema } from "../src/lib/seo";
+import { productPath, brandPath } from "../src/lib/urls";
 import { sitemapSlice, sitemapXml } from "../src/lib/sitemap-xml";
-import { normalizeSitemapSlug } from "../src/lib/sitemap-data";
+import { sitemapSlug } from "../src/lib/sitemap-data";
 import { parseAdminProductInput, serializeAdminProduct } from "../src/lib/product-admin";
 import type { ProductDetail } from "../src/types/product-detail";
 import { articleSchema, articleSeoTitle } from "../src/lib/blog/seo";
@@ -78,10 +79,10 @@ test("JSON-LD cannot close its script and sitemap XML escapes URLs without inven
   assert.equal(sitemapSlice(4, 7000, 2).limit, 0);
 });
 
-test("sitemap slugs are normalized and invalid sitemap entries are omitted", () => {
-  assert.equal(normalizeSitemapSlug("  Surface Laptop + 9  "), "surface-laptop-9");
-  assert.equal(normalizeSitemapSlug("+++"), null);
-  assert.equal(normalizeSitemapSlug(null), null);
+test("sitemap slugs are preserved exactly and invalid sitemap entries are omitted", () => {
+  assert.equal(sitemapSlug("  Surface Laptop + 9  "), "  Surface Laptop + 9  ");
+  assert.equal(sitemapSlug("+++"), null);
+  assert.equal(sitemapSlug(null), null);
   const xml = sitemapXml([
     { url: "https://lapiran.com/product/surface-laptop-9" },
     { url: "" as unknown as string },
@@ -106,4 +107,31 @@ test("page segments decode once, preserving plus and literal percent signs", () 
   assert.equal(decodePageSegment(encodeURIComponent("سرفیس+۹")), "سرفیس+۹");
   assert.equal(decodePageSegment("discount%2520"), "discount%20");
   assert.equal(decodePageSegment("bad%"), null);
+});
+
+test("product URLs and sitemap slugs preserve punctuation, Unicode, case and spaces", () => {
+  for (const slug of ["سرفیس+۹", "hp-omen-16-gaming-laptop hyper x", "surface-pro-9-keyboard+pen", "آل این وان dell", "discount%20", "MixedCase", "question?#", "folder/name"]) {
+    assert.equal(decodePageSegment(productPath(slug).slice("/product/".length)), slug);
+    assert.equal(sitemapSlug(slug), slug);
+  }
+  assert.equal(brandPath(" D-LINK "), "/brand/d-link");
+  assert.equal(brandPath("مایکروسافت"), `/brand/${encodeURIComponent("مایکروسافت")}`);
+});
+
+test("organization uses the same verified support fallback and omits missing business facts", () => {
+  const previous = { APP_BASE_URL: process.env.APP_BASE_URL, SUPPORT_PHONE: process.env.SUPPORT_PHONE, SUPPORT_EMAIL: process.env.SUPPORT_EMAIL };
+  try {
+    process.env.APP_BASE_URL = "https://lapiran.com";
+    process.env.SUPPORT_PHONE = "09120000000";
+    process.env.SUPPORT_EMAIL = "";
+    const schema = organizationSchema(defaultSiteContent);
+    assert.equal(schema.telephone, "09120000000");
+    assert.equal(schema.address, undefined);
+    assert.equal(schema.email, undefined);
+    assert.equal(schema.sameAs, undefined);
+    const list = collectionSchema("/brand/microsoft", "مایکروسافت", [{ name: "سرفیس", slug: "سرفیس+۹" }]);
+    assert.equal(list["@graph"][1].itemListElement?.[0].url, `https://lapiran.com${productPath("سرفیس+۹")}`);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }
 });

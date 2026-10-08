@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import mongoose from "mongoose";
 import { createHmac } from "node:crypto";
 import { load } from "cheerio";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { defaultAboutPage } from "../../src/lib/about-content";
 
 const uri = process.env.SEO_UI_TEST_MONGODB_URI;
@@ -14,6 +16,8 @@ test.describe("Persian SEO with an isolated catalog", () => {
   const childId = new mongoose.Types.ObjectId();
   const firstId = new mongoose.Types.ObjectId();
   const now = new Date();
+  const legacySlugs = ["hp-omen-16-gaming-laptop hyper x", "surface-pro-9-core-i7-16gb-512gb-keyboard+pen", "آل این وان استوک dell optiplex مدل 7460 با پردازنده i5 نسل 8"];
+  const homeSections = ["popular", "deals", "categories", "brands"].map(id => ({ id, title: id === "categories" ? "دسته‌بندی محصولات" : "محصولات منتخب", visible: true, limit: 4 }));
 
   test.beforeAll(async () => {
     const target = new URL(uri!);
@@ -28,7 +32,7 @@ test.describe("Persian SEO with an isolated catalog", () => {
       { name: "دسته خالی", slug: "empty", parentId: null },
     ]);
     await connection.collection("products").insertMany(Array.from({ length: 18 }, (_, i) => ({
-      _id: i === 0 ? firstId : new mongoose.Types.ObjectId(), name: `سرفیس آزمایشی ${i}`, slug: i === 0 ? "سرفیس+۹" : `seo-product-${i}`,
+      _id: i === 0 ? firstId : new mongoose.Types.ObjectId(), name: `سرفیس آزمایشی ${i}`, slug: i === 0 ? "سرفیس+۹" : legacySlugs[i - 1] ?? `seo-product-${i}`,
       brand: "Microsoft", categoryId: childId, price: 100000 + i * 10000, discountPercent: 10,
       stock: 3, reservedStock: i === 0 ? 3 : 0, rating: 5 - i / 10,
       warranty: "گارانتی آزمایشی", images: ["/images/website-icon.png"], colors: [],
@@ -42,9 +46,17 @@ test.describe("Persian SEO with an isolated catalog", () => {
       { productId: firstId, userId: new mongoose.Types.ObjectId(), rating: 2, comment: "دیدگاه حذف‌شده", isApproved: true, isDeleted: true, createdAt: now },
     ]);
     await connection.db!.collection<{ _id: string; key: string; content: object }>("sitecontents").insertOne({
-      _id: "storefront", key: "storefront", content: { storeName: "لپ ایران", description: "فروشگاه آزمایشی", blogMigratedAt: now.toISOString(), sections: [], pages: [{ ...defaultAboutPage }, { slug: "hidden-page", title: "مخفی", text: "مخفی", published: false }] },
+      _id: "storefront", key: "storefront", content: { storeName: "لپ ایران", description: "فروشگاه آزمایشی", phone: "09120000000", blogMigratedAt: now.toISOString(), sections: homeSections, pages: [{ ...defaultAboutPage }, { slug: "hidden-page", title: "مخفی", text: "مخفی", published: false }] },
     });
+    await connection.collection("brands").insertMany([
+      { name: "Microsoft", key: "microsoft", label: "مایکروسافت", active: true, showOnHome: true, categoryIds: [], order: 0 },
+      { name: "EmptyBrand", key: "emptybrand", label: "برند خالی", active: true, categoryIds: [], order: 1 },
+      { name: "HiddenBrand", key: "hiddenbrand", label: "برند غیرفعال", active: false, categoryIds: [], order: 2 },
+    ]);
+    await connection.collection("products").createIndex({ slugs: 1 }, { unique: true, sparse: true });
+    await connection.collection("products").createIndex({ slug: 1 }, { unique: true });
     await connection.collection("blogposts").insertMany([
+      { slug: "apple-macbook-neo-mhf-d4-buying-guide-6ab25fc39bf7ba581dbfc598", slugs: ["apple-macbook-neo-mhf-d4-buying-guide-6ab25fc39bf7ba581dbfc598"], title: "راهنمای مک‌بوک", status: "published", publishAt: now, body: { type: "doc", content: [] } },
       { slug: "public-post", slugs: ["public-post"], title: "راهنمای سرفیس", status: "published", publishAt: now, updatedAt: now, body: { type: "doc", content: [] } },
       { slug: "future-post", slugs: ["future-post"], title: "آینده", status: "scheduled", publishAt: new Date(now.getTime() + 86400000) },
     ]);
@@ -62,7 +74,9 @@ test.describe("Persian SEO with an isolated catalog", () => {
     await expect(page.locator("h1")).toContainText("لپ ایران");
     await expect(page.getByRole("navigation", { name: "دسته‌بندی‌های فروشگاه" }).getByRole("link", { name: "لپ‌تاپ", exact: true })).toHaveAttribute("href", "/category/laptop");
     const graph = JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent() || "{}")["@graph"];
-    expect(graph.find((v: { "@type": string }) => v["@type"] === "WebSite").alternateName).toBe("لپ‌ایران");
+    expect(graph.find((v: { "@type": string }) => v["@type"] === "WebSite").alternateName).toContain("لپ‌ایران");
+    expect(await page.locator('main a[href^="/product/"]').count()).toBeGreaterThan(0);
+    await expect(page.locator('main a[href="/brand/microsoft"]').first()).toHaveCount(1);
     await page.goto("/category/laptop");
     await expect(page.getByRole("heading", { name: "سرفیس آزمایشی 0", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "بعدی", exact: true })).toHaveAttribute("href", "/category/laptop?page=2");
@@ -138,7 +152,7 @@ test.describe("Persian SEO with an isolated catalog", () => {
       await expect(page.locator("[data-about-preview]")).toHaveCount(0);
       await expect(page.locator('footer a[href="/about"]')).toHaveCount(0);
     } finally {
-      await store.updateOne({ key: "storefront" }, { $set: { "content.pages.0.published": true, "content.sections": [] } });
+      await store.updateOne({ key: "storefront" }, { $set: { "content.pages.0.published": true, "content.sections": homeSections } });
     }
   });
 
@@ -196,6 +210,102 @@ test.describe("Persian SEO with an isolated catalog", () => {
     for (const part of ["empty", "future-post", "hidden-page", "/admin", "?sort="]) expect(xml).not.toContain(part);
     expect(urls.filter(url => url.includes("/product/"))).toHaveLength(18);
     expect((await request.get("/sitemaps/9999.xml")).status()).toBe(404);
+  });
+
+  test("every sitemap URL has one canonical, is indexable and returns 200", async ({ request }) => {
+    const $ = load(await (await request.get("/sitemap.xml")).text(), { xmlMode: true });
+    const urls = $("loc").map((_, el) => $(el).text()).get();
+    for (const slug of ["سرفیس+۹", ...legacySlugs]) expect(urls).toContain(`https://lapiran.com/product/${encodeURIComponent(slug)}`);
+    expect(urls).toContain("https://lapiran.com/brand/microsoft");
+    expect(urls).toContain("https://lapiran.com/deals");
+    expect(urls).not.toContain("https://lapiran.com/brand/emptybrand");
+    expect(urls).not.toContain("https://lapiran.com/brand/hiddenbrand");
+    for (const url of urls) {
+      const response = await request.get(new URL(url).pathname, { maxRedirects: 0 });
+      expect(response.status(), url).toBe(200);
+      const html = load(await response.text());
+      expect(html('head link[rel="canonical"]'), url).toHaveLength(1);
+      expect(new URL(html('head link[rel="canonical"]').attr("href")!).href, url).toBe(new URL(url).href);
+      expect(`${response.headers()["x-robots-tag"] || ""} ${html('meta[name="robots"]').attr("content") || ""}`, url).not.toContain("noindex");
+    }
+  });
+
+  test("known malformed product URLs and the removed MacBook URL redirect once", async ({ request }) => {
+    const malformed = ["hp-omen-16-gaming-laptop-hyper-x", "surface-pro-9-core-i7-16gb-512gb-keyboard-pen", "آل-این-وان-استوک-dell-optiplex-مدل-7460-با-پردازنده-i5-نسل-8"];
+    for (let i = 0; i < malformed.length; i++) {
+      const response = await request.get(`/product/${encodeURIComponent(malformed[i])}`, { maxRedirects: 0 });
+      expect(response.status()).toBe(308);
+      const target = new URL(response.headers().location, response.url());
+      expect(decodeURIComponent(target.pathname)).toBe(`/product/${legacySlugs[i]}`);
+      expect((await request.get(target.href, { maxRedirects: 0 })).status()).toBe(200);
+    }
+    const macbook = await request.get("/product/apple-macbook-neo-mhf-d4", { maxRedirects: 0 });
+    expect(macbook.status()).toBe(308);
+    expect(macbook.headers().location).toContain("/blog/apple-macbook-neo-mhf-d4-buying-guide-");
+    expect((await request.get(macbook.headers().location)).status()).toBe(200);
+  });
+
+  test("private pages expose noindex; facets stay excluded; assets remain accessible", async ({ request }) => {
+    const robots = await (await request.get("/robots.txt")).text();
+    for (const path of ["/cart", "/login", "/signup", "/account", "/favorites", "/checkout"]) expect(robots).not.toContain(`Disallow: ${path}`);
+    expect(robots).toContain("Disallow: /admin");
+    expect(robots).toContain("Disallow: /api/");
+    for (const path of ["/cart", "/login?next=/account", "/signup", "/favorites", "/account", "/checkout/payment"]) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.headers()["x-robots-tag"], path).toContain("noindex");
+    }
+    for (const path of ["/products?brands=microsoft", "/blog?tag=surface", "/brand/emptybrand", "/brand/microsoft?sort=cheapest"]) {
+      const response = await request.get(path);
+      const html = load(await response.text());
+      expect(html('meta[name="robots"]').attr("content"), path).toBe("noindex, follow");
+      expect(html('link[rel="canonical"]'), path).toHaveLength(1);
+    }
+    for (const path of ["/favicon.ico", "/fonts/Vazirmatn.woff2"]) expect((await request.get(path)).status()).toBe(200);
+    for (const path of ["/brand/missing", "/brand/hiddenbrand", "/brand/microsoft?page=9999", "/deals?page=9999"]) expect((await request.get(path)).status()).toBe(404);
+  });
+
+  test("brand and deals catalogs render without JavaScript and preserve their scope", async ({ browser, baseURL, request }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    try {
+      const page = await context.newPage();
+      for (const path of ["/brand/microsoft", "/deals"]) {
+        await page.goto(path);
+        await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
+        expect(await page.locator('main a[href^="/product/"]').count()).toBeGreaterThan(0);
+        const graph = JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent() || "{}")["@graph"];
+        expect(graph.map((node: { "@type": string }) => node["@type"])).toContain("ItemList");
+      }
+      await page.goto("/deals");
+      await expect(page.getByRole("button", { name: "بیشترین تخفیف", exact: true })).toHaveAttribute("aria-pressed", "true");
+      const response = await request.get("/brand/microsoft?brands=another-brand");
+      expect((await response.text())).toContain("سرفیس آزمایشی");
+      const redirect = await request.get("/brand/Microsoft?utm_source=test", { maxRedirects: 0 });
+      expect(redirect.status()).toBe(308);
+    } finally { await context.close(); }
+  });
+
+  test("the public indexing audit passes against the isolated production server", async ({ baseURL }) => {
+    const { stdout } = await promisify(execFile)(process.execPath, ["--import", "tsx", "scripts/seo-indexing-audit.ts", `--origin=${baseURL}`, "--canonical-origin=https://lapiran.com"], { timeout: 60000, maxBuffer: 2_000_000 });
+    const audit = JSON.parse(stdout);
+    expect(audit.failures).toEqual([]);
+    expect(audit.sitemapUrlCount).toBeGreaterThan(18);
+  });
+
+  test("legacy guide fallback respects removal and never overrides a restored product", async ({ request }) => {
+    const guideSlug = "apple-macbook-neo-mhf-d4-buying-guide-6ab25fc39bf7ba581dbfc598";
+    const products = connection.collection("products");
+    const posts = connection.collection("blogposts");
+    const restoredId = new mongoose.Types.ObjectId();
+    try {
+      await posts.updateOne({ slug: guideSlug }, { $set: { status: "draft" } });
+      expect((await request.get("/product/apple-macbook-neo-mhf-d4", { maxRedirects: 0 })).status()).toBe(404);
+      const original = await products.findOne({ _id: firstId });
+      await products.insertOne({ ...original, _id: restoredId, slugs: ["apple-macbook-neo-mhf-d4"], slug: "apple-macbook-neo-mhf-d4" });
+      expect((await request.get("/product/apple-macbook-neo-mhf-d4", { maxRedirects: 0 })).status()).toBe(200);
+    } finally {
+      await products.deleteOne({ _id: restoredId });
+      await posts.updateOne({ slug: guideSlug }, { $set: { status: "published" } });
+    }
   });
 
   test("sitemap automatically partitions without dropping products", async ({ request }) => {
@@ -289,5 +399,43 @@ test.describe("Persian SEO with an isolated catalog", () => {
     await expect(page.locator("#seoTitle")).toHaveValue("عنوان ویرایش‌شده | لپ ایران");
     await page.goto(`/product/${encodeURIComponent("سرفیس+۹")}`);
     await expect(page).toHaveTitle("عنوان ویرایش‌شده | لپ ایران");
+  });
+  test("renaming a product preserves all old links and reserves aliases", async ({ page, request }) => {
+    await page.goto("/admin/login");
+    await page.getByLabel("رمز عبور").fill(process.env.SEO_UI_ADMIN_PASSWORD!);
+    await page.getByRole("button", { name: "ورود به داشبورد", exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/overview$/);
+    const endpoint = `/api/admin/products/${firstId}`;
+    // Chromium accepts secure localhost cookies; APIRequestContext needs them explicitly over HTTP.
+    const headers = { Cookie: (await page.context().cookies()).map(cookie => `${cookie.name}=${cookie.value}`).join("; ") };
+    const currentResponse = await page.request.get(endpoint, { headers });
+    expect(currentResponse.status()).toBe(200);
+    const current = (await currentResponse.json()).product;
+    const input = { ...current, fixedPrice: current.price };
+    for (const slug of ["renamed-surface", "renamed-surface-again"]) {
+      const saved = await page.request.patch(endpoint, { headers, data: { ...input, slug } });
+      expect(saved.status(), await saved.text()).toBe(200);
+    }
+    for (const slug of ["سرفیس+۹", "renamed-surface"]) {
+      const redirect = await request.get(`/product/${encodeURIComponent(slug)}`, { maxRedirects: 0 });
+      expect(redirect.status()).toBe(308);
+      expect(redirect.headers().location).toBe("/product/renamed-surface-again");
+    }
+    const conflict = await page.request.post("/api/admin/products", { headers, data: { ...input, slug: "renamed-surface" } });
+    expect(conflict.status()).toBe(409);
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    expect(sitemap).toContain("/product/renamed-surface-again");
+    expect(sitemap).not.toContain(`/product/${encodeURIComponent("سرفیس+۹")}`);
+
+    // Renaming a product to the previously malformed sitemap URL must not loop.
+    const omen = await connection.collection("products").findOne({ slug: legacySlugs[0] });
+    const omenEndpoint = `/api/admin/products/${omen!._id}`;
+    const omenInput = (await (await page.request.get(omenEndpoint, { headers })).json()).product;
+    const renamed = await page.request.patch(omenEndpoint, { headers, data: { ...omenInput, fixedPrice: omenInput.price, slug: "hp-omen-16-gaming-laptop-hyper-x" } });
+    expect(renamed.status()).toBe(200);
+    expect((await request.get("/product/hp-omen-16-gaming-laptop-hyper-x", { maxRedirects: 0 })).status()).toBe(200);
+    const old = await request.get(`/product/${encodeURIComponent(legacySlugs[0])}`, { maxRedirects: 0 });
+    expect(old.status()).toBe(308);
+    expect(old.headers().location).toBe("/product/hp-omen-16-gaming-laptop-hyper-x");
   });
 });

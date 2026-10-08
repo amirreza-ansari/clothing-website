@@ -57,6 +57,8 @@ const productSchema = new Schema(
     /** Farsi display name, e.g. «لپ‌تاپ ایسوس ROG Strix G16». */
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, trim: true, lowercase: true },
+    // Includes current and previously published slugs. Missing on legacy rows.
+    slugs: { type: [String], default: undefined },
     brand: { type: String, required: true, trim: true, maxlength: 100 },
     /** Base price in Tomans. */
     price: { type: Number, required: true, min: 0 },
@@ -89,10 +91,15 @@ productSchema.virtual("finalPrice").get(function roundedFinalPrice() {
 });
 
 productSchema.index({ slug: 1 }, { unique: true });
+productSchema.index({ slugs: 1 }, { unique: true, sparse: true });
 productSchema.index({ categoryId: 1 });
 productSchema.index({ brand: 1 });
 productSchema.index({ createdAt: -1 });
 productSchema.index({ "pricing.mode": 1, "pricing.fxUpdatedAt": 1 });
+
+productSchema.pre("validate", function () {
+  if (this.slug) this.slugs = [...new Set([...(this.slugs ?? []), this.slug])];
+});
 
 export type ProductDocument = InferSchemaType<typeof productSchema> & {
   _id: Types.ObjectId;
@@ -102,7 +109,7 @@ export type ProductDocument = InferSchemaType<typeof productSchema> & {
 
 const cachedProductModel = mongoose.models.Product as Model<ProductDocument> | undefined;
 
-if (cachedProductModel && (!cachedProductModel.schema.path("seoTitle") || Boolean(cachedProductModel.schema.path("brand").options.enum) || !cachedProductModel.schema.path("reservedStock") || !cachedProductModel.schema.path("specs.attributes") || !cachedProductModel.schema.path("pricing.roundingZeros"))) {
+if (cachedProductModel && (!cachedProductModel.schema.path("slugs") || !cachedProductModel.schema.path("seoTitle") || Boolean(cachedProductModel.schema.path("brand").options.enum) || !cachedProductModel.schema.path("reservedStock") || !cachedProductModel.schema.path("specs.attributes") || !cachedProductModel.schema.path("pricing.roundingZeros"))) {
   // Refresh old development models so newly added fields are persisted.
   mongoose.deleteModel("Product");
 }

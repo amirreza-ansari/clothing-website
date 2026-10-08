@@ -15,17 +15,21 @@ import ProductResults from "./ProductResults";
 interface CategoryCatalogProps {
   results: ProductsResponse;
   brands: Brand[];
+  fixedBrand?: boolean;
+  defaultSort?: string;
 }
 
 export default function CategoryCatalog({
   results,
   brands,
+  fixedBrand = false,
+  defaultSort = "popular",
 }: CategoryCatalogProps) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
   const query = searchParams.toString();
-  const brandOptions = (results.filterMeta?.availableBrands ?? []).map((option) => {
+  const brandOptions = (fixedBrand ? [] : results.filterMeta?.availableBrands ?? []).map((option) => {
     const brand = brands.find((item) => item.name.toLowerCase() === option.slug);
     return { value: option.slug, enName: option.name, faName: brand?.label ?? option.name,
       image: brand?.image, monogram: option.name.slice(0, 2), count: option.count };
@@ -61,7 +65,7 @@ export default function CategoryCatalog({
 
         <section className="min-w-0 space-y-4">
           <div className="rounded-2xl border border-border bg-card p-3 shadow-card">
-            <SortBar />
+            <SortBar defaultSort={defaultSort} />
           </div>
 
           <ProductResults

@@ -1,7 +1,7 @@
 import { decodePageSegment } from "@/lib/seo";
 import { cache } from "react";
 import { catalogPageData } from "@/lib/catalog/page-data";
-import { listingPolicy, pageMetadata, searchValues, breadcrumbSchema, paginatedTitle } from "@/lib/seo";
+import { listingPolicy, pageMetadata, searchValues, breadcrumbSchema, paginatedTitle, collectionSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import { getBrands } from "@/lib/brands";
 import { notFound } from "next/navigation";
@@ -69,6 +69,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   return (
     <div className="min-h-screen bg-background">
       <JsonLd data={breadcrumbSchema(breadcrumb, `/category/${encodeURIComponent(slug)}`)} />
+      <JsonLd data={collectionSchema(listingPolicy(`/category/${encodeURIComponent(slug)}`, sp).path, category.name, results.products)} />
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pb-12">

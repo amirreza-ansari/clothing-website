@@ -4,33 +4,30 @@ import { ProductModel } from "@/models/Product";
 import { CategoryModel } from "@/models/Category";
 import { BlogPostModel } from "@/models/Blog";
 import { getSiteContent } from "@/lib/site-content";
+import { getBrands } from "@/lib/brands";
 import { publicFilter } from "@/lib/blog/data";
 import { absoluteUrl } from "@/lib/seo";
+import { availableStockExpression } from "@/lib/payment-lifecycle";
+import { brandKey } from "@/lib/brand-utils";
+import { brandPath, productPath } from "@/lib/urls";
 import { sitemapSlice, type SitemapEntry } from "@/lib/sitemap-xml";
 
-/** Normalize a database slug before it becomes a public sitemap URL. */
-export function normalizeSitemapSlug(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const slug = value.trim().toLocaleLowerCase("en-US")
-    .replace(/\s+/gu, "-")
-    .replace(/[^\p{L}\p{N}-]+/gu, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
-  return slug || null;
+/** Preserve stored slugs: changing them here creates URLs the router cannot resolve. */
+export function sitemapSlug(value: unknown): string | null {
+  return typeof value === "string" && /[\p{L}\p{N}]/u.test(value) ? value : null;
 }
-
 const validSlugQuery = { slug: { $type: "string" as const, $regex: /[\p{L}\p{N}]/u } };
-
 function slugUrl(prefix: string, value: unknown): string | null {
-  const slug = normalizeSitemapSlug(value);
-  return slug ? absoluteUrl(`${prefix}/${encodeURIComponent(slug)}`) : null;
+  const slug = sitemapSlug(value);
+  return slug === null ? null : absoluteUrl(prefix === "/product" ? productPath(slug) : `${prefix}/${encodeURIComponent(slug)}`);
 }
 
 export async function sitemapInventory() {
   await connectDB();
-  const [content, categories, populated, products] = await Promise.all([
+  const [content, categories, populated, products, brands, populatedBrands, deals] = await Promise.all([
     getSiteContent(), CategoryModel.find().select("slug parentId updatedAt").lean(),
-    ProductModel.distinct("categoryId"), ProductModel.countDocuments(validSlugQuery),
+    ProductModel.distinct("categoryId"), ProductModel.countDocuments(validSlugQuery), getBrands(), ProductModel.distinct("brand", validSlugQuery),
+    ProductModel.exists({ ...validSlugQuery, discountPercent: { $gt: 0 }, $expr: { $gt: [availableStockExpression, 0] } }),
   ]);
   const byId = new Map(categories.map(c => [String(c._id), c]));
   const eligible = new Set<string>();
@@ -44,14 +41,16 @@ export async function sitemapInventory() {
       next = parent ? String(parent) : undefined;
     }
   }
-  const core: SitemapEntry[] = ["/", "/brands", "/support", "/blog", ...(products ? ["/products"] : [])].map(path => ({ url: absoluteUrl(path) }));
+  const core: SitemapEntry[] = ["/", "/brands", ...(deals ? ["/deals"] : []), "/support", "/blog", ...(products ? ["/products"] : [])].map(path => ({ url: absoluteUrl(path) }));
+  const brandKeys = new Set(populatedBrands.map(brandKey));
+  core.push(...brands.filter(brand => brand.active && brandKeys.has(brandKey(brand.name))).flatMap(brand => [{ url: absoluteUrl(brandPath(brand.name)) }]));
   core.push(...categories.filter(c => eligible.has(String(c._id))).flatMap(c => {
     const url = slugUrl("/category", c.slug);
     return url ? [{ url, lastModified: c.updatedAt }] : [];
   }));
-  const reserved = new Set(["admin", "api", "account", "checkout", "cart", "login", "signup", "favorites", "products", "product", "category", "brands", "blog", "support", "deals"]);
+  const reserved = new Set(["admin", "api", "account", "checkout", "cart", "login", "signup", "favorites", "products", "product", "category", "brand", "brands", "blog", "support", "deals"]);
   core.push(...content.pages.flatMap(p => {
-    const slug = normalizeSitemapSlug(p.slug);
+    const slug = sitemapSlug(p.slug);
     return p.published && slug && !reserved.has(slug) ? [{ url: absoluteUrl(`/${encodeURIComponent(slug)}`) }] : [];
   }));
   const filter = publicFilter();

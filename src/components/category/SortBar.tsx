@@ -26,17 +26,17 @@ const SORT_OPTIONS: SortOption[] = [
   { value: "discount", label: "بیشترین تخفیف", icon: BadgePercent },
 ];
 
-export default function SortBar() {
+export default function SortBar({ defaultSort = "popular" }: { defaultSort?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const currentSort = searchParams.get("sort") ?? "popular";
+  const currentSort = searchParams.get("sort") ?? defaultSort;
 
   const selectSort = useCallback(
     (value: string) => {
       const params = new URLSearchParams(searchParams.toString());
 
-      if (value === "popular") {
+      if (value === defaultSort) {
         params.delete("sort");
       } else {
         params.set("sort", value);
@@ -48,7 +48,7 @@ export default function SortBar() {
         scroll: false,
       });
     },
-    [pathname, router, searchParams],
+    [pathname, router, searchParams, defaultSort],
   );
 
   return (

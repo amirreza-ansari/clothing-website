@@ -1,3 +1,14 @@
+export interface CategoryTree {
+  _id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  order: number;
+  image: string;
+  showOnHome: boolean;
+  children?: CategoryTree[];
+}
+
 /** Category as consumed by UI code (serialized, plain JSON). */
 export interface Category {
   _id: string;

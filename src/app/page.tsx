@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { absoluteUrl, HOME_TITLE, pageMetadata } from "@/lib/seo";
+import { HOME_TITLE, pageMetadata, organizationSchema, websiteSchema, webpageSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import { getBrands, getBrandCategories } from "@/lib/brands";
 import type { Metadata } from "next";
@@ -14,18 +14,22 @@ import TrustBadges from "@/components/landing/TrustBadges";
 import Footer from "@/components/landing/Footer";
 import { getSiteContent } from "@/lib/site-content";
 import AboutPreview from "@/components/about/AboutPreview";
+import { featuredProducts } from "@/lib/catalog/featured";
+import { getCategoryTree } from "@/lib/catalog/category-tree";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const c = await getSiteContent();
   return pageMetadata({ title: HOME_TITLE, description: c.description, path: "/" });
 }
 export default async function HomePage() {
-  const [content, brands, brandCategories] = await Promise.all([getSiteContent(), getBrands(), getBrandCategories()]);
+  const [content, brands, brandCategories, categoryTree] = await Promise.all([getSiteContent(), getBrands(), getBrandCategories(), getCategoryTree()]);
+  const productSections = new Map(await Promise.all(content.sections
+    .filter(section => section.visible && ["popular", "bestsellers", "deals"].includes(section.id))
+    .map(async section => [section.id, await featuredProducts(section.id, section.limit)] as const)));
   return (
     <div className="min-h-screen bg-background">
       <JsonLd data={{ "@context": "https://schema.org", "@graph": [
-        { "@type": "WebSite", "@id": absoluteUrl("/#website"), url: absoluteUrl("/"), name: "لپ ایران", alternateName: "لپ‌ایران", inLanguage: "fa-IR", publisher: { "@id": absoluteUrl("/#organization") } },
-        { "@type": "Organization", "@id": absoluteUrl("/#organization"), name: "لپ ایران", url: absoluteUrl("/"), logo: absoluteUrl("/images/website-icon.png"), ...(content.phone ? { telephone: content.phone } : {}), ...(content.email ? { email: content.email } : {}) },
+        websiteSchema(), organizationSchema(content), webpageSchema("/", HOME_TITLE, content.description),
       ] }} />
       <Navbar />
       <main className="mx-auto max-w-7xl px-3 py-3 sm:px-4 sm:py-6">
@@ -39,7 +43,7 @@ export default async function HomePage() {
               case "hero":
                 return <HeroCarousel key={section.id} slides={content.hero} />;
               case "categories":
-                return <CategoryIcons key={section.id} title={section.title} />;
+                return <CategoryIcons key={section.id} title={section.title} initialCategories={categoryTree} />;
               case "popular":
               case "bestsellers":
                 return (
@@ -47,7 +51,7 @@ export default async function HomePage() {
                     key={section.id}
                     title={section.title}
                     section={section.id}
-                    limit={section.limit}
+                    products={productSections.get(section.id) ?? []}
                   />
                 );
               case "promos":
@@ -59,7 +63,7 @@ export default async function HomePage() {
                   <AmazingDeals
                     key={section.id}
                     title={section.title}
-                    limit={section.limit}
+                    products={productSections.get(section.id) ?? []}
                   />
                 );
               case "brands":

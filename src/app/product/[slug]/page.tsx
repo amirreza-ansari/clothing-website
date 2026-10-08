@@ -1,7 +1,12 @@
 import { decodePageSegment } from "@/lib/seo";
+import { cache } from "react";
+import { legacyProductGuides } from "@/lib/product-redirects";
 import { pageMetadata, productDescription, productSchema, breadcrumbSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { productPath, brandPath } from "@/lib/urls";
+import { getBrands } from "@/lib/brands";
+import { brandKey } from "@/lib/brand-utils";
 import Link from "next/link";
 import { ReviewModel } from "@/models/Review";
 import { UserModel } from "@/models/User";
@@ -25,7 +30,7 @@ import { getSimilarProducts } from "@/lib/catalog/similar-products";
 import SimilarProducts from "@/components/product/SimilarProducts";
 
 import { getProductDetail } from "@/lib/catalog/product-detail";
-import { productPosts } from "@/lib/blog/data";
+import { productPosts, findPost } from "@/lib/blog/data";
 import { ArticleCard } from "@/components/blog/BlogUI";
 import { formatNumber } from "@/lib/format";
 
@@ -36,12 +41,22 @@ interface ProductPageProps {
   searchParams: Promise<{ reviewsPage?: string }>;
 }
 
-export async function generateMetadata({ params }: ProductPageProps) {
-  const { slug } = await params;
+const resolveProductPage = cache(async (slug: string) => {
   const product = await getProductDetail(slug);
+  const guideSlug = legacyProductGuides.get(slug);
+  if (!product && guideSlug) {
+    const guide = await findPost(guideSlug);
+    if (guide) permanentRedirect(`/blog/${encodeURIComponent(guide.slug)}`);
+  }
   if (!product) notFound();
+  if (product.slug !== slug) permanentRedirect(productPath(product.slug));
+  return product;
+});
+
+export async function generateMetadata({ params }: ProductPageProps) {
+  const product = await resolveProductPage((await params).slug);
   return {
-    ...pageMetadata({ title: product.seoTitle || `خرید ${product.name} | لپ ایران`, description: productDescription(product), path: `/product/${encodeURIComponent(product.slug)}`, image: product.images[0] }),
+    ...pageMetadata({ title: product.seoTitle || `خرید ${product.name} | لپ ایران`, description: productDescription(product), path: productPath(product.slug), image: product.images[0] }),
     other: { product_id: product._id },
   };
 }
@@ -50,9 +65,9 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   const { slug: encodedSegment } = await params;
   const slug = decodePageSegment(encodedSegment);
   if (slug === null) notFound();
-  const product = await getProductDetail(slug);
-  if (!product) notFound();
-  const [userId, articles] = await Promise.all([getSessionUserId(), productPosts(product._id)]);
+  const product = await resolveProductPage(slug);
+  const [userId, articles, brands] = await Promise.all([getSessionUserId(), productPosts(product._id), getBrands()]);
+  const brand = brands.find(item => item.active && brandKey(item.name) === brandKey(product.brand));
   const favoriteProductIds = new Set(userId ? await getFavoriteProductIds(userId) : []);
   const isFavorite = favoriteProductIds.has(product._id);
   const similarProducts = await getSimilarProducts(product._id, favoriteProductIds);
@@ -81,7 +96,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   return (
     <div className="min-h-screen bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <JsonLd data={productSchema(product, reviewCount, reviewRating)} />
-      <JsonLd data={breadcrumbSchema(product.breadcrumbs, `/product/${encodeURIComponent(product.slug)}`)} />
+      <JsonLd data={breadcrumbSchema(product.breadcrumbs, productPath(product.slug))} />
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pb-6">
@@ -89,7 +104,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
 
         <div className="mt-4 mb-4 border-b border-border pb-4 sm:mt-6 sm:mb-7 sm:pb-6">
           <div className="mb-3 flex flex-wrap items-center gap-3">
-            <Link href={`/products?brands=${encodeURIComponent(product.brand.toLowerCase())}`} className="rounded-lg border border-primary/15 bg-primary/5 px-3 py-1.5 text-xs font-bold text-primary" dir="ltr">{product.brand}</Link>
+            <Link href={brand ? brandPath(brand.name) : `/products?brands=${encodeURIComponent(product.brand.toLowerCase())}`} className="rounded-lg border border-primary/15 bg-primary/5 px-3 py-1.5 text-xs font-bold text-primary" dir="auto">{brand?.label ?? product.brand}</Link>
             {reviewRating > 0 && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Star className="size-4 fill-amber-400 text-amber-400" />{formatNumber(reviewRating)} از ۵</span>}
             <ProductShare name={product.name} slug={product.slug} />
           </div>
@@ -165,9 +180,9 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
             <ReviewForm productId={product._id} signedIn={Boolean(userId)} status={ownReview ? ownReview.isDeleted || ownReview.isRejected ? "rejected" : ownReview.isApproved ? "approved" : "pending" : null} />
           </ReviewSection>
           {reviewCount > 20 && <nav aria-label="صفحه‌بندی دیدگاه‌ها" className="mt-4 flex items-center justify-between gap-4 text-sm">
-            {reviewPage > 1 ? <Link className="font-bold text-primary" href={`/product/${product.slug}?reviewsPage=${reviewPage - 1}#product-reviews`}>دیدگاه‌های قبلی</Link> : <span />}
+            {reviewPage > 1 ? <Link className="font-bold text-primary" href={`${productPath(product.slug)}?reviewsPage=${reviewPage - 1}#product-reviews`}>دیدگاه‌های قبلی</Link> : <span />}
             <span className="text-muted-foreground">صفحه {reviewPage.toLocaleString("fa-IR")} از {Math.ceil(reviewCount / 20).toLocaleString("fa-IR")}</span>
-            {reviewPage * 20 < reviewCount ? <Link className="font-bold text-primary" href={`/product/${product.slug}?reviewsPage=${reviewPage + 1}#product-reviews`}>دیدگاه‌های بعدی</Link> : <span />}
+            {reviewPage * 20 < reviewCount ? <Link className="font-bold text-primary" href={`${productPath(product.slug)}?reviewsPage=${reviewPage + 1}#product-reviews`}>دیدگاه‌های بعدی</Link> : <span />}
           </nav>}
         </section>
 
