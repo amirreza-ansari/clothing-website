@@ -19,11 +19,12 @@ export async function consumeAuthBucket(key: string, limit: number, now = Date.n
   const result = await OperationalGuardModel.updateOne({ _id: id, count: { $lt: limit } }, { $inc: { count: 1 } });
   return result.modifiedCount === 1;
 }
-export async function allowAuthAttempt(kind: "login" | "signup" | "admin", mobile = ""): Promise<boolean> {
+export async function allowAuthAttempt(kind: "login" | "signup" | "admin" | "otp-request" | "otp-verify", mobile = ""): Promise<boolean> {
   const trusted = process.env.AUTH_TRUSTED_IP_HEADER;
   const header = trusted && ["x-real-ip", "x-forwarded-for"].includes(trusted) ? (await headers()).get(trusted) : null;
   const forwarded = header?.split(",")[0].trim();
   const address = forwarded && isIP(forwarded) ? forwarded : "shared";
-  if (!(await consumeAuthBucket(`${kind}:ip:${address}`, kind === "admin" ? 10 : kind === "signup" ? 10 : 30))) return false;
-  return kind === "admin" || consumeAuthBucket(`${kind}:account:${mobile}`, 5);
+  const ipLimit = kind === "admin" ? 10 : kind === "signup" ? 10 : kind === "otp-request" ? 8 : kind === "otp-verify" ? 20 : 30;
+  if (!(await consumeAuthBucket(`${kind}:ip:${address}`, ipLimit))) return false;
+  return kind === "admin" || consumeAuthBucket(`${kind}:account:${mobile}`, kind === "otp-request" ? 4 : kind === "otp-verify" ? 10 : 5);
 }

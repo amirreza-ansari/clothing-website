@@ -12,7 +12,7 @@ export async function updateProfile(_state: AccountFormState, data: FormData): P
   const parsed = parseProfile(data);
   if (!parsed.profile) return { error: parsed.error };
   try {
-    const result = await UserModel.updateOne({ _id: user._id, isBlocked: { $ne: true } }, { $set: parsed.profile }, { runValidators: true });
+    const result = await UserModel.updateOne({ _id: user._id, isBlocked: { $ne: true } }, { $set: { ...parsed.profile, profileCompletedAt: new Date() } }, { runValidators: true });
     if (!result.matchedCount) return { error: "حساب کاربری در دسترس نیست." };
   } catch {
     return { error: "ذخیره اطلاعات انجام نشد. لطفاً دوباره تلاش کنید." };

@@ -11,6 +11,8 @@ import {
 } from "@/components/admin/AdminUI";
 import ActionForm from "@/components/admin/ActionForm";
 import { updateOrder } from "@/app/admin/manage-actions";
+import { retryOrderSms } from "@/app/admin/manage-actions";
+import { SmsNotificationModel } from "@/models/SmsNotification";
 import { formatToman } from "@/lib/format";
 import { Package, ChevronDown, MapPin } from "lucide-react";
 import type { OrderStatus, PaymentStatus } from "@/types/order";
@@ -63,6 +65,14 @@ export default async function OrdersPage({
     OrderModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(20).lean(),
     OrderModel.countDocuments(filter),
   ]);
+  const notifications = await SmsNotificationModel.find({ orderId: { $in: orders.map((order) => order._id) } }).sort({ createdAt: -1 }).lean();
+  const notificationsByOrder = new Map<string, typeof notifications>();
+  for (const notification of notifications) {
+    const key = String(notification.orderId);
+    const current = notificationsByOrder.get(key) ?? [];
+    current.push(notification);
+    notificationsByOrder.set(key, current);
+  }
   return (
     <>
       <PageHeading
@@ -209,6 +219,19 @@ export default async function OrdersPage({
                     تغییر مرحله ارسال پس از تأیید پرداخت امکان‌پذیر است. وضعیت
                     مالی توسط فرایند تأیید درگاه تعیین می‌شود.
                   </p>
+                )}
+                {(notificationsByOrder.get(String(order._id)) ?? []).length > 0 && (
+                  <div className="mt-5 rounded-xl border border-border p-3 text-xs">
+                    <p className="mb-2 font-bold">وضعیت پیامک‌ها</p>
+                    <div className="space-y-2">
+                      {(notificationsByOrder.get(String(order._id)) ?? []).map((notification) => (
+                        <div key={String(notification._id)} className="flex flex-wrap items-center justify-between gap-2">
+                          <span>{notification.kind === "paid" ? "پرداخت" : notification.kind === "shipped" ? "ارسال" : "تحویل"}: {notification.status === "sent" ? "ارسال‌شده" : notification.status === "failed" ? "ناموفق" : "در صف"}</span>
+                          {notification.status === "failed" && <ActionForm action={retryOrderSms}><input type="hidden" name="id" value={String(notification._id)} /><button type="submit" className="font-bold text-primary">تلاش دوباره</button></ActionForm>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
             </div>

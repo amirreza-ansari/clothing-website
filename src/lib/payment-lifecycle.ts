@@ -8,6 +8,7 @@ import { OrderModel } from "@/models/Order";
 import { verifyZarinPalPayment } from "@/lib/zarinpal";
 import type { CheckoutItemInput } from "@/lib/checkout";
 import type { OrderItem } from "@/types/order";
+import { enqueueOrderSms } from "@/lib/sms";
 
 export const availableStockExpression = { $subtract: ["$stock", { $ifNull: ["$reservedStock", 0] }] };
 const HOLD_MS = 30 * 60_000;
@@ -109,6 +110,7 @@ export async function markOrderPaidAfterZarinPal(input: { orderId: string; autho
       order.shippingPaymentStatus = order.shippingMethod === "tipax" ? "POST_PAID_ON_DELIVERY" : null;
       order.fulfillmentNote = sufficient ? null : "پرداخت تأیید شده است؛ موجودی و ارسال نیاز به بررسی دارد.";
       await order.save({ session });
+      await enqueueOrderSms(order, "paid", session);
     } else if (!order.zarinpalRefId) {
       // Legacy paid records may lack the receipt; repair it without repeating inventory changes.
       order.zarinpalRefId = input.refId;

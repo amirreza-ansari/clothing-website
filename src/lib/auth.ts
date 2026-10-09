@@ -81,7 +81,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     await connectDB();
 
     const user = await UserModel.findById(userId)
-      .select("name mobileNumber favoriteProductIds addresses")
+      .select("name mobileNumber favoriteProductIds addresses profileCompletedAt")
       .lean();
 
     if (!user) return null;
@@ -93,6 +93,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       favoriteCount: Array.isArray(user.favoriteProductIds)
         ? user.favoriteProductIds.length
         : 0,
+      profileCompleted: Boolean(user.profileCompletedAt || user.name !== "کاربر جدید"),
       addresses: Array.isArray(user.addresses)
         ? user.addresses.map((address): UserAddress => ({
             _id: String(address._id),

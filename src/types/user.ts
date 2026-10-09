@@ -37,4 +37,5 @@ export interface User {
 export type AuthUser = Pick<User, "_id" | "name" | "mobileNumber"> & {
   favoriteCount: number;
   addresses: UserAddress[];
+  profileCompleted: boolean;
 };
