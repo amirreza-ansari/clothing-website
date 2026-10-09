@@ -166,7 +166,7 @@ export default function AdminShell({
               <MentorHelp />
               <ThemeToggle />
               <span
-                className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary"
+                className="hidden size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary sm:flex"
                 aria-label="مدیر فروشگاه"
               >
                 م

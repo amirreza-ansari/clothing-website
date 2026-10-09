@@ -6,15 +6,17 @@ import { ImageOff } from "lucide-react";
 import { Skeleton } from "@/components/feedback/Loading";
 import { cn } from "@/lib/utils";
 
-export default function ProductImage(props: { src?: string; alt: string; sizes: string; priority?: boolean; zoomed?: boolean }) {
+type ProductImageProps = { src?: string; alt: string; sizes: string; priority?: boolean; zoomed?: boolean; compact?: boolean };
+
+export default function ProductImage(props: ProductImageProps) {
   return <ImageContent key={props.src} {...props} />;
 }
 
-function ImageContent({ src, alt, sizes, priority = false, zoomed = false }: { src?: string; alt: string; sizes: string; priority?: boolean; zoomed?: boolean }) {
+function ImageContent({ src, alt, sizes, priority = false, zoomed = false, compact = false }: ProductImageProps) {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
   const [useOriginal, setUseOriginal] = useState(false);
   if (!src || status === "error") {
-    return <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted text-muted-foreground"><ImageOff className="size-9" /><span className="text-xs">تصویر در دسترس نیست</span></div>;
+    return <div role="img" aria-label={alt ? `${alt}؛ تصویر در دسترس نیست` : "تصویر در دسترس نیست"} className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted text-muted-foreground"><ImageOff aria-hidden="true" className={compact ? "size-5" : "size-9"} />{!compact && <span className="text-xs">تصویر در دسترس نیست</span>}</div>;
   }
   return (
     <>
