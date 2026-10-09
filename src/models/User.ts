@@ -34,6 +34,7 @@ const userSchema = new Schema(
     otpCode: { type: String, default: null, select: false },
     otpExpiresAt: { type: Date, default: null, select: false },
     otpAttempts: { type: Number, default: 0, select: false },
+    otpResendAt: { type: Date, default: null, select: false },
     profileCompletedAt: { type: Date, default: null },
     /** Hashed password for the fallback login method; never expose to clients. */
     passwordHash: { type: String, default: null, select: false },
@@ -49,9 +50,8 @@ export type UserDocument = InferSchemaType<typeof userSchema> & {
 
 const cachedUserModel = mongoose.models.User as Model<UserDocument> | undefined;
 
-if (cachedUserModel && !cachedUserModel.schema.path("isBlocked")) {
-  // A dev-server hot reload can leave the pre-favorites User model registered.
-  // Reusing it would silently discard favorite updates.
+if (cachedUserModel && !cachedUserModel.schema.path("otpResendAt")) {
+  // Refresh older schemas during development so OTP cooldown writes are retained.
   mongoose.deleteModel("User");
 }
 

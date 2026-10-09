@@ -17,6 +17,7 @@
     "db:seed:landing": "node --conditions=react-server --import tsx scripts/db-seed-landing.ts",
     "db:seed:demo": "node --conditions=react-server --import tsx scripts/db-seed-demo.ts",
     "test:ui": "playwright test",
+    "test:otp:ui": "node --import tsx scripts/test-otp-ui.mts",
     "test:integration": "node --conditions=react-server --import tsx --test tests/integration/*.test.ts",
     "staging:check": "node --conditions=react-server --import tsx scripts/staging-check.ts",
     "staging:checkout": "node --conditions=react-server --import tsx scripts/staging-checkout.ts",

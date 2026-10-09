@@ -1,6 +1,6 @@
 import "server-only";
 import { connectDB } from "@/lib/db";
-import { formatToman } from "@/lib/format";
+import { normalizeDigits } from "@/lib/mobile";
 import { kavenegarTemplate, sendTemplateSms } from "@/lib/kavenegar";
 import { SmsNotificationModel } from "@/models/SmsNotification";
 import { Types, type ClientSession } from "mongoose";
@@ -21,7 +21,8 @@ export function smsPayload(kind: SmsOrderKind, order: SmsOrderSnapshot) {
     receptor: order.address.receiverPhone,
     template: configuredTemplate || kind,
     token: id,
-    ...(kind === "paid" ? { token2: formatToman(order.totalAmount) } : {}),
+    // Kavenegar token2 cannot contain spaces; the template supplies «تومان».
+    ...(kind === "paid" ? { token2: String(order.totalAmount) } : {}),
     ...(kind === "shipped" ? { token2: order.trackingCode ?? "" } : {}),
   };
 }
@@ -52,7 +53,11 @@ export async function processSmsOutbox(limit = 50) {
     ).lean();
     if (!notification) break;
     try {
-      const result = await sendTemplateSms({ receptor: notification.receptor, template: notification.template === notification.kind ? kavenegarTemplate(notification.kind) : notification.template, token: notification.token ?? undefined, token2: notification.token2 ?? undefined, token3: notification.token3 ?? undefined });
+      // Also repair previously queued paid notifications using the old formatted amount.
+      const token2 = notification.kind === "paid" && notification.token2
+        ? normalizeDigits(notification.token2).replace(/[٬,\s]/g, "").replace(/تومان$/, "")
+        : notification.token2 ?? undefined;
+      const result = await sendTemplateSms({ receptor: notification.receptor, template: notification.template === notification.kind ? kavenegarTemplate(notification.kind) : notification.template, token: notification.token ?? undefined, token2, token3: notification.token3 ?? undefined });
       await SmsNotificationModel.updateOne({ _id: notification._id, status: "sending" }, { $set: { status: "sent", sentAt: new Date(), providerMessageId: result.messageId ?? null, leaseUntil: null, lastError: null } });
       summary.sent += 1;
     } catch (error) {

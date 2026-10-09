@@ -48,7 +48,7 @@ export function AuthShell({
         <div className="absolute inset-0 bg-gradient-to-t from-[#081426]/95 via-[#0b1c33]/55 to-primary/20" />
         <div className="absolute inset-0 bg-gradient-to-br from-primary/25 via-transparent to-transparent" />
 
-        <div className="relative z-10 flex h-full flex-col justify-between p-10 xl:p-14">
+        <div dir="rtl" className="relative z-10 flex h-full flex-col justify-between p-10 text-right xl:p-14">
           <Link
             href="/"
             className="inline-flex w-fit items-center gap-3 text-white"
@@ -72,7 +72,7 @@ export function AuthShell({
 
       <section
         dir="rtl"
-        className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-8"
+        className="flex min-h-svh items-center justify-center bg-[radial-gradient(ellipse_at_top,_var(--muted)_0%,_transparent_65%)] px-4 py-8 sm:px-8"
       >
         <div className="w-full max-w-md">
           <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
@@ -92,16 +92,7 @@ export function AuthShell({
             </Link>
           </div>
 
-          <div className="rounded-[1.75rem] border border-border/70 bg-card/85 p-6 shadow-card backdrop-blur sm:p-8">
-            <header className="text-right">
-              <h1 className="text-2xl font-black text-foreground">
-                {copy.formTitle}
-              </h1>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {copy.formDescription}
-              </p>
-            </header>
-
+          <div className="rounded-[1.75rem] border border-border/70 bg-card p-5 shadow-card sm:p-8">
             {children}
           </div>
         </div>
