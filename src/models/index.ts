@@ -19,3 +19,4 @@ export { AdminNoteModel } from "./AdminNote";
 export { SmsNotificationModel, type SmsNotificationDocument } from "./SmsNotification";
 export { SupportThreadModel, type SupportThreadDocument, SUPPORT_CATEGORIES, SUPPORT_PRIORITIES, SUPPORT_STATUSES } from "./SupportThread";
 export { SupportMessageModel, type SupportMessageDocument, type SupportAttachment } from "./SupportMessage";
+export { AdminNotificationModel, type AdminNotificationDocument, ADMIN_NOTIFICATION_TYPES, type AdminNotificationType } from "./AdminNotification";

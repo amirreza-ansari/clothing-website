@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { Dialog } from "radix-ui";
 import {
   BookOpen,
@@ -23,11 +23,15 @@ import {
   X,
   LogOut,
   ChevronLeft,
+  Bell,
+  MessageCircle,
 } from "lucide-react";
 import { adminLogout } from "@/app/admin/actions";
 import ThemeToggle from "@/components/landing/ThemeToggle";
 import BrandLogo from "@/components/brand/BrandLogo";
 import MentorProvider, { MentorHelp } from "./mentor/MentorProvider";
+import type { AdminNotificationDTO } from "@/types/admin-notification";
+import { formatNumber } from "@/lib/format";
 const links = [
   { href: "/admin/learn", label: "مرکز آموزش", icon: BookOpen },
   { href: "/admin/overview", label: "نمای کلی", icon: LayoutDashboard },
@@ -51,12 +55,51 @@ const links = [
 ];
 export default function AdminShell({
   children,
+  initialNotifications,
 }: {
   children: React.ReactNode;
+  initialNotifications: AdminNotificationDTO[];
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [notifications, setNotifications] = useState(initialNotifications);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
   const active = links.find((l) => pathname.startsWith(l.href));
+
+  const refreshNotifications = useCallback(async () => {
+    if (document.visibilityState === "hidden") return;
+    try {
+      const response = await fetch("/api/admin/notifications", { cache: "no-store" });
+      if (!response.ok) return;
+      const data = (await response.json()) as { notifications?: AdminNotificationDTO[] };
+      if (data.notifications) setNotifications(data.notifications);
+    } catch {
+      // A temporary polling failure should not interrupt admin work.
+    }
+  }, []);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => void refreshNotifications(), 15000);
+    return () => window.clearInterval(interval);
+  }, [refreshNotifications]);
+
+  async function openNotification(notification: AdminNotificationDTO) {
+    setNotifications((current) => current.filter((item) => item.id !== notification.id));
+    setNotificationsOpen(false);
+    setLoadingNotifications(true);
+    try {
+      await fetch(`/api/admin/notifications/${notification.id}`, { method: "DELETE" });
+    } finally {
+      setLoadingNotifications(false);
+      router.push(notification.href);
+    }
+  }
+
+  function notificationDate(value: string) {
+    return new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(value));
+  }
   const navigation = (
     <div className="flex min-h-full flex-col p-4">
       <Link
@@ -165,6 +208,31 @@ export default function AdminShell({
                 مشاهده سایت
                 <ArrowUpLeft className="size-4" />
               </Link>
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-label="اعلان‌ها"
+                  aria-expanded={notificationsOpen}
+                  onClick={() => setNotificationsOpen((current) => !current)}
+                  className="relative flex size-10 items-center justify-center rounded-xl border border-border transition-colors hover:bg-muted"
+                >
+                  <Bell className="size-[18px]" />
+                  {notifications.length > 0 && <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-accent px-1 py-0.5 text-[10px] font-bold text-white">{formatNumber(notifications.length)}</span>}
+                </button>
+                {notificationsOpen && <div className="absolute left-0 top-12 z-50 w-[min(90vw,360px)] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl" role="dialog" aria-label="اعلان‌های مدیریت">
+                  <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                    <strong className="text-sm">اعلان‌ها</strong>
+                    <span className="text-[11px] text-muted-foreground">{notifications.length ? `${formatNumber(notifications.length)} مورد جدید` : "همه بررسی شده‌اند"}</span>
+                  </div>
+                  {notifications.length ? <div className="max-h-[min(60vh,420px)] overflow-y-auto p-2">{notifications.map((notification) => {
+                    const Icon = notification.type === "purchase" ? ShoppingBag : MessageCircle;
+                    return <button type="button" key={notification.id} onClick={() => void openNotification(notification)} disabled={loadingNotifications} className="flex w-full items-start gap-3 rounded-xl p-3 text-right transition-colors hover:bg-muted disabled:opacity-60">
+                      <span className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl ${notification.type === "purchase" ? "bg-primary/10 text-primary" : "bg-orange-500/10 text-orange-600"}`}><Icon className="size-4" /></span>
+                      <span className="min-w-0 flex-1"><strong className="block text-xs">{notification.title}</strong><span className="mt-1 block break-words text-[11px] leading-5 text-muted-foreground">{notification.body}</span><time className="mt-1 block text-[10px] text-muted-foreground" dateTime={notification.createdAt}>{notificationDate(notification.createdAt)}</time></span>
+                    </button>;
+                  })}</div> : <p className="px-4 py-8 text-center text-xs text-muted-foreground">اعلان جدیدی ندارید.</p>}
+                </div>}
+              </div>
               <MentorHelp />
               <ThemeToggle />
               <span

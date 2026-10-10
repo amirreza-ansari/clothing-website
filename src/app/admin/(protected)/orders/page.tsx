@@ -22,6 +22,7 @@ import { productPath } from "@/lib/urls";
 import { UserRound, ChevronDown, MapPin, CalendarClock } from "lucide-react";
 import type { OrderStatus, PaymentStatus } from "@/types/order";
 import { Types } from "mongoose";
+import { markAdminNotificationForEntityViewed } from "@/lib/admin-notifications";
 const statusLabels: Record<string, string> = {
   processing: "در حال آماده‌سازی",
   shipped: "ارسال شده",
@@ -53,6 +54,7 @@ export default async function OrdersPage({
 }) {
   const { q, status, regex, page, skip } = adminQuery(await searchParams);
   await connectDB();
+  if (q && Types.ObjectId.isValid(q)) await markAdminNotificationForEntityViewed("purchase", q);
   const filter = {
     ...(q
       ? {

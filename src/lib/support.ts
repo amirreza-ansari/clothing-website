@@ -8,6 +8,7 @@ import { SupportThreadModel } from "@/models/SupportThread";
 import { UserModel } from "@/models/User";
 import type { SupportAttachmentDTO, SupportMessageDTO, SupportOrderOption, SupportThreadDTO } from "@/types/support";
 import type { ParsedSupportMessage } from "@/lib/support-validation";
+import { createAdminMessageNotification, markAdminNotificationForEntityViewed } from "@/lib/admin-notifications";
 
 export type SupportViewer = { type: "user"; userId: string } | { type: "admin" };
 
@@ -83,6 +84,7 @@ export async function getSupportThread(threadId: string, viewer: SupportViewer) 
   const found = await getThreadForViewer(threadId, viewer);
   if (!found) return null;
   await SupportThreadModel.updateOne({ _id: threadId }, viewer.type === "admin" ? { $set: { unreadForAdmin: 0 } } : { $set: { unreadForUser: 0 } });
+  if (viewer.type === "admin") await markAdminNotificationForEntityViewed("message", threadId);
   const messages = await SupportMessageModel.find({ threadId }).sort({ createdAt: 1, _id: 1 }).lean();
   const dtos: SupportMessageDTO[] = messages.map((message) => ({ id: String(message._id), threadId: String(message.threadId), senderType: message.senderType as "user" | "admin", senderLabel: message.senderType === "admin" ? "پشتیبانی لپ ایران" : found.user?.name ?? "مشتری", body: message.body, attachments: message.attachments.map(attachmentDto), orderId: message.orderId ? String(message.orderId) : null, createdAt: dateString(message.createdAt) }));
   return { thread: { id: String(found.thread._id), userId: String(found.thread.userId), customerName: found.user?.name ?? "مشتری", customerMobile: found.user?.mobileNumber ?? "", subject: found.thread.subject, category: found.thread.category as SupportThreadDTO["category"], priority: found.thread.priority as SupportThreadDTO["priority"], status: found.thread.status as SupportThreadDTO["status"], orderId: found.thread.orderId ? String(found.thread.orderId) : null, lastMessageAt: dateString(found.thread.lastMessageAt), lastMessagePreview: found.thread.lastMessagePreview, unreadForAdmin: 0, unreadForUser: 0, createdAt: dateString(found.thread.createdAt) }, messages: dtos, orders: await getCustomerOrderOptions(String(found.thread.userId)) };
@@ -96,6 +98,11 @@ export async function createSupportThread(userId: string, input: ParsedSupportMe
   try {
     const thread = await SupportThreadModel.create({ userId, subject: input.subject, category: input.category, priority: input.priority, status: "open", orderId: input.orderId, lastMessageAt: new Date(), lastMessagePreview: input.body || (files.length ? "پیوست ارسال شد" : "سفارش مرتبط شد"), lastSenderType: "user", unreadForAdmin: 1, unreadForUser: 0 });
     await SupportMessageModel.create({ threadId: thread._id, senderType: "user", senderUserId: userId, body: input.body, orderId: order?._id ?? null, attachments: files.map(attachmentDto) });
+    try {
+      await createAdminMessageNotification({ threadId: String(thread._id), subject: thread.subject, preview: thread.lastMessagePreview });
+    } catch {
+      // Notification delivery must not make a customer's support message fail.
+    }
     return String(thread._id);
   } catch (error) {
     await Promise.allSettled(files.map((file) => deleteStorageObject(file.key, ["support/"])));
@@ -114,6 +121,13 @@ export async function sendSupportMessage(threadId: string, viewer: SupportViewer
   try {
     await SupportMessageModel.create({ threadId, senderType: viewer.type, senderUserId: viewer.type === "user" ? viewer.userId : null, body: input.body, orderId: order?._id ?? null, attachments: files.map(attachmentDto) });
     await SupportThreadModel.updateOne({ _id: threadId }, { $set: { lastMessageAt: new Date(), lastMessagePreview: input.body || (files.length ? "پیوست ارسال شد" : "سفارش مرتبط شد"), lastSenderType: viewer.type, ...(viewer.type === "user" ? { status: "open", closedAt: null, closedBy: null } : { status: "pending" }) }, $inc: viewer.type === "user" ? { unreadForAdmin: 1 } : { unreadForUser: 1 } });
+    if (viewer.type === "user") {
+      try {
+        await createAdminMessageNotification({ threadId, subject: found.thread.subject, preview: input.body || (files.length ? "پیوست ارسال شد" : "سفارش مرتبط شد") });
+      } catch {
+        // Notification delivery must not make a customer's support message fail.
+      }
+    }
   } catch (error) {
     await Promise.allSettled(files.map((file) => deleteStorageObject(file.key, ["support/"])));
     throw error;

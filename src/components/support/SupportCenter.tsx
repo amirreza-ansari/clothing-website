@@ -35,12 +35,13 @@ function AttachmentPreview({ attachment }: { attachment: SupportMessageDTO["atta
   return <a href={attachment.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl border border-border/70 bg-background p-3 text-xs hover:border-primary/50"><FileText className="size-5 shrink-0 text-primary" /><span className="min-w-0 flex-1 truncate">{attachment.name}</span><span className="text-[10px] text-muted-foreground">{fileSize(attachment.size)}</span></a>;
 }
 
-export default function SupportCenter({ mode, initialThreads, initialOrders = [] }: { mode: Mode; initialThreads: SupportThreadDTO[]; initialOrders?: SupportOrderOption[] }) {
+export default function SupportCenter({ mode, initialThreads, initialOrders = [], initialThreadId }: { mode: Mode; initialThreads: SupportThreadDTO[]; initialOrders?: SupportOrderOption[]; initialThreadId?: string }) {
   const [threads, setThreads] = useState(initialThreads);
   const [orders, setOrders] = useState(initialOrders);
-  const [selectedId, setSelectedId] = useState<string | null>(initialThreads[0]?.id ?? null);
+  const initialThread = initialThreads.find((thread) => thread.id === initialThreadId) ?? initialThreads[0];
+  const [selectedId, setSelectedId] = useState<string | null>(initialThread?.id ?? null);
   const [messages, setMessages] = useState<SupportMessageDTO[]>([]);
-  const [selectedThread, setSelectedThread] = useState<SupportThreadDTO | null>(initialThreads[0] ?? null);
+  const [selectedThread, setSelectedThread] = useState<SupportThreadDTO | null>(initialThread ?? null);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
