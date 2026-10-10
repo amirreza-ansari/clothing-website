@@ -83,19 +83,17 @@ export default function OrderDeleteButton({
             </AlertDialog.Cancel>
             <form action={formAction}>
               <input type="hidden" name="id" value={orderId} />
-              <AlertDialog.Action asChild>
-                <button
-                  type="submit"
-                  disabled={pending}
-                  className={cn(
-                    "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-destructive px-5 text-sm font-bold text-white transition-colors hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto",
-                    pending && "cursor-wait opacity-60",
-                  )}
-                >
-                  <Trash2 className="size-4" aria-hidden="true" />
-                  {pending ? "در حال حذف…" : "بله، حذف شود"}
-                </button>
-              </AlertDialog.Action>
+              <button
+                type="submit"
+                disabled={pending}
+                className={cn(
+                  "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-destructive px-5 text-sm font-bold text-white transition-colors hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto",
+                  pending && "cursor-wait opacity-60",
+                )}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                {pending ? "در حال حذف…" : "بله، حذف شود"}
+              </button>
             </form>
           </div>
         </AlertDialog.Content>

@@ -70,15 +70,13 @@ export default function LogoutConfirm({
               </button>
             </AlertDialog.Cancel>
             <form action={logoutUser}>
-              <AlertDialog.Action asChild>
-                <button
-                  type="submit"
-                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-destructive px-5 text-sm font-bold text-white transition-colors hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
-                >
-                  <LogOut className="size-4" aria-hidden="true" />
-                  بله، خارج می‌شوم
-                </button>
-              </AlertDialog.Action>
+              <button
+                type="submit"
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-destructive px-5 text-sm font-bold text-white transition-colors hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
+              >
+                <LogOut className="size-4" aria-hidden="true" />
+                بله، خارج می‌شوم
+              </button>
             </form>
           </div>
         </AlertDialog.Content>
