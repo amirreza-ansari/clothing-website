@@ -24,6 +24,6 @@ export default async function AccountPage() {
     <section className="space-y-4"><div className="flex items-center justify-between gap-3"><h2 className="text-lg font-black">آخرین سفارش‌ها</h2><Link href="/account/orders" className="flex items-center gap-1 text-sm font-semibold text-primary">مشاهده همه<ArrowLeft className="size-4" /></Link></div>
       {recent.length ? recent.map((order) => <OrderCard key={String(order._id)} order={order} />) : <EmptyOrders />}
     </section>
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary/5 p-5"><div><h2 className="font-bold">برای سفارشتان راهنمایی می‌خواهید؟</h2><p className="mt-2 text-sm text-muted-foreground">برای پیگیری خرید، شناسه سفارش را در اختیار پشتیبانی قرار دهید.</p></div><Link href="/support" className="text-sm font-bold text-primary">ارتباط با پشتیبانی ←</Link></div>
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary/5 p-5"><div><h2 className="font-bold">برای سفارشتان راهنمایی می‌خواهید؟</h2><p className="mt-2 text-sm text-muted-foreground">برای پیگیری خرید، شناسه سفارش را در اختیار پشتیبانی قرار دهید.</p></div><Link href="/account/support" className="text-sm font-bold text-primary">گفت‌وگو با پشتیبانی ←</Link></div>
   </>;
 }

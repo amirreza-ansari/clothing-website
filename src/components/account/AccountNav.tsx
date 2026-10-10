@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Heart, LayoutDashboard, MapPin, ShoppingBag, UserRound } from "lucide-react";
+import { Heart, LayoutDashboard, MapPin, MessageCircle, ShoppingBag, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import LogoutConfirm from "@/components/auth/LogoutConfirm";
 
 const links = [
   { href: "/account", label: "پیشخوان", icon: LayoutDashboard },
   { href: "/account/orders", label: "سفارش‌های من", icon: ShoppingBag },
+  { href: "/account/support", label: "پشتیبانی و تیکت‌ها", icon: MessageCircle },
   { href: "/account/addresses", label: "آدرس‌های من", icon: MapPin },
   { href: "/account/profile", label: "اطلاعات حساب", icon: UserRound },
   { href: "/favorites", label: "علاقه‌مندی‌ها", icon: Heart },

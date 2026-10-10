@@ -9,7 +9,7 @@ import type { ImageOptimizationSettings } from "@/types/site-content";
 
 export { ALLOWED_PRODUCT_IMAGE_TYPES, MAX_PRODUCT_IMAGE_BYTES, ProductImageError, validateProductImageFile } from "@/lib/image-upload-policy";
 
-type StorageConfig = {
+export type StorageConfig = {
   endpoint: string;
   bucket: string;
   publicBaseUrl?: string;
@@ -30,7 +30,7 @@ export type UploadedProductImage = {
   };
 };
 
-function getStorageConfig(): StorageConfig {
+export function getStorageConfig(): StorageConfig {
   const endpoint = normalizeLiaraEndpoint(process.env.LIARA_ENDPOINT);
   const bucket = process.env.LIARA_BUCKET_NAME;
   const publicBaseUrl = normalizeLiaraEndpoint(
@@ -81,6 +81,18 @@ function getProductImageBaseUrls(): URL[] {
   );
 }
 
+function getStorageBaseUrls(): URL[] {
+  const config = getStorageConfig();
+  const bases = [new URL(getProductImageBaseUrl(config))];
+  if (config.publicBaseUrl) {
+    bases.push(new URL(`${config.bucket}/`, withTrailingSlash(config.endpoint)));
+  }
+  return bases.filter(
+    (base, index, all) =>
+      all.findIndex((candidate) => candidate.toString() === base.toString()) === index,
+  );
+}
+
 function getSafeExtension(fileName: string): string {
   const match = fileName.trim().match(/(\.[a-zA-Z0-9]{1,10})$/);
   return match?.[1].toLowerCase() ?? "";
@@ -103,6 +115,11 @@ export function getProductImageUrl(key: string): string {
   ).toString();
 }
 
+export function getStorageObjectUrl(key: string): string {
+  const normalizedKey = key.replace(/^\/+/, "");
+  return new URL(normalizedKey, getProductImageBaseUrl(getStorageConfig())).toString();
+}
+
 export function getProductImageKeyFromUrl(url: string): string | null {
   try {
     const parsedUrl = new URL(url);
@@ -123,19 +140,20 @@ export function getProductImageKeyFromUrl(url: string): string | null {
   }
 }
 
-function normalizeProductImageKey(key: string): string {
-  const normalized = key.trim().replace(/^\/+/, "");
-
-  if (
-    !normalized ||
-    normalized.includes("..") ||
-    normalized.includes("\\") ||
-    !normalized.startsWith("products/")
-  ) {
-    throw new ProductImageError("کلید تصویر معتبر نیست.");
+export function getStorageObjectKeyFromUrl(url: string): string | null {
+  try {
+    const parsedUrl = new URL(url);
+    for (const baseUrl of getStorageBaseUrls()) {
+      if (parsedUrl.origin !== baseUrl.origin) continue;
+      const basePath = withTrailingSlash(baseUrl.pathname);
+      if (!parsedUrl.pathname.startsWith(basePath)) continue;
+      const key = parsedUrl.pathname.slice(basePath.length).replace(/^\/+/, "");
+      if (key) return key;
+    }
+    return null;
+  } catch {
+    return null;
   }
-
-  return normalized;
 }
 
 export async function deleteProductImage(
@@ -146,24 +164,79 @@ export async function deleteProductImage(
     return { deleted: false, skipped: true };
   }
 
-  const key = trimmedReference.includes("://")
-    ? getProductImageKeyFromUrl(trimmedReference)
-    : normalizeProductImageKey(trimmedReference);
+  return deleteStorageObject(trimmedReference, ["products/"]);
+}
 
-  if (!key) {
-    return { deleted: false, skipped: true };
+function normalizeStorageKey(key: string, prefixes: string[]): string {
+  const normalized = key.trim().replace(/^\/+/, "");
+  if (!normalized || normalized.includes("..") || normalized.includes("\\") || !prefixes.some((prefix) => normalized.startsWith(prefix))) {
+    throw new ProductImageError("کلید فایل معتبر نیست.");
   }
+  return normalized;
+}
 
+export async function deleteStorageObject(
+  reference: string,
+  prefixes: string[] = ["products/"],
+): Promise<{ deleted: boolean; skipped: boolean }> {
+  const trimmedReference = reference.trim();
+  if (!trimmedReference) return { deleted: false, skipped: true };
+  const key = trimmedReference.includes("://")
+    ? getStorageObjectKeyFromUrl(trimmedReference)
+    : trimmedReference;
+  if (!key) return { deleted: false, skipped: true };
+  const safeKey = normalizeStorageKey(key, prefixes);
   const { bucket } = getStorageConfig();
-
-  await s3.send(
-    new DeleteObjectCommand({
-      Bucket: bucket,
-      Key: key,
-    }),
-  );
-
+  await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: safeKey }));
   return { deleted: true, skipped: false };
+}
+
+export type UploadedStorageObject = {
+  key: string;
+  url: string;
+  name: string;
+  contentType: string;
+  size: number;
+};
+
+const SUPPORT_FILE_TYPES = new Set([
+  "application/pdf",
+  "text/plain",
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+]);
+const SUPPORT_MAX_FILE_BYTES = 15 * 1024 * 1024;
+
+function safeFileName(name: string): string {
+  return name.trim().replace(/[^\p{L}\p{N}._-]+/gu, "-").slice(0, 120) || "attachment";
+}
+
+function extensionForContentType(contentType: string, name: string): string {
+  const fromName = name.match(/\.[a-zA-Z0-9]{1,8}$/)?.[0]?.toLowerCase();
+  if (fromName) return fromName;
+  return ({ "application/pdf": ".pdf", "text/plain": ".txt", "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "image/avif": ".avif" } as Record<string, string>)[contentType] ?? "";
+}
+
+export async function uploadSupportAttachment(
+  file: File,
+  settings?: Partial<ImageOptimizationSettings>,
+): Promise<UploadedStorageObject> {
+  if (!file || typeof file.arrayBuffer !== "function") throw new ProductImageError("فایل پیوست انتخاب نشده است.");
+  if (!file.size || file.size > SUPPORT_MAX_FILE_BYTES) throw new ProductImageError("حجم فایل پیوست نباید بیشتر از ۱۵ مگابایت باشد.");
+  if (!SUPPORT_FILE_TYPES.has(file.type.toLowerCase())) throw new ProductImageError("این نوع فایل برای پشتیبانی مجاز نیست. تصویر، PDF یا فایل متنی انتخاب کنید.");
+  const { bucket } = getStorageConfig();
+  const image = file.type.toLowerCase().startsWith("image/");
+  const optimized = image ? await optimizeImageFile(file, settings) : null;
+  const body = optimized?.body ?? Buffer.from(await file.arrayBuffer());
+  const contentType = optimized?.contentType ?? file.type.toLowerCase();
+  const name = safeFileName(file.name);
+  const key = `support/${Date.now()}-${randomUUID()}${optimized?.extension ?? extensionForContentType(contentType, name)}`;
+  await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType, Metadata: { originalname: encodeURIComponent(name) } }));
+  return { key, url: getStorageObjectUrl(key), name, contentType, size: body.byteLength };
 }
 
 /**

@@ -17,3 +17,5 @@ export { CouponModel } from "./Coupon";
 
 export { AdminNoteModel } from "./AdminNote";
 export { SmsNotificationModel, type SmsNotificationDocument } from "./SmsNotification";
+export { SupportThreadModel, type SupportThreadDocument, SUPPORT_CATEGORIES, SUPPORT_PRIORITIES, SUPPORT_STATUSES } from "./SupportThread";
+export { SupportMessageModel, type SupportMessageDocument, type SupportAttachment } from "./SupportMessage";
