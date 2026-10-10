@@ -25,7 +25,6 @@ import {
   Headphones,
   Heart,
   Laptop,
-  LogOut,
   Monitor,
   Mouse,
   Sparkles,
@@ -34,10 +33,10 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { logoutUser } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import type { AuthUser } from "@/types/user";
 import { BrandMark } from "@/components/brand/BrandLogo";
+import LogoutConfirm from "@/components/auth/LogoutConfirm";
 
 interface Category {
   _id: string;
@@ -385,11 +384,10 @@ export default function MegaMenu({
                   <p className="truncate text-sm font-bold">{user.name}</p>
                   <p className="mt-1 text-right text-xs text-muted-foreground" dir="ltr">{user.mobileNumber}</p>
                 </Link>
-                <form action={logoutUser}>
-                  <Button type="submit" variant="ghost" size="icon" aria-label="خروج از حساب کاربری">
-                    <LogOut className="size-4" aria-hidden="true" />
-                  </Button>
-                </form>
+                <LogoutConfirm
+                  iconOnly
+                  triggerClassName="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                />
               </div>
             ) : (
               <Link href="/login" onClick={onMobileNavigate} className={styles.mobileAccount}>

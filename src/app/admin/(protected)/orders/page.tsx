@@ -12,13 +12,14 @@ import {
 } from "@/components/admin/AdminUI";
 import ActionForm from "@/components/admin/ActionForm";
 import OrderItems, { type AdminOrderItem } from "@/components/admin/OrderItems";
+import OrderDeleteButton from "@/components/admin/OrderDeleteButton";
 import ProductImage from "@/components/catalog/ProductImage";
 import { updateOrder } from "@/app/admin/manage-actions";
 import { retryOrderSms } from "@/app/admin/manage-actions";
 import { SmsNotificationModel } from "@/models/SmsNotification";
 import { formatNumber, formatToman } from "@/lib/format";
 import { productPath } from "@/lib/urls";
-import { UserRound, ChevronDown, MapPin } from "lucide-react";
+import { UserRound, ChevronDown, MapPin, CalendarClock } from "lucide-react";
 import type { OrderStatus, PaymentStatus } from "@/types/order";
 import { Types } from "mongoose";
 const statusLabels: Record<string, string> = {
@@ -37,6 +38,14 @@ const shippingLabels: Record<string, string> = {
   pishtaz: "پیشتاز",
   express: "ارسال سریع",
 };
+
+function formatPurchaseDateTime(value: Date | string) {
+  return new Intl.DateTimeFormat("fa-IR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Tehran",
+  }).format(new Date(value));
+}
 export default async function OrdersPage({
   searchParams,
 }: {
@@ -125,8 +134,11 @@ export default async function OrdersPage({
                   </span>
                   <div className="min-w-0 flex-1 basis-[calc(100%-3.25rem)] sm:basis-0">
                     <h2 className="text-sm font-bold">{order.address.receiverName}</h2>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      {new Date(order.createdAt).toLocaleDateString("fa-IR")}
+                    <p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <CalendarClock className="size-3.5" aria-hidden="true" />
+                      <time dateTime={new Date(order.createdAt).toISOString()}>
+                        ثبت خرید: {formatPurchaseDateTime(order.createdAt)}
+                      </time>
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -166,12 +178,21 @@ export default async function OrdersPage({
               </summary>
               <div className="mt-5 grid items-start gap-6 border-t border-border pt-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
                 <div className="min-w-0">
-                  <p className="mb-4 break-all text-xs text-muted-foreground">
-                    شناسه سفارش: <bdi>{String(order._id)}</bdi>
-                  </p>
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="break-all text-xs text-muted-foreground">
+                      شناسه سفارش: <bdi>{String(order._id)}</bdi>
+                    </p>
+                    <OrderDeleteButton
+                      orderId={String(order._id)}
+                      receiverName={order.address.receiverName}
+                    />
+                  </div>
                   <OrderItems items={items} />
                   <p className="mt-4 text-xs text-muted-foreground">
                     هزینه ارسال: {formatToman(order.shippingCost)}
+                  </p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    زمان ثبت خرید: {formatPurchaseDateTime(order.createdAt)}
                   </p>
                   {order.zarinpalRefId && (
                     <p className="mt-2 text-xs">

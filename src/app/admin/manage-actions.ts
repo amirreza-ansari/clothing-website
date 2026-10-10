@@ -12,6 +12,7 @@ import { UserModel } from "@/models/User";
 import { moderateProductReview } from "@/lib/reviews";
 import { AppError } from "@/lib/errors";
 import { enqueueOrderSms, retrySmsNotification } from "@/lib/sms";
+import { SmsNotificationModel } from "@/models/SmsNotification";
 import {
   AdminInputError,
   textField,
@@ -209,6 +210,26 @@ export async function updateOrder(
     revalidatePath("/admin/orders");
     revalidatePath("/admin/overview");
     return { success: "وضعیت سفارش ذخیره شد." };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+export async function deleteOrder(
+  _: ActionResult,
+  data: FormData,
+): Promise<ActionResult> {
+  try {
+    await authorize();
+    const id = idField(data);
+    const deleted = await OrderModel.findByIdAndDelete(id);
+    if (!deleted) throw new AdminInputError("سفارش پیدا نشد یا قبلاً حذف شده است.");
+    await SmsNotificationModel.deleteMany({ orderId: id });
+    revalidatePath("/admin/orders");
+    revalidatePath("/admin/overview");
+    revalidatePath("/account");
+    revalidatePath("/account/orders");
+    return { success: "سفارش حذف شد." };
   } catch (e) {
     return failure(e);
   }

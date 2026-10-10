@@ -32,7 +32,7 @@ export function OrderCard({ order }: { order: { _id: unknown; createdAt: Date; i
   const id = String(order._id);
   return <article className="rounded-2xl border border-border bg-card p-5 shadow-card">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-3"><span className="rounded-xl bg-primary/10 p-3 text-primary"><Package className="size-5" aria-hidden="true" /></span><div><p className="text-sm font-bold">سفارش <bdi>{id.slice(-8).toUpperCase()}</bdi></p><time dateTime={new Date(order.createdAt).toISOString()} className="mt-1 block text-xs text-muted-foreground">{new Date(order.createdAt).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" })}</time></div></div>
+      <div className="flex items-center gap-3"><span className="rounded-xl bg-primary/10 p-3 text-primary"><Package className="size-5" aria-hidden="true" /></span><div><p className="text-sm font-bold">سفارش <bdi>{id.slice(-8).toUpperCase()}</bdi></p><time dateTime={new Date(order.createdAt).toISOString()} className="mt-1 block text-xs text-muted-foreground">{new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(order.createdAt))}</time></div></div>
       <OrderBadges status={order.status} paymentStatus={order.paymentStatus} />
     </div>
     <p className="mt-5 line-clamp-2 text-sm leading-7">{order.items.map((item) => item.name).join("، ")}</p>
