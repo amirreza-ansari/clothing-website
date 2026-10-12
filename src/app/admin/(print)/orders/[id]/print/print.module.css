@@ -1,0 +1,71 @@
+.page {
+  min-height: 100vh;
+  padding: 24px 16px;
+  background: #f1f5f9;
+  color: #111;
+  color-scheme: light;
+  line-height: 1.8;
+}
+
+.toolbar {
+  max-width: 148mm;
+  margin: 0 auto 20px;
+}
+
+.sheet {
+  max-width: 148mm;
+  margin: auto;
+  padding: 10mm;
+  background: white;
+  box-shadow: 0 2px 12px #0001;
+  font-size: 11pt;
+  overflow-wrap: anywhere;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #111;
+}
+
+.brand { font-size: 20pt; font-weight: 900; }
+.header h1 { font-size: 12pt; font-weight: 700; }
+.orderInfo { margin: 12px 0; font-size: 9pt; }
+.recipient { border: 2px solid #111; padding: 12px; margin: 16px 0; }
+.recipient h2 { font-size: 13pt; font-weight: 800; margin-bottom: 8px; }
+.recipient p + p { margin-top: 6px; }
+.address { white-space: pre-wrap; }
+.notice { border: 2px dashed #111; padding: 8px; font-weight: 700; }
+.items { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.items caption { text-align: right; font-weight: 800; margin-bottom: 8px; }
+.items th, .items td { border: 1px solid #555; padding: 8px; text-align: right; vertical-align: top; }
+.items th:first-child, .items td:first-child { width: 3.5em; text-align: center; }
+.items th:last-child, .items td:last-child { width: 4em; text-align: center; font-weight: 800; }
+.items th:first-child, .items th:last-child { white-space: nowrap; }
+.warranty { margin-top: 4px; font-size: 9pt; }
+.total { margin-top: 12px; text-align: left; }
+.shippingNote { margin-top: 12px; font-size: 9pt; }
+
+@media screen and (max-width: 480px) {
+  .sheet { padding: 16px; }
+}
+
+@media print {
+  @page { size: A5 portrait; margin: 10mm; }
+
+  :global(html):has(.page), :global(body):has(.page) {
+    min-height: 0;
+    background: white;
+    color-scheme: light;
+  }
+
+  .page { min-height: 0; padding: 0; background: white; }
+  .toolbar { display: none; }
+  .sheet { max-width: none; margin: 0; padding: 0; box-shadow: none; }
+  .header, .recipient, .notice, .items tr, .total, .shippingNote { break-inside: avoid; }
+  .items thead { display: table-header-group; }
+  .items caption { break-after: avoid; }
+}

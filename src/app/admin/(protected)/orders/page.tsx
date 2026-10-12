@@ -13,13 +13,14 @@ import {
 import ActionForm from "@/components/admin/ActionForm";
 import OrderItems, { type AdminOrderItem } from "@/components/admin/OrderItems";
 import OrderDeleteButton from "@/components/admin/OrderDeleteButton";
+import Link from "next/link";
 import ProductImage from "@/components/catalog/ProductImage";
 import { updateOrder } from "@/app/admin/manage-actions";
 import { retryOrderSms } from "@/app/admin/manage-actions";
 import { SmsNotificationModel } from "@/models/SmsNotification";
 import { formatNumber, formatToman } from "@/lib/format";
 import { productPath } from "@/lib/urls";
-import { UserRound, ChevronDown, MapPin, CalendarClock } from "lucide-react";
+import { UserRound, ChevronDown, MapPin, CalendarClock, Printer } from "lucide-react";
 import type { OrderStatus, PaymentStatus } from "@/types/order";
 import { Types } from "mongoose";
 import { markAdminNotificationForEntityViewed } from "@/lib/admin-notifications";
@@ -184,10 +185,23 @@ export default async function OrdersPage({
                     <p className="break-all text-xs text-muted-foreground">
                       شناسه سفارش: <bdi>{String(order._id)}</bdi>
                     </p>
-                    <OrderDeleteButton
-                      orderId={String(order._id)}
-                      receiverName={order.address.receiverName}
-                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/admin/orders/${order._id}/print`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        prefetch={false}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-xs font-bold text-primary hover:bg-primary/5"
+                      >
+                        <Printer aria-hidden="true" className="size-4" />
+                        چاپ برگه ارسال
+                        <span className="sr-only"> (در زبانه جدید)</span>
+                      </Link>
+                      <OrderDeleteButton
+                        orderId={String(order._id)}
+                        receiverName={order.address.receiverName}
+                      />
+                    </div>
                   </div>
                   <OrderItems items={items} />
                   <p className="mt-4 text-xs text-muted-foreground">

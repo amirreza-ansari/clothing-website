@@ -61,6 +61,8 @@ Run `npm run db:create-indexes -- --env=production` as part of the normal databa
 
 ## Verification
 
+In Orders, expand a purchase and choose **چاپ برگه ارسال**. An admin-only preview opens in a new tab with the saved recipient name, phone, city, full address, postal code, shipping method, order reference, product names, warranties and quantities. Choose **چاپ برگه ارسال** in the preview to print or save a PDF. The layout defaults to A5; disable browser headers and footers in the print dialog. It uses the checkout snapshots even if the customer profile or catalog later changes. This is a packing slip, not a courier booking or an official Tipax waybill. Browser coverage: `tests/ui/order-print.spec.ts`, using the isolated server below.
+
 ```bash
 npm run lint
 npm run typecheck
