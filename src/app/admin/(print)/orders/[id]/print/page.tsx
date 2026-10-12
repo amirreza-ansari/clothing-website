@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Types } from "mongoose";
 import OrderPrintButton from "@/components/admin/OrderPrintButton";
+import { BrandMark } from "@/components/brand/BrandLogo";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { connectDB } from "@/lib/db";
 import { formatNumber } from "@/lib/format";
@@ -56,9 +57,12 @@ export default async function OrderPrintPage({
 
       <article className={styles.sheet} aria-label="برگه ارسال سفارش">
         <header className={styles.header}>
-          <div>
-            <p className={styles.brand}>لپ ایران</p>
-            <h1>برگه ارسال سفارش</h1>
+          <div className={styles.brandHeader}>
+            <BrandMark />
+            <div>
+              <p className={styles.brand}>لپ ایران</p>
+              <h1>برگه ارسال سفارش</h1>
+            </div>
           </div>
           <strong>{shippingLabels[order.shippingMethod]}</strong>
         </header>

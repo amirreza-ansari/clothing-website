@@ -7,7 +7,10 @@ export default function OrderPrintButton() {
     <button
       type="button"
       onClick={async () => {
-        await document.fonts.ready;
+        await Promise.all([
+          document.fonts.ready,
+          ...Array.from(document.images, (image) => image.decode().catch(() => {})),
+        ]);
         window.print();
       }}
       className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white"

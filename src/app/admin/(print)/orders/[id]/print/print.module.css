@@ -31,6 +31,8 @@
   border-bottom: 2px solid #111;
 }
 
+.brandHeader { display: flex; align-items: center; gap: 10px; }
+.brandHeader > span { width: 14mm; height: 14mm; }
 .brand { font-size: 20pt; font-weight: 900; }
 .header h1 { font-size: 12pt; font-weight: 700; }
 .orderInfo { margin: 12px 0; font-size: 9pt; }
