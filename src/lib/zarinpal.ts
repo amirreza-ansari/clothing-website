@@ -36,12 +36,35 @@ export type ZarinPalVerificationResult = {
 
 export class ZarinPalGatewayError extends Error {
   code: number | null;
+  httpStatus: number | null;
+  transportCode: string | null;
 
-  constructor(message: string, code: number | null = null) {
-    super(message);
+  constructor(message: string, code: number | null = null, details: { httpStatus?: number; transportCode?: string } = {}) {
+    const merchantId = process.env.ZARINPAL_MERCHANT_ID?.trim();
+    super(merchantId ? message.replaceAll(merchantId, "[redacted]") : message);
     this.name = "ZarinPalGatewayError";
     this.code = code;
+    this.httpStatus = details.httpStatus ?? null;
+    this.transportCode = details.transportCode ?? null;
   }
+}
+
+/** Public messages never include raw provider responses or server addresses. */
+export function zarinPalCustomerMessage(error: ZarinPalGatewayError): string {
+  if (error.code !== null && error.code < 0 && error.httpStatus !== 429 && (error.httpStatus ?? 0) < 500) {
+    // Use the limit actually returned by the gateway, so a provider-side increase
+    // does not leave valid orders blocked by a hardcoded storefront ceiling.
+    const maximum = error.code === -9
+      ? /^The amount may not be greater than (\d+)\.?$/i.exec(error.message.trim())
+      : null;
+    const maxRials = maximum ? Number(maximum[1]) : NaN;
+    if (Number.isSafeInteger(maxRials) && maxRials > 0 && maxRials % TOMAN_TO_RIAL === 0) {
+      const maxTomans = (maxRials / TOMAN_TO_RIAL).toLocaleString("fa-IR");
+      return `مبلغ قابل پرداخت سفارش از سقف مجاز درگاه (${maxTomans} تومان) بیشتر است. برای هماهنگی خرید با پشتیبانی فروشگاه تماس بگیرید.`;
+    }
+    return "درگاه پرداخت درخواست فروشگاه را نپذیرفت. لطفاً برای پیگیری با پشتیبانی فروشگاه تماس بگیرید.";
+  }
+  return "ارتباط با درگاه پرداخت برقرار نشد. کمی بعد دوباره تلاش کنید.";
 }
 
 function getGatewayConfig() {
@@ -53,22 +76,34 @@ function getGatewayConfig() {
 
 async function gatewayRequest(action: "request" | "verify", payload: Record<string, unknown>) {
   const { merchantId, baseUrl } = getGatewayConfig();
+  let httpStatus: number | undefined;
   try {
     const response = await fetch(`${baseUrl}/pg/v4/payment/${action}.json`, {
       method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ merchant_id: merchantId, ...payload }),
       signal: AbortSignal.timeout(20_000), cache: "no-store",
     });
-    const data = asZarinPalResponse(await response.json());
+    httpStatus = response.status;
+    let data: ZarinPalApiResponse;
+    try {
+      data = asZarinPalResponse(await response.json());
+    } catch {
+      throw new ZarinPalGatewayError("Invalid gateway response.", null, { httpStatus });
+    }
     const error = gatewayError(data);
     // Business rejections use `errors`, often with HTTP 400/422. Outages remain retryable.
     if (!response.ok && !(response.status >= 400 && response.status < 500 && response.status !== 429 && error)) {
-      throw new ZarinPalGatewayError("Gateway request failed.", error?.code);
+      throw new ZarinPalGatewayError("Gateway request failed.", error?.code, { httpStatus });
     }
-    return data;
+    return { response: data, httpStatus };
   } catch (error) {
     if (error instanceof ZarinPalGatewayError) throw error;
-    throw new ZarinPalGatewayError("Gateway is unavailable.");
+    // Preserve a bounded error code, never raw causes containing request data.
+    const cause = error instanceof Error ? error.cause : null;
+    const code = cause && typeof cause === "object" && "code" in cause ? cause.code : null;
+    const transportCode = typeof code === "string" && /^[A-Z0-9_]{1,64}$/.test(code)
+      ? code : error instanceof Error && error.name === "TimeoutError" ? "TIMEOUT" : undefined;
+    throw new ZarinPalGatewayError("Gateway is unavailable.", null, { httpStatus, transportCode });
   }
 }
 
@@ -101,16 +136,14 @@ export async function requestZarinPalPayment(
   request: ZarinPalPaymentRequest,
 ): Promise<{ authority: string; paymentUrl: string }> {
   const { sandbox, baseUrl } = getGatewayConfig();
-  const response = asZarinPalResponse(
-    await gatewayRequest("request", {
-      amount: toRialAmount(request.amount),
-      callback_url: request.callbackUrl,
-      description: request.description,
-      // Sandbox accepts contact metadata but its StartPay page then returns HTTP 500
-      // (verified September 28, 2026). Keep optional contact data on live payments only.
-      ...(!sandbox ? { metadata: { mobile: request.mobile, email: request.email } } : {}),
-    }),
-  );
+  const { response, httpStatus } = await gatewayRequest("request", {
+    amount: toRialAmount(request.amount),
+    callback_url: request.callbackUrl,
+    description: request.description,
+    // Sandbox accepts contact metadata but its StartPay page then returns HTTP 500
+    // (verified September 28, 2026). Keep optional contact data on live payments only.
+    ...(!sandbox ? { metadata: { mobile: request.mobile, email: request.email } } : {}),
+  });
 
   const data = response.data;
   const error = gatewayError(response);
@@ -121,6 +154,7 @@ export async function requestZarinPalPayment(
     throw new ZarinPalGatewayError(
       error?.message || "ZarinPal could not create the payment request.",
       code,
+      { httpStatus },
     );
   }
 
@@ -135,12 +169,10 @@ export async function verifyZarinPalPayment(input: {
   amount: number;
   authority: string;
 }): Promise<ZarinPalVerificationResult> {
-  const response = asZarinPalResponse(
-    await gatewayRequest("verify", {
-      amount: toRialAmount(input.amount),
-      authority: input.authority,
-    }),
-  );
+  const { response } = await gatewayRequest("verify", {
+    amount: toRialAmount(input.amount),
+    authority: input.authority,
+  });
 
   const data = response.data;
   const code = gatewayError(response)?.code ?? data?.code ?? null;

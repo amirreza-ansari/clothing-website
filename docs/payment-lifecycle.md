@@ -41,6 +41,8 @@ Do not roll back to code that ignores `reservedStock` while holds or pending ful
 
 ## Staging verification
 
+For the October 12, 2026 production amount-limit rejection, successful small live request, Persian support request, and server-side diagnostic command, see [ZarinPal diagnosis](zarinpal-diagnosis-2026-10-12.md). The production failure is code -9 for exceeding 1,000,000,000 Rials; the separate development-machine IP rejection is not the production cause.
+
 Use a dedicated database and deployment. Create ignored `.env.staging.local` with the same configuration as the deployment, including `DEPLOYMENT_ENV=staging`, `CHECKOUT_ENABLED=true`, `STAGING_VERIFICATION=true`, `ZARINPAL_SANDBOX=true`, HTTPS `APP_BASE_URL`, `CRON_SECRET`, MongoDB credentials. Do not point the staging verifier at customer orders or a production database.
 
 `npm run staging:check` checks required configuration, live MongoDB ping/topology without contacting a courier. It never prints credentials. A passed preflight is not proof of a completed payment.

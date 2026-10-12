@@ -2,12 +2,14 @@ import { assertCheckoutEnabled, assertPaymentConfigured } from "@/lib/checkout-a
 import "server-only";
 import { apiError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { createPendingOrder, type CreatePendingOrderInput } from "@/lib/checkout";
 import { OrderModel } from "@/models/Order";
 import { releaseFailedPaymentReservation } from "@/lib/payment-lifecycle";
 import {
   requestZarinPalPayment,
   ZarinPalGatewayError,
+  zarinPalCustomerMessage,
 } from "@/lib/zarinpal";
 
 export const runtime = "nodejs";
@@ -24,6 +26,8 @@ function readRequestBody(value: unknown): PaymentRequestBody {
 }
 
 export async function POST(request: Request) {
+  let orderId: string | undefined;
+  let callbackUrl: string | undefined;
   try {
     assertCheckoutEnabled();
     let body: PaymentRequestBody;
@@ -45,7 +49,8 @@ export async function POST(request: Request) {
     if (process.env.NODE_ENV === "production" && baseUrl.protocol !== "https:") throw new ZarinPalGatewayError("APP_BASE_URL must use HTTPS.");
     const origin = baseUrl.origin;
     const order = await createPendingOrder(body);
-    const callbackUrl = `${origin}/api/payment/callback`;
+    orderId = order.id;
+    callbackUrl = `${origin}/api/payment/callback`;
 
     let payment;
     try {
@@ -79,11 +84,18 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof ZarinPalGatewayError) {
-      console.error("Payment gateway request failed", error);
+      const supportId = randomUUID();
+      console.error("Payment gateway request failed", {
+        supportId, orderId, callbackUrl,
+        gatewayMode: process.env.ZARINPAL_SANDBOX === "false" ? "live" : "sandbox",
+        gatewayCode: error.code, httpStatus: error.httpStatus,
+        transportCode: error.transportCode, message: error.message,
+      });
       return NextResponse.json(
         {
-          error: "ارتباط با درگاه پرداخت برقرار نشد. کمی بعد دوباره تلاش کنید.",
+          error: `${zarinPalCustomerMessage(error)} کد پیگیری: ${supportId}`,
           gatewayCode: error.code,
+          supportId,
         },
         { status: 502 },
       );
