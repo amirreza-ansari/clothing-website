@@ -36,7 +36,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1130.0",
     "@aws-sdk/s3-request-presigner": "^3.1130.0",
-    "@next/env": "^16.3.4",
+    "@next/env": "16.4.3",
     "@tiptap/extension-image": "^3.31.3",
     "@tiptap/extension-table": "^3.31.3",
     "@tiptap/pm": "^3.31.3",
@@ -50,12 +50,12 @@
     "jose": "^6.2.12",
     "lucide-react": "^1.44.0",
     "mongoose": "^9.9.5",
-    "next": "16.3.4",
+    "next": "16.4.3",
     "radix-ui": "^1.6.7",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "^0.0.1",
-    "sharp": "^0.35.4",
+    "sharp": "0.35.5",
     "tailwind-merge": "^3.6.0",
     "zarinpal-node-sdk": "^2.2.0",
     "zustand": "^5.0.15"
@@ -67,7 +67,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.3.4",
+    "eslint-config-next": "16.4.3",
     "tailwindcss": "^4",
     "tsx": "^4.23.13",
     "typescript": "^5"
