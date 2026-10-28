@@ -144,6 +144,8 @@ export function ProductForm({
   const [state, setState] = useState<ProductFormState>(() => toFormState(initial));
   const [submitting, setSubmitting] = useState(false);
   const [savedId, setSavedId] = useState(initial?._id);
+  const savedIdRef = useRef(initial?._id);
+  const savingRef = useRef(false);
   const [generationBusy, setGenerationBusy] = useState(false);
   const [manualImagesUploading, setImagesUploading] = useState(false);
   const [aiImageImporting, setAiImageImporting] = useState(false);
@@ -352,12 +354,13 @@ export function ProductForm({
   }
 
   async function saveProduct() {
-    if (submitting || imagesUploading || aiBusy || !formRef.current?.reportValidity()) return;
+    if (savingRef.current || imagesUploading || aiBusy || !formRef.current?.reportValidity()) return;
     if (!state.attributes.length && !laptopSpecs) {
       setError("حداقل یک ویژگی برای محصول اضافه کنید یا مشخصات لپ‌تاپ را فعال کنید.");
       document.getElementById("product-features")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    savingRef.current = true;
     setSubmitting(true);
     setError(null);
 
@@ -396,9 +399,9 @@ export function ProductForm({
 
     try {
       const response = await fetch(
-        savedId ? `/api/admin/products/${savedId}` : "/api/admin/products",
+        savedIdRef.current ? `/api/admin/products/${savedIdRef.current}` : "/api/admin/products",
         {
-          method: savedId ? "PATCH" : "POST",
+          method: savedIdRef.current ? "PATCH" : "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(payload),
         },
@@ -412,15 +415,18 @@ export function ProductForm({
       }
 
       if (!data.product) throw new Error("Missing saved product");
+      const wasNew = !savedIdRef.current;
+      savedIdRef.current = data.product._id;
       mentorSuccess("product", formRef.current);
       setSavedId(data.product._id);
       // Keep the current route tree while generation runs. A reload of this
       // recovery URL redirects to the saved product rather than creating again.
-      if (!savedId) window.history.replaceState(null, "", `/admin/products/new?savedProduct=${data.product._id}`);
+      if (wasNew) window.history.replaceState(null, "", `/admin/products/new?savedProduct=${data.product._id}`);
       return { id: data.product._id, version: data.product.updatedAt };
     } catch {
       setError("ارتباط با سرور برقرار نشد.");
     } finally {
+      savingRef.current = false;
       setSubmitting(false);
     }
   }

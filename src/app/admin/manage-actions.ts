@@ -12,7 +12,7 @@ import { UserModel } from "@/models/User";
 import { moderateProductReview } from "@/lib/reviews";
 import { AppError } from "@/lib/errors";
 import { enqueueOrderSms, retrySmsNotification } from "@/lib/sms";
-import { SmsNotificationModel } from "@/models/SmsNotification";
+import { deleteAdminOrder } from "@/lib/admin-inventory";
 import {
   AdminInputError,
   textField,
@@ -222,9 +222,8 @@ export async function deleteOrder(
   try {
     await authorize();
     const id = idField(data);
-    const deleted = await OrderModel.findByIdAndDelete(id);
-    if (!deleted) throw new AdminInputError("سفارش پیدا نشد یا قبلاً حذف شده است.");
-    await SmsNotificationModel.deleteMany({ orderId: id });
+    await deleteAdminOrder(id);
+    revalidatePath("/admin/products");
     revalidatePath("/admin/orders");
     revalidatePath("/admin/overview");
     revalidatePath("/account");

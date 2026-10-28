@@ -1,10 +1,7 @@
-import { resolveCategoryIds } from "@/lib/catalog/list-products";
-import { adminQuery } from "@/lib/admin-query";
+import { listAdminProducts } from "@/lib/admin-products";
 import { SearchFilter, Pagination } from "@/components/admin/AdminUI";
 import Link from "next/link";
-import { connectDB } from "@/lib/db";
 import { CategoryModel } from "@/models/Category";
-import { ProductModel } from "@/models/Product";
 import { serializePricing } from "@/lib/pricing";
 import { calculateFinalPrice } from "@/lib/price-rounding";
 import { AdminProductList } from "@/components/admin/AdminProductList";
@@ -19,38 +16,8 @@ export default async function AdminProductsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const categorySlug = typeof params.category === "string" ? params.category : "";
-  await connectDB();
-  const categoryIds = await resolveCategoryIds(categorySlug || null);
-  const { q, status, regex, page, skip } = adminQuery(params);
-  const available = {
-    $subtract: ["$stock", { $ifNull: ["$reservedStock", 0] }],
-  };
-  const filter = {
-    ...(categoryIds ? { categoryId: { $in: categoryIds } } : {}),
-    ...(q ? { $or: [{ name: regex }, { slug: regex }, { brand: regex }] } : {}),
-    ...(status === "low"
-      ? { $expr: { $lte: [available, 3] } }
-      : status === "available"
-        ? { $expr: { $gt: [available, 0] } }
-        : status === "discount"
-          ? { discountPercent: { $gt: 0 } }
-          : {}),
-  };
-  await connectDB();
-
-  const [products, categories, total, unfilteredTotal] = await Promise.all([
-    ProductModel.find(filter)
-      .sort({ updatedAt: -1 })
-      .skip(skip)
-      .limit(20)
-      .lean(),
-    CategoryModel.find().select("name slug").sort({ name: 1 }).lean(),
-    ProductModel.countDocuments(filter),
-    Object.keys(filter).length > 0
-      ? ProductModel.countDocuments({})
-      : Promise.resolve(null),
-  ]);
+  const { products, total, unfilteredTotal, q, status, categorySlug, page, skip } = await listAdminProducts(params);
+  const categories = await CategoryModel.find().select("name slug").sort({ name: 1 }).lean();
 
   const categoryNames = new Map(
     categories.map((category) => [category._id.toString(), category.name]),
@@ -67,12 +34,12 @@ export default async function AdminProductsPage({
       slug: product.slug,
       brand: product.brand,
       categoryName:
-        categoryNames.get(product.categoryId.toString()) ?? "نامشخص",
+        categoryNames.get(String(product.categoryId ?? "")) ?? "نامشخص",
       price,
       finalPrice: calculateFinalPrice(price, discountPercent, pricing.roundingZeros),
       stock: Number(product.stock ?? 0),
       reservedStock: Number(product.reservedStock ?? 0),
-      image: product.images[0] ?? "",
+      image: product.images?.[0] ?? "",
       discountPercent,
       pricingMode: pricing.mode,
       currency: pricing.currency,

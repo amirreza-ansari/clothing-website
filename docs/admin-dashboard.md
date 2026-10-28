@@ -9,7 +9,7 @@ Open `/admin` and sign in with `ADMIN_PASSWORD`. The existing product editor, pr
 - Overview: real database totals, paid sales by Tehran calendar day for the last 30 days, recent orders, sales leaders, low available inventory and pending reviews. No synthetic analytics.
 - Notifications: the admin header bell reports successful new purchases and customer support messages. Selecting an item removes it from the unread list and opens the matching order or support conversation; unread customer threads from before the notification feature are included as a fallback.
 - Brands: `/admin/brands` creates and edits brands, uploads required logos, assigns one or more existing product categories (including descendants), controls homepage visibility and ordering, supplies catalog filters and category brand shortcuts, and archives brands without breaking existing products. Create product types such as mouse or keyboard under Categories, then assign brands to them. Empty category selection means all product types. The original product brand key stays immutable; the Persian display name is editable.
-- Products: search, availability/discount filters, pagination, mobile cards, existing creation/editing and image management. Inventory displays available and reserved quantities separately.
+- Products: Persian/Arabic keyboard and digit tolerant search, availability/discount filters, pagination, mobile cards, existing creation/editing and image management. Products sort newest-created first with a unique ID tie-breaker, so FX refreshes cannot produce repeated or missing rows. Inventory displays available and reserved quantities separately. Deleting the last item on a page returns to the last valid page.
 - Categories: create/edit/delete, three-level parent hierarchy, sort position, image upload or URL, fallback icon, homepage visibility. New categories are visible on the homepage by default. The homepage rail and mega menu share `/api/categories/tree`. Deleting categories with products or children is blocked.
 - Orders: search by recipient, phone, tracking code or full order ID; filter by fulfillment/payment state; view line items, shipping details and payment references. Paid orders can progress from processing to shipped to delivered with a tracking code. Payment states, reservations and refunds remain owned by the existing payment lifecycle; the dashboard does not manufacture payment confirmations or bypass reconciliation.
 - Customers: search, view purchase totals and addresses, edit identity/contact data, block/unblock. Blocked customers cannot log in or use existing authenticated sessions. Order history is retained.
@@ -61,6 +61,12 @@ Run `npm run db:create-indexes -- --env=production` as part of the normal databa
 
 ## Verification
 
+Product and order deletion use MongoDB transactions, as checkout already does, and require a replica set. Deleting an unpaid order releases its held inventory in the same transaction; deleting a paid/consumed order does not restore sold stock. Products with held or manual-review reservations remain protected. Retrying deletion of an already deleted product succeeds.
+
+Older order deletions could leave a product's `reservedStock` counter without an owning order. To inspect one product, run `node --conditions=react-server --import tsx scripts/product-reservation-repair.ts --env=production --product=<id>` with the production environment explicitly supplied (or use `--env-file=/absolute/path`). Add `--apply` to clear only an orphaned counter. The repair rechecks ownership transactionally, preserves stock and product data, and refuses held/manual reservations. Product deletion also checks owning orders transactionally instead of trusting stale counters.
+
+Run `node --conditions=react-server --import tsx --test tests/integration/payment-lifecycle.test.ts` for pagination, orphan-repair, order-deletion, and checkout race regressions. This suite starts its own disposable local MongoDB replica set.
+
 In Orders, expand a purchase and choose **چاپ برگه ارسال**. An admin-only preview opens in a new tab with the saved recipient name, phone, city, full address, postal code, shipping method, order reference, product names, warranties and quantities. Choose **چاپ برگه ارسال** in the preview to print or save a PDF. The layout defaults to A5; disable browser headers and footers in the print dialog. It uses the checkout snapshots even if the customer profile or catalog later changes. This is a packing slip, not a courier booking or an official Tipax waybill. Browser coverage: `tests/ui/order-print.spec.ts`, using the isolated server below.
 
 ```bash
@@ -75,9 +81,10 @@ The admin browser suite writes to its target server. Use a separate, disposable 
 ```bash
 # Start a local MongoDB on port 27129 with its own temporary data directory.
 mkdir -p /tmp/lamerd-admin-mongo
-mongod --dbpath /tmp/lamerd-admin-mongo --port 27129 --bind_ip 127.0.0.1
+mongod --dbpath /tmp/lamerd-admin-mongo --port 27129 --bind_ip 127.0.0.1 --replSet adminuitest
 
-# In another terminal, seed the empty test database.
+# In another terminal, initialize the replica set, then seed the empty test database.
+mongosh --port 27129 --eval 'rs.initiate({_id:"adminuitest",members:[{_id:0,host:"127.0.0.1:27129"}]})'
 MONGODB_URI=mongodb://127.0.0.1:27129/lamerd_admin_dashboard_test \
   node --conditions=react-server --import tsx scripts/admin-ui-seed.ts
 

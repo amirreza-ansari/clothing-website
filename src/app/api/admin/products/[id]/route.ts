@@ -9,6 +9,7 @@ import { CategoryModel } from "@/models/Category";
 import { ProductModel } from "@/models/Product";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { assertProductSlugAvailable } from "@/lib/product-slugs";
+import { deleteAdminProduct } from "@/lib/admin-inventory";
 import {
   ProductInputError,
   parseAdminProductInput,
@@ -126,12 +127,7 @@ export async function DELETE(_request: Request, { params }: AdminProductRouteCon
   if (!Types.ObjectId.isValid(id)) return invalidId();
 
   try {
-    await connectDB();
-    const product = await ProductModel.findOneAndDelete({ _id: id, $or: [{ reservedStock: 0 }, { reservedStock: { $exists: false } }] });
-    if (!product) {
-      return NextResponse.json({ error: "محصول یافت نشد یا موجودی آن در سفارش دیگری رزرو شده است." }, { status: 409 });
-    }
-
+    await deleteAdminProduct(id);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return apiError(error, "Admin product deletion error:");

@@ -24,7 +24,7 @@ export async function GET() {
 
   try {
     await connectDB();
-    const products = await ProductModel.find().sort({ updatedAt: -1 }).lean();
+    const products = await ProductModel.find().sort({ createdAt: -1, _id: -1 }).lean();
 
     return NextResponse.json({
       products: products.map((product) =>

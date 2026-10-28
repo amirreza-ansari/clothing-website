@@ -17,6 +17,9 @@ import { submitProductReview, moderateProductReview } from "../../src/lib/review
 import { resolveCheckoutItem } from "../../src/lib/checkout";
 import { reserveOrder, markOrderPaidAfterZarinPal, releaseExpiredReservation, releaseFailedPaymentReservation, recoverPayments } from "../../src/lib/payment-lifecycle";
 import { requestZarinPalPayment, verifyZarinPalPayment } from "../../src/lib/zarinpal";
+import { clearOrphanedProductReservation, deleteAdminOrder, deleteAdminProduct } from "../../src/lib/admin-inventory";
+import { listAdminProducts } from "../../src/lib/admin-products";
+import { SmsNotificationModel } from "../../src/models/SmsNotification";
 
 let mongod: ChildProcess;
 let directory: string;
@@ -52,6 +55,7 @@ before(async () => {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   await ProductModel.createCollection(); await OrderModel.createCollection();
+  await SmsNotificationModel.createCollection();
   await OrderModel.createIndexes();
   await CouponModel.createIndexes();
   await ReviewModel.createIndexes();
@@ -72,6 +76,7 @@ beforeEach(async () => {
   globalThis.fetch = realFetch;
   await OrderModel.deleteMany({}); await ProductModel.deleteMany({});
   await CouponModel.deleteMany({}); await ReviewModel.deleteMany({}); await UserModel.deleteMany({});
+  await SmsNotificationModel.deleteMany({});
 });
 
 async function product(stock = 1) {
@@ -86,6 +91,140 @@ async function authority(id: string) {
   await OrderModel.updateOne({ _id: id }, { $set: { zarinpalAuthority: authority } });
   return { orderId: id, authority, refId: `R${id}` };
 }
+
+test("admin pagination shows all 27 products exactly once despite identical refresh timestamps", async () => {
+  const template = (await product()).toObject();
+  await ProductModel.deleteMany({});
+  const timestamp = new Date("2026-10-28T14:15:00.997Z");
+  const documents = Array.from({ length: 27 }, (_, index) => ({
+    ...template, _id: new Types.ObjectId(), slug: `surface-${index}`, slugs: [`surface-${index}`],
+    name: index === 0
+      ? "لپ تاپ 14.4 اینچی مایکروسافت مدل  Surface laptop Studio i7 11370H 16gb 512gb RTX3050 TI"
+      : `لپتاپ استوک Surface مدل ${index}`,
+    brand: "Microsoft", createdAt: timestamp, updatedAt: timestamp,
+  }));
+  await ProductModel.collection.insertMany(documents);
+  const first = await listAdminProducts({});
+  // Automatic pricing changes must not reshuffle the next page.
+  await ProductModel.updateMany({}, { $set: { price: 20000 } });
+  const second = await listAdminProducts({ page: "2" });
+  const ids = [...first.products, ...second.products].map((item) => String(item._id));
+  assert.equal(first.total, 27);
+  assert.equal(new Set(ids).size, 27);
+  assert.deepEqual(ids, documents.map((item) => String(item._id)).sort().reverse());
+  for (const q of ["Surface Studio", "مايكروسافت ۱۴.۴ Studio", documents[0].name]) {
+    const result = await listAdminProducts({ q });
+    assert.equal(result.total, 1);
+    assert.equal(String(result.products[0]._id), String(documents[0]._id));
+  }
+  assert.equal((await listAdminProducts({ q: ".*" })).total, 0);
+  assert.equal((await listAdminProducts({ q: "Studio", page: "999" })).page, 1);
+  await ProductModel.deleteMany({ _id: { $in: second.products.map((item) => item._id) } });
+  const afterDelete = await listAdminProducts({ page: "2" });
+  assert.equal(afterDelete.page, 1);
+  assert.equal(afterDelete.products.length, 20);
+});
+
+test("admin can delete orphaned reservations and safely repeat a successful deletion", async () => {
+  const item = await product(98);
+  await ProductModel.updateOne({ _id: item.id }, { $set: { reservedStock: 2 } });
+  await deleteAdminProduct(item.id);
+  assert.equal(await ProductModel.findById(item.id), null);
+  await deleteAdminProduct(item.id);
+  const legacy = await product();
+  await ProductModel.collection.updateOne({ _id: legacy._id }, { $set: { reservedStock: null } });
+  await deleteAdminProduct(legacy.id);
+  assert.equal(await ProductModel.findById(legacy.id), null);
+});
+
+test("orphan repair restores availability without changing product stock or legitimate holds", async () => {
+  const item = await product(98);
+  await ProductModel.updateOne({ _id: item.id }, { $set: { reservedStock: 2 } });
+  const result = await clearOrphanedProductReservation(item.id);
+  assert.equal(result.previousReservedStock, 2);
+  const stored = await ProductModel.findById(item.id);
+  assert.equal(stored!.stock, 98);
+  assert.equal(stored!.reservedStock, 0);
+  await reserve(item.id, 1);
+  await assert.rejects(clearOrphanedProductReservation(item.id), /سفارش رزروشده/);
+  assert.equal((await ProductModel.findById(item.id))!.reservedStock, 1);
+});
+
+test("admin deletion protects held and manual reservations even with an inconsistent counter", async () => {
+  const item = await product();
+  const order = await reserve(item.id);
+  await assert.rejects(deleteAdminProduct(item.id.toUpperCase()), /رزرو شده/);
+  assert.ok(await ProductModel.findById(item.id));
+  await OrderModel.updateOne({ _id: order.id }, { $set: { reservationStatus: "manual" } });
+  await ProductModel.updateOne({ _id: item.id }, { $set: { reservedStock: 0 } });
+  await assert.rejects(deleteAdminProduct(item.id), /نیازمند بررسی/);
+  await assert.rejects(deleteAdminOrder(order.id), /نیازمند بررسی/);
+  assert.ok(await OrderModel.findById(order.id));
+});
+
+test("deleting an unpaid order releases only its own units and removes its queued messages", async () => {
+  const item = await product(5);
+  const first = await reserve(item.id, 2);
+  await reserve(item.id, 1);
+  await SmsNotificationModel.create({ idempotencyKey: first.id, orderId: first.id,
+    kind: "paid", receptor: "09123456789", template: "test" });
+  await deleteAdminOrder(first.id);
+  const stored = await ProductModel.findById(item.id);
+  assert.equal(stored!.stock, 5);
+  assert.equal(stored!.reservedStock, 1);
+  assert.equal(await OrderModel.findById(first.id), null);
+  assert.equal(await SmsNotificationModel.countDocuments({ orderId: first.id }), 0);
+  await assert.rejects(deleteAdminOrder(first.id), /پیدا نشد/);
+  assert.equal((await ProductModel.findById(item.id))!.reservedStock, 1);
+});
+
+test("deleting paid and released orders never restores sold stock or releases another order's units", async () => {
+  const item = await product(5);
+  const paid = await reserve(item.id, 1);
+  await markOrderPaidAfterZarinPal(await authority(paid.id));
+  const released = await reserve(item.id, 1);
+  await releaseFailedPaymentReservation(released.id);
+  await reserve(item.id, 1);
+  await deleteAdminOrder(paid.id);
+  await deleteAdminOrder(released.id);
+  const stored = await ProductModel.findById(item.id);
+  assert.equal(stored!.stock, 4);
+  assert.equal(stored!.reservedStock, 1);
+});
+
+test("order deletion rolls back earlier releases when an inventory counter is inconsistent", async () => {
+  const first = await product();
+  const second = await product();
+  const order = await reserveOrder([{ productId: first.id, quantity: 1 }, { productId: second.id, quantity: 1 }], resolveCheckoutItem, snapshot);
+  await ProductModel.updateOne({ _id: second.id }, { $set: { reservedStock: 0 } });
+  await assert.rejects(deleteAdminOrder(order.id), /ناسازگار/);
+  assert.ok(await OrderModel.findById(order.id));
+  assert.equal((await ProductModel.findById(first.id))!.reservedStock, 1);
+});
+
+test("product deletion racing a checkout cannot leave an order holding a deleted product", async () => {
+  const item = await product();
+  const [deletion, reservation] = await Promise.allSettled([deleteAdminProduct(item.id), reserve(item.id)]);
+  assert.ok(deletion.status === "fulfilled" || reservation.status === "fulfilled");
+  const stored = await ProductModel.findById(item.id);
+  if (reservation.status === "fulfilled") {
+    assert.equal(deletion.status, "rejected");
+    assert.equal(stored!.reservedStock, 1);
+  } else {
+    assert.equal(stored, null);
+    assert.equal(await OrderModel.countDocuments(), 0);
+  }
+});
+
+test("concurrent order deletions release inventory once", async () => {
+  const item = await product(2);
+  const order = await reserve(item.id);
+  const results = await Promise.allSettled([deleteAdminOrder(order.id), deleteAdminOrder(order.id)]);
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  const stored = await ProductModel.findById(item.id);
+  assert.equal(stored!.stock, 2);
+  assert.equal(stored!.reservedStock, 0);
+});
 
 test("concurrent checkouts reserve the last unit once", async () => {
   const item = await product();
