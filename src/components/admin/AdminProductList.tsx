@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Admin-managed storage URLs and upload previews use native images. */
 "use client";
 
-import { ExternalLink, Package } from "lucide-react";
+import { Copy, ExternalLink, Package } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -111,6 +111,12 @@ export function AdminProductList({
                 </Link>
               </Button>
               <Button asChild variant="outline" size="sm">
+                <Link href={`/admin/products/new?duplicate=${product._id}`}>
+                  <Copy className="size-4" aria-hidden="true" />
+                  کپی محصول
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
                 <Link href={`/product/${encodeURIComponent(product.slug)}`} target="_blank" rel="noopener noreferrer" title="مشاهده محصول در زبانه جدید">
                   <ExternalLink className="size-4" aria-hidden="true" />
                   مشاهده محصول
@@ -205,6 +211,12 @@ export function AdminProductList({
                     <Button asChild variant="outline" size="sm">
                       <Link href={`/admin/products/${product._id}`}>
                         ویرایش
+                      </Link>
+                    </Button>
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/admin/products/new?duplicate=${product._id}`}>
+                        <Copy className="size-4" aria-hidden="true" />
+                        کپی محصول
                       </Link>
                     </Button>
                     <Button asChild variant="outline" size="sm">

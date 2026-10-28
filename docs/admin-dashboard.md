@@ -51,7 +51,7 @@ Still images, including transparent PNGs, become WebP with a default budget of *
 
 In `/admin/settings`, administrators can set the maximum long edge (512–4096px), preferred quality (60–95) and target size (100–1024 KB). Old settings automatically use a 300 KB target without a database migration. Both upload controls show original/stored size and savings. Animated GIFs remain unchanged to preserve animation; the interface identifies this exception. External URLs and existing objects are unchanged. Re-upload an old image to optimize it.
 
-Removing a content reference does not delete its stored object because it may be shared. Product replacement uploads the optimized object before attempting removal of the previous one.
+Removing a content reference does not delete its stored object because it may be shared. Product replacement uploads the optimized object before attempting removal of the previous one. Images referenced by any saved product are retained so copied products can safely share files. Removing a retained reference from a form does not delete the stored object.
 
 Secrets, courier/payment configuration and infrastructure settings remain server environment variables. Refunds remain outside these screens. Product-section membership follows the existing catalog rules; product discounts and catalog ratings remain editable in the product editor. The product detail page derives its review rating directly from approved reviews.
 
@@ -102,3 +102,11 @@ ADMIN_E2E_PASSWORD=local-admin-ui-test \
 Use fresh fixtures for each full run: order-transition tests intentionally advance a paid order. The upload browser test mocks the storage response, while persisting the resulting category URL to MongoDB and verifying it on the homepage. It does not write files to a live Liara bucket. Screenshots are written to `/tmp/lamerd-admin-mobile.png` and `/tmp/lamerd-admin-desktop.png`.
 
 Notes browser coverage: run `tests/ui/admin-notes.spec.ts` with the isolated server and `ADMIN_E2E_PASSWORD` described above. This suite deliberately edits and deletes starter notes; never point it at the production database.
+
+## Copying products
+
+Choose **کپی محصول** from the product list (desktop or mobile) or an existing product’s edit page. The creation form copies its description, SEO fields, category, brand, specs, images, colors, warranty, badges, discount and pricing configuration. Update the name, RAM/GPU or other features, price and stock, then choose **ایجاد محصول** to publish a separate product. Opening or canceling the form creates no product.
+
+The copy starts with zero stock and rating, no reservations or review history, and an editable available URL ending in `-copy` (with a numeric suffix when needed). Existing and historical product URLs remain reserved; availability is checked again when saving. The original product stays unchanged.
+
+Regression checks: `tests/integration/product-duplication.test.ts` starts its own disposable local MongoDB. Run `tests/ui/product-duplication.spec.ts` against the isolated seeded admin server described above to verify desktop/mobile actions, cancellation, editing and publishing.

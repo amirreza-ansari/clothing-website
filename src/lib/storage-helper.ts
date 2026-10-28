@@ -2,6 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { s3 } from "@/lib/s3";
+import { connectDB } from "@/lib/db";
+import { ProductModel } from "@/models/Product";
 import { normalizeLiaraEndpoint } from "@/lib/storage-config";
 import { ProductImageError } from "@/lib/image-upload-policy";
 import { optimizeImageFile } from "@/lib/image-optimization";
@@ -164,6 +166,21 @@ export async function deleteProductImage(
     return { deleted: false, skipped: true };
   }
 
+  const key = trimmedReference.includes("://")
+    ? getStorageObjectKeyFromUrl(trimmedReference)
+    : trimmedReference;
+  if (!key) return { deleted: false, skipped: true };
+  const safeKey = normalizeStorageKey(key, ["products/"]);
+  const references = [safeKey, trimmedReference, ...getStorageBaseUrls().map((base) =>
+    new URL(safeKey, `${base.href.replace(/\/+$/, "")}/`).href,
+  )];
+  await connectDB();
+  // Copies share image URLs. Removing an image from a form must never delete
+  // a file still referenced by the original or another saved product.
+  if (await ProductModel.exists({ images: { $in: references } })) {
+    return { deleted: false, skipped: true };
+  }
+
   return deleteStorageObject(trimmedReference, ["products/"]);
 }
 
@@ -292,8 +309,8 @@ export async function uploadProductImage(
 }
 
 /**
- * Uploads a replacement image, then removes the previous object when it is a
- * Liara-managed image. External URLs are left untouched.
+ * Uploads a replacement image, then removes the previous Liara-managed object
+ * only if no saved product references it. External URLs are left untouched.
  */
 export async function replaceProductImage(
   file: File,

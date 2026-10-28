@@ -191,13 +191,14 @@ test("settings default legacy documents to 300 KB and validate saved targets", a
   }
 });
 
-test("storage uploads only the optimized bytes and replacement failures preserve the old object", async (t) => {
+test("storage uploads only optimized bytes and preserves old objects when usage cannot be checked", async (t) => {
   const { s3 } = await import("../src/lib/s3");
   const { uploadProductImage, replaceProductImage } = await import("../src/lib/storage-helper");
-  const { PutObjectCommand, DeleteObjectCommand } = await import("@aws-sdk/client-s3");
+  const { PutObjectCommand } = await import("@aws-sdk/client-s3");
   const values = {
     LIARA_ENDPOINT: "https://storage.example.test", LIARA_BUCKET_NAME: "test-bucket",
     LIARA_ACCESS_KEY: "test-key", LIARA_SECRET_KEY: "test-secret", LIARA_PUBLIC_BASE_URL: "https://images.example.test",
+    MONGODB_URI: "",
   };
   const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
   Object.assign(process.env, values);
@@ -224,5 +225,7 @@ test("storage uploads only the optimized bytes and replacement failures preserve
   assert.equal(commands.length, 0);
   await replaceProductImage(new File([input], "detail.jpg", { type: "image/jpeg" }), "detail.jpg", "products/old.png");
   assert.ok(commands[0] instanceof PutObjectCommand);
-  assert.ok(commands[1] instanceof DeleteObjectCommand);
+  // Without a database connection, usage is unknown: retain the old object.
+  // The integration suite covers deletion of unreferenced files.
+  assert.equal(commands.length, 1);
 });
