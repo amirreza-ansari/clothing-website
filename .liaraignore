@@ -37,6 +37,8 @@ tmp/
 design-images/
 prompts.md
 tests/
+# This local browser-test runner imports helpers from the excluded tests directory.
+/scripts/test-otp-ui.mts
 docs/
 .vscode/
 .idea/
