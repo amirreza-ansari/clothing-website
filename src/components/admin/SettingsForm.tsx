@@ -5,6 +5,8 @@ import ActionForm from "@/components/admin/ActionForm";
 import { Field } from "@/components/admin/AdminUI";
 import { saveSiteContent } from "@/app/admin/content-actions";
 import { normalizeImageOptimizationSettings } from "@/lib/image-optimization-settings";
+import FooterSettings from "@/components/admin/FooterSettings";
+import { withFooterContent } from "@/lib/footer-content";
 export default function SettingsForm({ content }: { content: SiteContent }) {
   const [value, setValue] = useState(() => ({
     storeName: content.storeName,
@@ -15,7 +17,8 @@ export default function SettingsForm({ content }: { content: SiteContent }) {
     address: content.address,
     description: content.description,
     enamadVerificationFilename: content.enamadVerificationFilename,
-    enamadUrl: content.enamadUrl,
+    enamadUrl: withFooterContent(content).enamadUrl,
+    footer: withFooterContent(content).footer,
     imageOptimization: normalizeImageOptimizationSettings(content.imageOptimization),
   }));
   const fields = [
@@ -49,6 +52,7 @@ export default function SettingsForm({ content }: { content: SiteContent }) {
           </Field>
         ))}
       </div>
+      <FooterSettings value={value.footer} onChange={footer => setValue(v => ({ ...v, footer }))} />
       <div data-mentor="settings-enamad" className="rounded-2xl border border-primary/15 bg-primary/5 p-4">
         <h2 className="font-bold text-foreground">نماد اعتماد الکترونیکی</h2>
         <p id="enamad-filename-help" className="mt-2 text-xs leading-6 text-muted-foreground">

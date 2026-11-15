@@ -7,15 +7,17 @@ import { normalizeImageOptimizationSettings } from "@/lib/image-optimization-set
 import { rebrandDisplayContent } from "@/lib/site-branding";
 import { withAboutContent } from "@/lib/about-content";
 import { withContactContent } from "@/lib/contact-content";
+import { withFooterContent } from "@/lib/footer-content";
 export const getSiteContent = cache(async () => {
-  if (!process.env.MONGODB_URI) return defaultSiteContent;
+  if (!process.env.MONGODB_URI) return withFooterContent(defaultSiteContent, process.env.SUPPORT_PHONE);
   await connectDB();
   const stored = await SiteContentModel.findOne({ _id: "storefront" }).lean();
-  return stored
+  const content = stored
     ? withContactContent(withAboutContent(rebrandDisplayContent({
         ...defaultSiteContent,
         ...stored.content,
         imageOptimization: normalizeImageOptimizationSettings(stored.content.imageOptimization),
       })))
     : defaultSiteContent;
+  return withFooterContent(content, process.env.SUPPORT_PHONE);
 });

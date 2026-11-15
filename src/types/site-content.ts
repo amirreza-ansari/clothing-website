@@ -30,6 +30,7 @@ export interface StoreBranch {
   phone: string;
 }
 export interface SiteContent {
+  footer?: FooterContent;
   branches: StoreBranch[];
   blog?: BlogSettings;
   blogMigratedAt?: string;
@@ -52,6 +53,23 @@ export interface SiteContent {
   articles: ArticleContent[];
   pages: { slug: string; title: string; text: string; published: boolean }[];
   imageOptimization: ImageOptimizationSettings;
+}
+
+export interface FooterContent {
+  phones: { number: string; label: string }[];
+  links: { label: string; href: string }[];
+  linksTitle: string;
+  contactTitle: string;
+  contactLinkLabel: string;
+  contactLinkHref: string;
+  logoImage: string;
+  logoHref: string;
+  trustTitle: string;
+  trustImage: string;
+  trustAlt: string;
+  trustCode: string;
+  showTrust: boolean;
+  copyright: string;
 }
 
 export interface ImageOptimizationSettings {

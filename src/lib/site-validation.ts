@@ -1,4 +1,4 @@
-import type { SiteContent, BannerContent } from "@/types/site-content";
+import type { SiteContent, BannerContent, FooterContent } from "@/types/site-content";
 import {
   AdminInputError,
   textField,
@@ -30,6 +30,37 @@ function unique(values: string[]) {
   if (new Set(values).size !== values.length)
     throw new AdminInputError("نامک یا شناسه تکراری است.");
 }
+function validateFooter(value: unknown): FooterContent {
+  const v = object(value);
+  const phones = list(v.phones, 20).map(row => {
+    const number = normalizeBranchPhone(textField(row.number, "شماره تلفن پایین صفحه", 40));
+    if (!/^\+?[0-9]{8,15}$/.test(number))
+      throw new AdminInputError("شماره تلفن پایین صفحه باید شامل ۸ تا ۱۵ رقم باشد.");
+    return { number, label: textField(row.label, "عنوان شماره تلفن", 80, false) };
+  });
+  if (new Set(phones.map(phone => phone.number)).size !== phones.length)
+    throw new AdminInputError("شماره تلفن تکراری است.");
+  return {
+    phones,
+    links: list(v.links, 30).map(row => {
+      const href = safeLink(row.href);
+      if (!href) throw new AdminInputError("نشانی پیوند پایین صفحه را وارد کنید.");
+      return { label: textField(row.label, "عنوان پیوند", 80), href };
+    }),
+    linksTitle: textField(v.linksTitle, "عنوان پیوندها", 100, false),
+    contactTitle: textField(v.contactTitle, "عنوان اطلاعات تماس", 100, false),
+    contactLinkLabel: textField(v.contactLinkLabel, "متن پیوند تماس", 100, false),
+    contactLinkHref: safeLink(v.contactLinkHref),
+    logoImage: safeLink(v.logoImage, true),
+    logoHref: safeLink(v.logoHref),
+    trustTitle: textField(v.trustTitle, "عنوان نشان اعتماد", 100, false),
+    trustImage: safeLink(v.trustImage, true),
+    trustAlt: textField(v.trustAlt, "توضیح تصویر نشان", 200, false),
+    trustCode: textField(v.trustCode, "کد نشان اعتماد", 200, false),
+    showTrust: boolean(v.showTrust),
+    copyright: textField(v.copyright, "متن حقوق فروشگاه", 500, false),
+  };
+}
 export function validateSiteSection(
   scope: string,
   value: unknown,
@@ -53,10 +84,10 @@ export function validateSiteSection(
   }
   if (scope === "settings") {
     const v = object(value);
-    const phone = textField(v.phone, "تلفن", 30, false);
+    const phone = normalizeBranchPhone(textField(v.phone, "تلفن", 40, false));
     const email = textField(v.email, "ایمیل", 200, false);
     if (phone && !/^\+?[0-9]{8,15}$/.test(phone))
-      throw new AdminInputError("تلفن را با ۸ تا ۱۵ رقم انگلیسی وارد کنید.");
+      throw new AdminInputError("تلفن را با ۸ تا ۱۵ رقم وارد کنید.");
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       throw new AdminInputError("ایمیل معتبر نیست.");
     const imageOptimization = object(v.imageOptimization ?? {});
@@ -79,6 +110,7 @@ export function validateSiteSection(
       1024 * 1024,
     );
     return {
+      ...(v.footer === undefined ? {} : { footer: validateFooter(v.footer) }),
       storeName: textField(v.storeName, "نام فروشگاه", 80),
       tagline: textField(v.tagline, "شعار", 150, false),
       description: textField(v.description, "توضیحات", 1000, false),
