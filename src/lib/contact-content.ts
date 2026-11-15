@@ -1,4 +1,17 @@
-import type { SiteContent, StoreBranch } from "@/types/site-content";
+import type { BranchLocation, SiteContent, StoreBranch } from "@/types/site-content";
+
+export function isBranchLocation(value: unknown): value is BranchLocation {
+  if (!value || typeof value !== "object") return false;
+  const { latitude, longitude } = value as BranchLocation;
+  return typeof latitude === "number" && Number.isFinite(latitude) && Math.abs(latitude) <= 90
+    && typeof longitude === "number" && Number.isFinite(longitude) && Math.abs(longitude) <= 180;
+}
+
+export function branchMapDestination(branch: StoreBranch): string {
+  return isBranchLocation(branch.location)
+    ? `${branch.location.latitude},${branch.location.longitude}`
+    : `ایران ${branch.address}`;
+}
 
 export const defaultBranches: StoreBranch[] = [
   { id: "lamerd", name: "شعبه اول", province: "فارس", city: "لامرد", address: "استان فارس شهرستان لامرد میدان امام خمینی فروشگاه شهر لپتاپ", phone: "07152739175" },

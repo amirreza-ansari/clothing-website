@@ -9,7 +9,7 @@ import {
 import { defaultSiteContent } from "@/lib/site-defaults";
 import { withAboutSection } from "@/lib/about-content";
 import { validateEnamadFilename, validateEnamadUrl } from "@/lib/enamad";
-import { normalizeBranchPhone } from "@/lib/contact-content";
+import { isBranchLocation, normalizeBranchPhone } from "@/lib/contact-content";
 type Row = Record<string, unknown>;
 function object(value: unknown): Row {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -70,6 +70,8 @@ export function validateSiteSection(
       const phone = normalizeBranchPhone(textField(v.phone, "تلفن شعبه", 40));
       if (!/^\+?[0-9]{8,15}$/.test(phone))
         throw new AdminInputError("تلفن شعبه باید شامل ۸ تا ۱۵ رقم باشد.");
+      if (v.location != null && !isBranchLocation(v.location))
+        throw new AdminInputError("موقعیت شعبه معتبر نیست. نقطه‌ای روی نقشه انتخاب کنید.");
       return {
         id: slugField(v.id),
         name: textField(v.name, "نام شعبه", 80),
@@ -77,6 +79,12 @@ export function validateSiteSection(
         city: textField(v.city, "شهر یا منطقه", 80),
         address: textField(v.address, "نشانی شعبه", 500),
         phone,
+        ...(v.location === undefined ? {} : {
+          location: v.location === null ? null : {
+            latitude: v.location.latitude,
+            longitude: v.location.longitude,
+          },
+        }),
       };
     });
     unique(branches.map(branch => branch.id));

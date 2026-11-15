@@ -21,6 +21,10 @@ export interface ArticleContent {
   published: boolean;
   sections: { title: string; text: string }[];
 }
+export interface BranchLocation {
+  latitude: number;
+  longitude: number;
+}
 export interface StoreBranch {
   id: string;
   name: string;
@@ -28,6 +32,7 @@ export interface StoreBranch {
   city: string;
   address: string;
   phone: string;
+  location?: BranchLocation | null;
 }
 export interface SiteContent {
   footer?: FooterContent;

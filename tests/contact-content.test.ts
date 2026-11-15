@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { defaultBranches, withContactContent } from "../src/lib/contact-content";
+import { branchMapDestination, defaultBranches, withContactContent } from "../src/lib/contact-content";
 import { defaultSiteContent } from "../src/lib/site-defaults";
 import { validateSiteSection } from "../src/lib/site-validation";
 import type { SiteContent } from "../src/types/site-content";
@@ -39,4 +39,30 @@ test("branch validation rejects invalid phones, unsafe IDs, missing fields, dupl
   assert.throws(() => validateSiteSection("branches", [defaultBranches[0], defaultBranches[0]]));
   assert.throws(() => validateSiteSection("branches", Array.from({ length: 21 }, (_, index) => ({ ...defaultBranches[0], id: `branch-${index}` }))));
   assert.throws(() => validateSiteSection("branches", {}));
+});
+
+test("branch locations preserve precise coordinates and override address searches until cleared", () => {
+  const location = { latitude: 27.342156, longitude: 53.181234 };
+  const saved = validateSiteSection("branches", [{ ...defaultBranches[0], location }]).branches![0];
+  assert.deepEqual(saved.location, location);
+  assert.equal(branchMapDestination(saved), "27.342156,53.181234");
+  assert.equal(branchMapDestination({ ...saved, address: "نشانی ویرایش شده" }), "27.342156,53.181234");
+  const cleared = validateSiteSection("branches", [{ ...saved, location: null }]).branches![0];
+  assert.equal(cleared.location, null);
+  assert.equal(branchMapDestination(cleared), `ایران ${saved.address}`);
+  assert.equal(branchMapDestination(defaultBranches[0]), `ایران ${defaultBranches[0].address}`);
+  assert.equal(branchMapDestination({ ...saved, location: { latitude: 0, longitude: 0 } }), "0,0");
+  assert.deepEqual(withContactContent({ ...defaultSiteContent, branches: [saved] }).branches, [saved]);
+});
+
+test("branch locations reject incomplete, nonnumeric and out-of-range coordinates", () => {
+  for (const location of [
+    {}, [], "27,53", { latitude: 27 }, { longitude: 53 },
+    { latitude: "27", longitude: 53 }, { latitude: null, longitude: 53 },
+    { latitude: 91, longitude: 53 }, { latitude: -91, longitude: 53 },
+    { latitude: 27, longitude: 181 }, { latitude: 27, longitude: -181 },
+    { latitude: NaN, longitude: 53 }, { latitude: 27, longitude: Infinity },
+  ]) {
+    assert.throws(() => validateSiteSection("branches", [{ ...defaultBranches[0], location }]), /موقعیت شعبه/);
+  }
 });

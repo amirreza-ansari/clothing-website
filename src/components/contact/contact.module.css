@@ -48,6 +48,13 @@
 .branchCard h3 { margin-top: 8px; font-size: 30px; font-weight: 900; line-height: 1.6; }
 .branchCard address { margin-top: 10px; margin-bottom: 26px; color: var(--muted-foreground); font-size: 13px; font-style: normal; line-height: 2.2; overflow-wrap: anywhere; }
 .cardBottom { margin-top: auto; padding-top: 20px; border-top: 1px dashed var(--border); }
+.branchMap { overflow: hidden; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--muted); }
+.mapFrame { display: block; width: 100%; height: 240px; border: 0; }
+.directionsLink { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 10px 14px; background: color-mix(in srgb, var(--primary) 8%, var(--card)); color: var(--primary); font-size: 12px; font-weight: 750; transition: background .2s; }
+.directionsLink svg { flex-shrink: 0; }
+.directionsLink svg:last-child { margin-inline-start: auto; }
+.directionsLink:hover { background: color-mix(in srgb, var(--primary) 15%, var(--card)); }
+.branchMap:focus-within { outline: 2px solid var(--primary); outline-offset: 3px; }
 .phoneLabel { color: var(--muted-foreground); font-size: 11px; }
 .phoneNumber { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 8px; font-size: 22px; font-weight: 800; }
 .phoneNumber svg { color: var(--primary); flex-shrink: 0; }

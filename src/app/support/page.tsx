@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUpLeft, ChevronLeft, Mail, MapPin, MessageCircle, Phone
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import JsonLd from "@/components/JsonLd";
+import BranchMap from "@/components/contact/BranchMap";
 import { pageMetadata, webpageSchema, breadcrumbSchema } from "@/lib/seo";
 import { getSiteContent } from "@/lib/site-content";
 import { normalizeBranchPhone, persianPhone } from "@/lib/contact-content";
@@ -69,6 +70,7 @@ export default async function ContactPage() {
                   <h3 id={`title-${branch.id}`}>{branch.city}</h3>
                   <address>{branch.address}</address>
                   <div className={styles.cardBottom}>
+                    <BranchMap branch={branch} />
                     <span className={styles.phoneLabel}>شماره تماس شعبه</span>
                     <a href={`tel:${normalizeBranchPhone(branch.phone)}`} className={styles.phoneNumber} aria-label={`تماس با ${branch.name} ${branch.city}: ${persianPhone(branch.phone)}`}><bdi dir="ltr">{persianPhone(branch.phone)}</bdi><Phone size={18} aria-hidden="true" /></a>
                     <a className={styles.callButton} href={`tel:${normalizeBranchPhone(branch.phone)}`}>تماس با شعبه<ArrowUpLeft size={18} aria-hidden="true" /></a>

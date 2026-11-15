@@ -1,0 +1,6 @@
+.map { position: relative; z-index: 0; isolation: isolate; width: 100%; height: 360px; border: 1px solid var(--border); border-radius: 12px; font-family: inherit; }
+.map[data-disabled="true"] { pointer-events: none; opacity: .65; }
+.map:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.marker { background: transparent; border: 0; filter: drop-shadow(0 2px 3px #0004); }
+.map :global(.leaflet-control-attribution) { max-width: 100%; font-size: 10px; }
+@media (max-width: 640px) { .map { height: 300px; } }

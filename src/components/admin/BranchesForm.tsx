@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpLeft, Plus, Store, Trash2 } from "lucide-react";
 import ActionForm from "@/components/admin/ActionForm";
+import BranchLocationPicker from "@/components/admin/BranchLocationPicker";
 import { Field } from "@/components/admin/AdminUI";
 import { saveSiteContent } from "@/app/admin/content-actions";
 import { persianPhone } from "@/lib/contact-content";
@@ -11,7 +12,7 @@ import type { StoreBranch } from "@/types/site-content";
 
 export default function BranchesForm({ branches }: { branches: StoreBranch[] }) {
   const [value, setValue] = useState(() => branches.map(branch => ({ ...branch, phone: persianPhone(branch.phone) })));
-  const update = (id: string, field: keyof StoreBranch, text: string) =>
+  const update = (id: string, field: Exclude<keyof StoreBranch, "location">, text: string) =>
     setValue(rows => rows.map(row => row.id === id ? { ...row, [field]: text } : row));
 
   return (
@@ -22,7 +23,7 @@ export default function BranchesForm({ branches }: { branches: StoreBranch[] }) 
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 id="branches-heading" className="flex items-center gap-2 text-lg font-bold"><Store className="size-5 text-primary" aria-hidden="true" />شعبه‌های فروشگاه</h2>
-            <p className="mt-2 text-sm leading-7 text-muted-foreground">نام، نشانی و تلفن هر شعبه در صفحه تماس با ما نمایش داده می‌شود. پس از ویرایش، تغییرات را ذخیره کنید.</p>
+            <p className="mt-2 text-sm leading-7 text-muted-foreground">نام، نشانی، تلفن و موقعیت نقشه هر شعبه در صفحه تماس با ما نمایش داده می‌شود. پس از ویرایش، «ذخیره اطلاعات شعبه‌ها» را بزنید تا تغییرات منتشر شود.</p>
           </div>
           <Link href="/support" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-primary">مشاهده صفحه تماس با ما<ArrowUpLeft className="size-4" aria-hidden="true" /></Link>
         </div>
@@ -37,6 +38,11 @@ export default function BranchesForm({ branches }: { branches: StoreBranch[] }) 
                 <Field label="شهر یا منطقه"><input required maxLength={80} value={branch.city} onChange={e => update(branch.id, "city", e.target.value)} /></Field>
                 <div className="sm:col-span-2"><Field label="نشانی کامل شعبه"><textarea required rows={2} maxLength={500} value={branch.address} onChange={e => update(branch.id, "address", e.target.value)} /></Field></div>
               </div>
+              <BranchLocationPicker
+                label={`${branch.name || "شعبه"} ${branch.city}`}
+                location={branch.location ?? null}
+                onChange={location => setValue(rows => rows.map(row => row.id === branch.id ? { ...row, location } : row))}
+              />
               <button type="button" aria-label={`حذف ${branch.name || `شعبه ${(index + 1).toLocaleString("fa-IR")}`}`} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-red-600 dark:text-red-400" onClick={() => setValue(rows => rows.filter(row => row.id !== branch.id))}><Trash2 className="size-4" aria-hidden="true" />حذف شعبه</button>
             </fieldset>
           ))}
