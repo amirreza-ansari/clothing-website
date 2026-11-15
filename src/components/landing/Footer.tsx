@@ -81,7 +81,7 @@ export default async function Footer() {
               </p>
             )}
             <Link href='/support' className='inline-block text-primary'>
-              پشتیبانی و پرسش‌های متداول
+              تماس با ما و نشانی شعبه‌ها
             </Link>
           </div>
         </div>

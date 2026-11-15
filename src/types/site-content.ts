@@ -21,7 +21,16 @@ export interface ArticleContent {
   published: boolean;
   sections: { title: string; text: string }[];
 }
+export interface StoreBranch {
+  id: string;
+  name: string;
+  province: string;
+  city: string;
+  address: string;
+  phone: string;
+}
 export interface SiteContent {
+  branches: StoreBranch[];
   blog?: BlogSettings;
   blogMigratedAt?: string;
   faqs: { question: string; answer: string }[];

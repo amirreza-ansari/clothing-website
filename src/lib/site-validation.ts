@@ -9,6 +9,7 @@ import {
 import { defaultSiteContent } from "@/lib/site-defaults";
 import { withAboutSection } from "@/lib/about-content";
 import { validateEnamadFilename, validateEnamadUrl } from "@/lib/enamad";
+import { normalizeBranchPhone } from "@/lib/contact-content";
 type Row = Record<string, unknown>;
 function object(value: unknown): Row {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -33,6 +34,23 @@ export function validateSiteSection(
   scope: string,
   value: unknown,
 ): Partial<SiteContent> {
+  if (scope === "branches") {
+    const branches = list(value, 20).map(v => {
+      const phone = normalizeBranchPhone(textField(v.phone, "تلفن شعبه", 40));
+      if (!/^\+?[0-9]{8,15}$/.test(phone))
+        throw new AdminInputError("تلفن شعبه باید شامل ۸ تا ۱۵ رقم باشد.");
+      return {
+        id: slugField(v.id),
+        name: textField(v.name, "نام شعبه", 80),
+        province: textField(v.province, "استان", 80),
+        city: textField(v.city, "شهر یا منطقه", 80),
+        address: textField(v.address, "نشانی شعبه", 500),
+        phone,
+      };
+    });
+    unique(branches.map(branch => branch.id));
+    return { branches };
+  }
   if (scope === "settings") {
     const v = object(value);
     const phone = textField(v.phone, "تلفن", 30, false);

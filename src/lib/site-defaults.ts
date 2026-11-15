@@ -4,7 +4,9 @@ import { articles } from "@/data/articles";
 import type { SiteContent } from "@/types/site-content";
 import { DEFAULT_IMAGE_OPTIMIZATION } from "@/lib/image-optimization-settings";
 import { defaultAboutPage, defaultAboutSection } from "@/lib/about-content";
+import { defaultBranches } from "@/lib/contact-content";
 export const defaultSiteContent: SiteContent = {
+  branches: defaultBranches.map(branch => ({ ...branch })),
   faqs: defaultSupportQuestions.map(([question, answer]) => ({
     question,
     answer,
@@ -105,7 +107,7 @@ export const defaultSiteContent: SiteContent = {
     { label: "پیشنهاد شگفت‌انگیز", href: "/deals" },
     { label: "برندها", href: "/brands" },
     { label: "وبلاگ", href: "/blog" },
-    { label: "پشتیبانی", href: "/support" },
+    { label: "تماس با ما", href: "/support" },
   ],
   articles: articles.map((article) => ({
     ...article,
