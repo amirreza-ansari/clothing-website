@@ -4,6 +4,7 @@ import SectionHeading from "./SectionHeading";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  ArrowLeft,
   Laptop,
   Monitor,
   Mouse,
@@ -87,22 +88,22 @@ export default function CategoryIcons({
               <Link
                 key={category._id}
                 href={`/category/${encodeURIComponent(category.slug)}`}
-                className="shop-category group"
+                className="shop-category"
               >
-                <div className="shop-category-art">
+                <div className="shop-category-art" aria-hidden="true">
                   {category.image ? (
                     <img
                       src={category.image}
-                      alt={category.name}
-                      className="size-full object-contain p-2 sm:p-3"
+                      alt=""
                       loading="lazy"
                     />
                   ) : (
                     <Icon className="size-7 text-primary sm:size-10" />
                   )}
                 </div>
-                <span className="text-sm font-semibold leading-6">
-                  {category.name}
+                <span className="shop-category-label">
+                  <span>{category.name}</span>
+                  <ArrowLeft size={15} aria-hidden="true" />
                 </span>
               </Link>
             );
@@ -120,8 +121,6 @@ export default function CategoryIcons({
             previousLabel="دسته‌بندی‌های قبلی"
             nextLabel="دسته‌بندی‌های بعدی"
             controls={railId}
-            // Center on the 96px image: 8px rail + 8px card padding + 48px.
-            centerClassName="top-16"
           />
         )}
       </div>

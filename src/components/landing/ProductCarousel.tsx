@@ -55,7 +55,7 @@ export default function ProductCarousel({
             className="flex snap-x snap-mandatory gap-2 sm:gap-4 overflow-x-auto overscroll-x-contain py-1 sm:py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {products.map((product) => (
-              <div key={product._id} className="w-[min(76vw,17rem)] shrink-0 snap-start sm:w-64 lg:w-[calc((100%-3rem)/4)]">
+              <div key={product._id} className="w-[min(72vw,16rem)] shrink-0 snap-start sm:w-60 lg:w-[min(17rem,calc((100%-3rem)/4))]">
                 <ProductCard product={product} />
               </div>
             ))}

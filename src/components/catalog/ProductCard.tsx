@@ -63,13 +63,13 @@ export default function ProductCard({
         />
 
         <Link href={productPath(product.slug)} className="block">
-          <div className="relative m-2 mb-0 aspect-[4/3] overflow-hidden rounded-xl bg-white sm:aspect-[4/3]">
+          <div className="relative m-2 mb-0 aspect-[3/2] overflow-hidden rounded-xl bg-white">
             <ProductImage src={product.images[0]} alt={product.name} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 30vw" />
           </div>
         </Link>
       </div>
 
-      <div className="flex flex-1 flex-col px-2.5 pt-2 pb-2 sm:px-4 sm:pt-3">
+      <div className="flex flex-1 flex-col px-2.5 py-2 sm:px-3">
         <div className="mb-1 flex min-h-5 items-center justify-between gap-2">
           <span className="truncate text-[10px] font-bold text-muted-foreground sm:text-xs" dir="ltr">
             {product.brand}
@@ -107,7 +107,7 @@ export default function ProductCard({
         </div>
 
 
-        <div className="mt-auto pt-2.5">
+        <div className="mt-auto pt-2">
           <div className="border-t border-border/70 pt-2 text-left">
             <div className="min-h-4 text-[10px] text-muted-foreground sm:text-xs">
               {hasDiscount && <span className="line-through">{formatToman(product.price)}</span>}

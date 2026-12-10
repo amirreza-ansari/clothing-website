@@ -31,7 +31,7 @@ export default function AmazingDeals({ title = "پیشنهادهای شگفت‌
 
       <div tabIndex={0} aria-label="فهرست افقی پیشنهادهای شگفت‌انگیز" className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4 ">
         {products.map((product) => (
-          <div key={product._id} className="w-[min(76vw,17rem)] shrink-0 snap-start sm:w-60 lg:w-[calc((100%-3rem)/4)]"><ProductCard product={product} /></div>
+          <div key={product._id} className="w-[min(72vw,16rem)] shrink-0 snap-start sm:w-56 lg:w-[min(16rem,calc((100%-3rem)/4))]"><ProductCard product={product} /></div>
         ))}
       </div>
 
