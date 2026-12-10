@@ -1,3 +1,4 @@
+import { campaignImage } from "@/lib/campaign-image";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
@@ -8,9 +9,10 @@ export default function PromoBanners({
 }: {
   banners: BannerContent[];
 }) {
+  if (!banners.length) return null;
   return (
-    <section dir="rtl" className="my-6 sm:my-10">
-      <div className="grid grid-cols-2 gap-2 sm:gap-4">
+    <section dir="rtl" aria-label="مجموعه‌های فروشگاه" className="shop-promos">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
         {banners.map((banner, idx) => (
           <Link
             key={idx}
@@ -19,8 +21,8 @@ export default function PromoBanners({
           >
             {banner.image && (
               <Image
-                src={banner.image}
-                unoptimized
+                src={campaignImage(banner.image)}
+                unoptimized={!banner.image.startsWith("/")}
                 alt=""
                 fill
                 sizes="(max-width: 1280px) 50vw, 616px"

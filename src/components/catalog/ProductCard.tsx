@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import ProductImage from "@/components/catalog/ProductImage";
-import { Check, ShoppingCart, Star, ShieldCheck } from "lucide-react";
+import { Check, ShoppingCart, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import FavoriteButton from "@/components/favorites/FavoriteButton";
@@ -25,6 +25,10 @@ export default function ProductCard({
 }: ProductCardProps) {
   const [added, setAdded] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
+  const hydrated = useCartStore(state => state.hasHydrated);
+  const inCart = useCartStore(state => state.items.find(item => item.productId === product._id)?.quantity ?? 0);
+  const atLimit = inCart >= product.stock && product.stock > 0;
+  const buttonText = !hydrated ? "آماده‌سازی سبد…" : added ? "به سبد اضافه شد" : product.stock <= 0 ? "ناموجود" : atLimit ? "سقف موجودی در سبد" : "افزودن به سبد خرید";
   const hasDiscount = product.discountPercent > 0 && product.finalPrice < product.price;
   const specBadges = getProductSpecBadges(product.specs);
 
@@ -41,7 +45,7 @@ export default function ProductCard({
   };
 
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border/80 sm:rounded-2xl bg-card shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 motion-safe:hover:-translate-y-1">
+    <article className="shop-product group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border/80 sm:rounded-2xl bg-card shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 motion-safe:hover:-translate-y-1">
       <div className="relative">
         {hasDiscount ? (
           <div className="absolute right-2 top-2 z-10">
@@ -59,7 +63,7 @@ export default function ProductCard({
         />
 
         <Link href={productPath(product.slug)} className="block">
-          <div className="relative m-2 mb-0 aspect-[16/11] overflow-hidden rounded-xl bg-white sm:aspect-[16/9]">
+          <div className="relative m-2 mb-0 aspect-[4/3] overflow-hidden rounded-xl bg-white sm:aspect-[4/3]">
             <ProductImage src={product.images[0]} alt={product.name} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 30vw" />
           </div>
         </Link>
@@ -78,7 +82,7 @@ export default function ProductCard({
         </div>
 
         <Link href={productPath(product.slug)} className="block">
-          <h3 className="line-clamp-2 min-h-10 text-xs font-bold leading-5 text-foreground transition-colors group-hover:text-primary sm:text-sm sm:leading-5">
+          <h3 className="line-clamp-2 min-h-12 text-sm font-bold leading-6 text-foreground transition-colors group-hover:text-primary sm:text-base sm:leading-6">
             {product.name}
           </h3>
         </Link>
@@ -87,7 +91,7 @@ export default function ProductCard({
           {specBadges.slice(0, 2).map((badge) => (
             <span
               key={badge}
-              className="min-w-0 truncate rounded-md bg-muted px-1.5 py-1 text-[9px] font-medium text-muted-foreground sm:text-[10px]"
+              className="min-w-0 truncate rounded-md bg-muted px-1.5 py-1 text-xs font-medium text-muted-foreground sm:text-xs"
               dir="ltr"
             >
               {badge}
@@ -101,7 +105,7 @@ export default function ProductCard({
           </span>
           {product.rating > 0 && <span className="flex shrink-0 items-center gap-1 font-bold"><Star className="size-3 fill-amber-400 text-amber-400" />{formatNumber(product.rating)}</span>}
         </div>
-        {product.warranty && <p className="mt-1.5 hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex"><ShieldCheck className="size-3.5 shrink-0" /><span className="truncate">{product.warranty}</span></p>}
+
 
         <div className="mt-auto pt-2.5">
           <div className="border-t border-border/70 pt-2 text-left">
@@ -109,7 +113,7 @@ export default function ProductCard({
               {hasDiscount && <span className="line-through">{formatToman(product.price)}</span>}
             </div>
             <div className="flex flex-wrap items-baseline justify-end gap-1">
-              <span className="text-sm font-black tracking-tight text-foreground sm:text-lg">{formatNumber(product.finalPrice)}</span>{" "}
+              <span className="text-sm font-black tracking-tight text-foreground sm:text-xl">{formatNumber(product.finalPrice)}</span>{" "}
               <span className="text-[10px] text-muted-foreground sm:text-xs">تومان</span>
             </div>
           </div>
@@ -118,17 +122,16 @@ export default function ProductCard({
 
       <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3">
         <Button
-          variant="accent"
+          variant="default"
           size="sm"
-          className="h-11 w-full gap-1 px-1.5 text-[11px] sm:h-10 sm:gap-2 sm:px-3 sm:text-xs"
+          className="h-11 w-full gap-1 px-1.5 text-xs sm:h-11 sm:gap-2 sm:px-3 sm:text-xs"
           onClick={handleAddToCart}
-          disabled={product.stock <= 0}
+          disabled={!hydrated || product.stock <= 0 || atLimit}
           aria-live="polite"
-          aria-label={product.stock <= 0 ? "ناموجود" : added ? "به سبد اضافه شد" : "افزودن به سبد خرید"}
+          aria-label={buttonText}
         >
           {added ? <Check className="size-4" /> : <ShoppingCart className="size-4" />}
-          <span className="sm:hidden">{product.stock <= 0 ? "ناموجود" : added ? "اضافه شد" : "افزودن به سبد"}</span>
-          <span className="hidden sm:inline">{product.stock <= 0 ? "ناموجود" : added ? "به سبد اضافه شد" : "افزودن به سبد خرید"}</span>
+          <span>{buttonText}</span>
         </Button>
       </div>
     </article>

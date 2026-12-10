@@ -1,5 +1,6 @@
 import { availableStockExpression } from "@/lib/payment-lifecycle";
 import "server-only";
+import { soldProductIds } from "./sales";
 import type { QueryFilter, Types } from "mongoose";
 import { connectDB } from "@/lib/db";
 
@@ -284,11 +285,14 @@ export async function listProducts(searchParams: URLSearchParams) {
   const productQuery = buildProductQuery(filters);
   const priceMatch = buildPriceMatch(filters);
   const skip = (filters.page - 1) * filters.limit;
-  const sort = SORT_STAGES[filters.sort];
+  const ranks = filters.section === "bestsellers" ? await soldProductIds() : null;
+  const salesOrder = ranks && filters.sort === "popular";
+  const sort: Record<string, 1 | -1> = salesOrder ? { salesRank: 1 } : SORT_STAGES[filters.sort];
 
   const settings = categorySlug ? (await CategoryModel.findOne({ slug: categorySlug }).select("filterSettings").lean())?.filterSettings : undefined;
   // Keep options stable while narrowing results, including when a selection has no matches.
-  const scopeQuery = buildProductQuery({ ...filters, brands: [], cpu: [], ram: [], gpu: [], screenSizes: [], colors: [], properties: [], inStock: null });
+  const baseScope = buildProductQuery({ ...filters, brands: [], cpu: [], ram: [], gpu: [], screenSizes: [], colors: [], properties: [], inStock: null });
+  const scopeQuery = ranks ? { $and: [baseScope, { _id: { $in: ranks } }] } : baseScope;
   const propertyStage = filters.properties.length ? [{ $addFields: { catalogSpecs: CATALOG_SPEC_EXPRESSION } }] : [];
   const [products, countResult, filterMeta] = await Promise.all([
     ProductModel.aggregate<ProductDocument>([
@@ -297,6 +301,7 @@ export async function listProducts(searchParams: URLSearchParams) {
       { $match: productQuery },
       { $addFields: { finalPrice: FINAL_PRICE_EXPRESSION } },
       { $match: priceMatch },
+      ...(salesOrder ? [{ $addFields: { salesRank: { $indexOfArray: [ranks, "$_id"] } } }] : []),
       { $sort: sort },
       { $skip: skip },
       { $limit: filters.limit },

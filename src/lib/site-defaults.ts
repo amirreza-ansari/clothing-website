@@ -24,8 +24,8 @@ export const defaultSiteContent: SiteContent = {
     {
       id: "laptops",
       badge: "انتخاب حرفه‌ای",
-      title: "جدیدترین لپ‌تاپ‌های ۲۰۲۶",
-      subtitle: "عملکرد بی‌نظیر و طراحی حرفه‌ای برای کار و خلاقیت",
+      title: "لپ‌تاپ بعدی‌ات را اینجا پیدا کن",
+      subtitle: "از کلاس تا استودیو؛ مدل‌ها را بر اساس نیاز، مشخصات و بودجه‌ات مقایسه کن.",
       cta: "مشاهده محصولات",
       href: "/products",
       image: "/images/hero/laptop-2026.png",
@@ -34,9 +34,9 @@ export const defaultSiteContent: SiteContent = {
       id: "gaming",
       badge: "گیمینگ",
       title: "لپ‌تاپ‌های گیمینگ",
-      subtitle: "قدرت واقعی را تجربه کنید؛ بهترین تجهیزات گیمینگ",
+      subtitle: "نمایشگر، گرافیک و حافظهٔ مدل‌های گیمینگ را کنار هم بررسی کن.",
       cta: "مشاهده محصولات",
-      href: "/products",
+      href: "/products?category=laptop-gaming",
       image: "/images/hero/gaming-laptop1.png",
     },
     {
@@ -56,7 +56,7 @@ export const defaultSiteContent: SiteContent = {
       title: "لپ‌تاپ‌های گیمینگ",
       subtitle: "قدرت واقعی را تجربه کنید",
       cta: "مشاهده محصولات",
-      href: "/products",
+      href: "/products?category=laptop-gaming",
       image: "/images/promo/gaming.png",
     },
     {
@@ -72,7 +72,7 @@ export const defaultSiteContent: SiteContent = {
   sections: [
     { id: "hero", title: "بنر اصلی", visible: true, limit: 10 },
     { id: "categories", title: "دسته‌بندی محصولات", visible: true, limit: 10 },
-    { id: "popular", title: "محبوب‌ترین لپ‌تاپ‌ها", visible: true, limit: 10 },
+    { id: "popular", title: "محصولات منتخب لپ ایران", visible: true, limit: 10 },
     { id: "promos", title: "بنرهای تبلیغاتی", visible: true, limit: 10 },
     { id: "deals", title: "پیشنهادهای شگفت‌انگیز", visible: true, limit: 4 },
     {

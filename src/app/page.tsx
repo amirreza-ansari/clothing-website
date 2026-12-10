@@ -1,4 +1,9 @@
-import Link from "next/link";
+import { HomeJournal, HomeFaq, HomeReviews } from "@/components/landing/HomeJournal";
+import FinderEntry from "@/components/landing/FinderEntry";
+import RecentlyViewed from "@/components/landing/RecentlyViewed";
+import { stockedBrands } from "@/lib/catalog/home";
+import { Suspense } from "react";
+import type { Product } from "@/types/product";
 import { HOME_TITLE, pageMetadata, organizationSchema, websiteSchema, webpageSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import { getBrands, getBrandCategories } from "@/lib/brands";
@@ -22,26 +27,35 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ title: HOME_TITLE, description: c.description, path: "/" });
 }
 export default async function HomePage() {
-  const [content, brands, brandCategories, categoryTree] = await Promise.all([getSiteContent(), getBrands(), getBrandCategories(), getCategoryTree()]);
+  const [content, brands, brandCategories, categoryTree, stockBrands] = await Promise.all([getSiteContent(), getBrands(), getBrandCategories(), getCategoryTree(), stockedBrands()]);
   const productSections = new Map(await Promise.all(content.sections
     .filter(section => section.visible && ["popular", "bestsellers", "deals"].includes(section.id))
     .map(async section => [section.id, await featuredProducts(section.id, section.limit)] as const)));
+  const reserved = new Set<string>();
+  const shelves = new Map<string, Product[]>();
+  for (const key of ["deals", "bestsellers", "popular"]) {
+    const rows = (productSections.get(key) ?? []).filter(item => !reserved.has(item._id) && (key !== "deals" || item.finalPrice < item.price));
+    rows.forEach(item => reserved.add(item._id));
+    shelves.set(key, rows);
+  }
+  const hasHero = content.sections.some(section => section.id === "hero" && section.visible) && content.hero.length > 0;
   return (
     <div className="min-h-screen bg-background">
       <JsonLd data={{ "@context": "https://schema.org", "@graph": [
         websiteSchema(), organizationSchema(content), webpageSchema("/", HOME_TITLE, content.description),
       ] }} />
-      <Navbar />
-      <main className="mx-auto max-w-7xl px-3 py-3 sm:px-4 sm:py-6">
-        <header className="mb-5 px-1"><h1 className="text-lg font-bold sm:text-2xl">لپ ایران؛ فروشگاه لپ‌تاپ، سخت‌افزار و لوازم جانبی</h1><p className="mt-2 text-sm leading-7 text-muted-foreground">{content.description}</p></header>
+      <Navbar categories={categoryTree} />
+      <main className="shop-shell shop-home">
+        {!hasHero && <h1>لپ ایران؛ فروشگاه لپ‌تاپ و تجهیزات دیجیتال</h1>}
         {content.sections
           .filter((s) => s.visible)
           .map((section) => {
             switch (section.id) {
               case "about":
-                return <AboutPreview key={section.id} content={content} title={section.title} />;
+                return <div key={section.id}><FinderEntry/><AboutPreview content={content} title={section.title} /></div>;
               case "hero":
-                return <HeroCarousel key={section.id} slides={content.hero} />;
+                return !hasHero ? null : <div key={section.id} className="shop-opening"><HeroCarousel slides={content.hero}/>
+                  {content.sections.some(row => row.id === "trust" && row.visible) && <TrustBadges badges={content.trust}/>}</div>;
               case "categories":
                 return <CategoryIcons key={section.id} title={section.title} initialCategories={categoryTree} />;
               case "popular":
@@ -51,7 +65,7 @@ export default async function HomePage() {
                     key={section.id}
                     title={section.title}
                     section={section.id}
-                    products={productSections.get(section.id) ?? []}
+                    products={shelves.get(section.id) ?? []}
                   />
                 );
               case "promos":
@@ -63,32 +77,29 @@ export default async function HomePage() {
                   <AmazingDeals
                     key={section.id}
                     title={section.title}
-                    products={productSections.get(section.id) ?? []}
+                    products={shelves.get(section.id) ?? []}
                   />
                 );
               case "brands":
                 return (
                   <BrandGrid
                     key={section.id}
-                    brands={brands.filter((b) => b.active && b.showOnHome)}
+                    brands={brands.filter((b) => b.active && b.showOnHome && stockBrands.has(b.name.trim().toLowerCase()))}
                     categories={brandCategories}
                     title={section.title}
                   />
                 );
               case "trust":
-                return <TrustBadges key={section.id} badges={content.trust} />;
+                return hasHero ? null : <TrustBadges key={section.id} badges={content.trust} />;
               default:
                 return null;
             }
           })}
-        <section className="my-8 rounded-2xl border border-border p-5">
-          <h2 className="text-lg font-bold">خرید از دسته‌بندی‌های لپ ایران</h2>
-          <nav aria-label="دسته‌بندی‌های فروشگاه" className="mt-4 flex flex-wrap gap-3">
-            {brandCategories.filter(c => c.slug).map(c => <Link key={c.id} href={`/category/${encodeURIComponent(c.slug!)}`} className="rounded-lg bg-muted px-3 py-2 text-sm text-primary">{c.name}</Link>)}
-            <Link href="/products" className="rounded-lg bg-muted px-3 py-2 text-sm text-primary">همه محصولات</Link>
-            <Link href="/blog" className="rounded-lg bg-muted px-3 py-2 text-sm text-primary">مجله و راهنمای خرید</Link>
-          </nav>
-        </section>
+        {!content.sections.some(section => section.id === "about" && section.visible) && <FinderEntry/>}
+        <Suspense fallback={null}><HomeReviews/></Suspense>
+        <Suspense fallback={null}><HomeJournal/></Suspense>
+        <RecentlyViewed/>
+        <HomeFaq faqs={content.faqs}/>
       </main>
       <Footer />
     </div>

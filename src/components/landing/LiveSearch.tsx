@@ -12,7 +12,14 @@ import { formatToman } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/product";
 
-export default function LiveSearch({ autoFocus = false }: { autoFocus?: boolean }) {
+import type { CategoryTree } from "@/types/category";
+
+function categoryMatches(rows: CategoryTree[], query: string): CategoryTree[] {
+  const normalize = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/[\s‌-]+/g, "");
+  return rows.flatMap(row => [...(normalize(row.name + " " + row.slug).includes(normalize(query)) ? [row] : []), ...categoryMatches(row.children ?? [], query)]);
+}
+
+export default function LiveSearch({ autoFocus = false, categories }: { autoFocus?: boolean; categories?: CategoryTree[] }) {
   const router = useRouter();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -27,6 +34,7 @@ export default function LiveSearch({ autoFocus = false }: { autoFocus?: boolean 
   const expanded = open && query.length > 0;
   const current = result?.key === key ? result : null;
   const products = current?.products ?? [];
+  const groups = expanded && categories ? categoryMatches(categories, query).slice(0, 3) : [];
   const allResults = `/products?q=${encodeURIComponent(query)}`;
 
   useEffect(() => {
@@ -103,12 +111,13 @@ export default function LiveSearch({ autoFocus = false }: { autoFocus?: boolean 
                   className={cn("flex items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-muted", active === index && "bg-muted")}>
                   <span className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-border bg-white"><ProductImage src={product.images[0]} alt="" sizes="64px" /></span>
                   <span className="min-w-0 flex-1"><span className="block line-clamp-2 text-sm font-semibold leading-6">{product.name}</span>
-                    <span className="mt-1 block text-xs text-muted-foreground">{product.stock > 0 ? formatToman(product.finalPrice) : "ناموجود"}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground"><bdi>{product.brand}</bdi> · {product.stock > 0 ? formatToman(product.finalPrice) : "ناموجود"}</span>
                   </span><ArrowLeft className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </Link>
               </li>
             ))}
           </ul>
+          {!!groups.length && <nav aria-label="دسته‌های مرتبط" className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2 text-xs"><span>دسته‌ها:</span>{groups.map(row => <Link className="rounded-md bg-muted px-2 py-2 font-semibold" key={row._id} href={`/category/${encodeURIComponent(row.slug)}`}>{row.name}</Link>)}</nav>}
           <Link href={allResults} onClick={() => setOpen(false)} className="flex items-center justify-between gap-2 border-t border-border bg-primary/5 px-4 py-3.5 text-xs font-bold text-primary">
             <span className="truncate">همه نتایج برای «{query}»</span><ArrowLeft className="size-4 shrink-0" />
           </Link>

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, ScanLine, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { campaignImage } from "@/lib/campaign-image";
 import Image from "next/image";
 import Link from "next/link";
 import { formatNumber } from "@/lib/format";
@@ -11,7 +11,7 @@ import type { BannerContent } from "@/types/site-content";
 export default function HeroCarousel({ slides }: { slides: BannerContent[] }) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [hovered, setHovered] = useState(false);
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(true);
   const [focused, setFocused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -44,7 +44,7 @@ export default function HeroCarousel({ slides }: { slides: BannerContent[] }) {
       dir="rtl"
       aria-roledescription="carousel"
       aria-label="بنرهای فروشگاه"
-      className="group relative isolate overflow-hidden rounded-xl bg-neutral-950 sm:rounded-2xl"
+      className="shop-hero relative isolate overflow-hidden"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
@@ -66,7 +66,7 @@ export default function HeroCarousel({ slides }: { slides: BannerContent[] }) {
         }
       }}
     >
-      <div className="relative h-[clamp(200px,52vw,300px)] sm:aspect-[5/2] sm:h-auto lg:aspect-[3/1]">
+      <div className="shop-stage relative">
         {slides.map((slide, index) => {
           const active = index === activeIndex;
           return (
@@ -81,34 +81,32 @@ export default function HeroCarousel({ slides }: { slides: BannerContent[] }) {
             >
               {slide.image && (
                 <Image
-                  src={slide.image}
+                  src={campaignImage(slide.image)}
                   alt=""
                   fill
                   preload={index === 0}
                   sizes="(max-width: 1280px) 100vw, 1248px"
-                  className="object-cover object-left"
-                  unoptimized
+                  className="shop-hero-image"
+                  unoptimized={!slide.image.startsWith("/")}
                 />
               )}
-              <div className="absolute inset-0 bg-gradient-to-l from-black/85 via-black/35 to-transparent" />
-              <div className="relative z-10 flex h-full items-center pb-8 sm:pb-10">
-                <div className="w-[62%] px-4 text-right text-white sm:w-3/5 sm:px-10 lg:px-16">
-                  {slide.badge && <span className="mb-2 inline-flex rounded-full border border-white/20 bg-black/20 px-2 py-0.5 text-[10px] font-medium sm:mb-3 sm:px-3 sm:py-1 sm:text-xs">{slide.badge}</span>}
-                  <h2 className="line-clamp-2 text-balance text-base font-extrabold leading-snug drop-shadow sm:line-clamp-none sm:text-3xl lg:text-4xl">{slide.title}</h2>
-                  <p className="mt-1.5 line-clamp-1 text-[11px] leading-5 sm:line-clamp-2 text-white/85 sm:mt-3 sm:text-sm sm:leading-6 lg:text-base">{slide.subtitle}</p>
-                  <Button asChild className="mt-3 h-11 gap-1 rounded-lg px-3 text-xs font-semibold sm:mt-5 sm:gap-2 sm:rounded-xl sm:px-6 sm:text-sm">
-                    <Link href={slide.href} tabIndex={active ? 0 : -1}>
-                      {slide.cta}<ChevronLeft className="size-3.5 sm:size-4" />
-                    </Link>
-                  </Button>
+              <div className="shop-hero-scrim" />
+              <div className="shop-hero-copy">
+                <span className="shop-hero-label"><ScanLine size={16} /> ویترین لپ ایران {slide.badge && <> <i /> {slide.badge}</>}</span>
+                {active ? <h1>{slide.title}</h1> : <h2>{slide.title}</h2>}
+                <p>{slide.subtitle}</p>
+                <div className="shop-hero-actions">
+                  <Link href={slide.href} tabIndex={active ? 0 : -1}>{slide.cta}<ArrowLeft size={17} /></Link>
+                  <Link href="/laptop-finder" tabIndex={active ? 0 : -1}>لپ‌تاپ مناسب من</Link>
                 </div>
               </div>
             </div>
           );
         })}
 
-        {slides.length > 1 && <div className="absolute inset-x-3 bottom-0 z-20 flex items-center justify-between sm:inset-x-8 sm:bottom-2 lg:inset-x-14">
+        {slides.length > 1 && <div className="shop-hero-controls absolute z-20 flex items-center justify-between">
           <div className="flex items-center" aria-label="انتخاب اسلاید">
+            <span className="shop-slide-number">{formatNumber(activeIndex + 1).padStart(2, "۰")} / {formatNumber(slides.length).padStart(2, "۰")}</span>
             {slides.map((slide, index) => (
               <button
                 key={slide.id}
@@ -124,8 +122,8 @@ export default function HeroCarousel({ slides }: { slides: BannerContent[] }) {
           </div>
           <div className="flex items-center text-white">
             {!reducedMotion && <button type="button" onClick={() => setPaused((value) => !value)} aria-label={paused ? "پخش خودکار اسلایدها" : "توقف پخش خودکار"} className="flex size-11 items-center justify-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white">{paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}</button>}
-            <button type="button" onClick={() => { prevSlide(); setPaused(true); }} aria-label="اسلاید قبلی" className="hidden size-11 items-center justify-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white sm:flex"><ChevronRight className="size-5" /></button>
-            <button type="button" onClick={() => { nextSlide(); setPaused(true); }} aria-label="اسلاید بعدی" className="hidden size-11 items-center justify-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white sm:flex"><ChevronLeft className="size-5" /></button>
+            <button type="button" onClick={() => { prevSlide(); setPaused(true); }} aria-label="اسلاید قبلی" className="flex size-11 items-center justify-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white "><ChevronRight className="size-5" /></button>
+            <button type="button" onClick={() => { nextSlide(); setPaused(true); }} aria-label="اسلاید بعدی" className="flex size-11 items-center justify-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white "><ChevronLeft className="size-5" /></button>
           </div>
         </div>}
       </div>

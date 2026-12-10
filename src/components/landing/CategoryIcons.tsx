@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Admin-managed storage URLs and upload previews use native images. */
 "use client";
+import SectionHeading from "./SectionHeading";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -68,18 +69,17 @@ export default function CategoryIcons({
         : "smooth",
     });
   }
+  if (!categories.length) return null;
   return (
-    <section className="my-6 sm:my-10" aria-label={title}>
-      <div className="mb-3 sm:mb-5">
-        <h2 className="text-base font-extrabold sm:text-2xl">{title}</h2>
-      </div>
+    <section className="shop-categories" aria-label={title}>
+      <SectionHeading title={title} label="مسیرهای خرید" href="/products" action="همه محصولات" />
       <div className="relative">
         <div
           id={railId}
           ref={rail}
           tabIndex={0}
           aria-label="فهرست افقی دسته‌بندی‌ها"
-          className={`flex snap-x snap-mandatory gap-2 overscroll-x-contain py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6 ${isScrollable ? "overflow-x-auto" : "overflow-x-hidden"}`}
+          className={`flex snap-x snap-mandatory gap-3 overscroll-x-contain py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4 ${isScrollable ? "overflow-x-auto" : "overflow-x-hidden"}`}
         >
           {categories.map((category) => {
             const Icon = icons[category.icon ?? ""] ?? Laptop;
@@ -87,9 +87,9 @@ export default function CategoryIcons({
               <Link
                 key={category._id}
                 href={`/category/${encodeURIComponent(category.slug)}`}
-                className={`group flex shrink-0 snap-start flex-col items-center gap-2 rounded-xl p-1 text-center sm:gap-3 sm:p-2 ${isScrollable ? "w-[76px] sm:w-32" : "min-w-[76px] flex-1 sm:min-w-28"}`}
+                className="shop-category group"
               >
-                <div className="relative flex size-16 items-center justify-center overflow-hidden rounded-2xl sm:size-24 sm:rounded-3xl border border-border/70 bg-card shadow-card transition-transform group-hover:-translate-y-1 group-hover:border-primary/40">
+                <div className="shop-category-art">
                   {category.image ? (
                     <img
                       src={category.image}
@@ -101,7 +101,7 @@ export default function CategoryIcons({
                     <Icon className="size-7 text-primary sm:size-10" />
                   )}
                 </div>
-                <span className="text-[11px] font-medium leading-5 sm:text-sm sm:font-bold sm:leading-6">
+                <span className="text-sm font-semibold leading-6">
                   {category.name}
                 </span>
               </Link>

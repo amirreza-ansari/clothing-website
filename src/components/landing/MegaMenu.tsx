@@ -80,6 +80,7 @@ const iconMap: Record<string, LucideIcon> = {
 };
 
 interface MegaMenuProps {
+  initialCategories?: Category[];
   navigation: { label: string; href: string }[];
   onMobileNavigate: () => void;
   storeName: string;
@@ -88,6 +89,7 @@ interface MegaMenuProps {
 
 export default function MegaMenu({
   navigation,
+  initialCategories,
   onMobileNavigate,
   storeName,
   user = null,
@@ -95,6 +97,7 @@ export default function MegaMenu({
   const { data, loading, error, retry } = useResource(
     "/api/categories/tree",
     isCategories,
+    initialCategories,
   );
   // showOnHome only controls CategoryIcons below the homepage carousel.
   const categories = data ?? [];

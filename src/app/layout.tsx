@@ -5,6 +5,7 @@ import { ThemeInitScript } from "@/components/theme-init-script";
 import CartStoreHydrator from "@/components/cart/CartStoreHydrator";
 import ChatWidget from "@/components/chat/ChatWidget";
 import "./globals.css";
+import "./storefront.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {

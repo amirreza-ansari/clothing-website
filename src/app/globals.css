@@ -11,19 +11,19 @@
 :root {
   color-scheme: light;
   --font-vazirmatn: "Vazirmatn", system-ui, sans-serif;
-  --background: #f8fafc;
-  --foreground: #14243b;
+  --background: #f7f9fc;
+  --foreground: #17243a;
   --card: #ffffff;
-  --card-foreground: #14243b;
-  --primary: #0066ff;
+  --card-foreground: #17243a;
+  --primary: #0866f5;
   --primary-foreground: #ffffff;
-  --accent: #ff6b00;
+  --accent: #f07816;
   --accent-foreground: #ffffff;
   --accent-action: #c94f00;
   --accent-action-hover: #ae4200;
   --muted: #edf3fb;
   --muted-foreground: #52647b;
-  --border: #dce5f0;
+  --border: #e8edf4;
   --input: #8495aa;
   --ring: #0055d4;
   --destructive: #b42318;
@@ -37,9 +37,9 @@
   --foreground: #f1f5f9;
   --card: #191d23;
   --card-foreground: #f1f5f9;
-  --primary: #0066ff;
+  --primary: #0866f5;
   --primary-foreground: #ffffff;
-  --accent: #ff6b00;
+  --accent: #f07816;
   --accent-foreground: #ffffff;
   --accent-action: #c94f00;
   --accent-action-hover: #ae4200;
@@ -81,7 +81,7 @@
 @layer base {
   * { border-color: var(--border); }
   body { background: var(--background); color: var(--foreground); font-family: var(--font-vazirmatn), sans-serif; }
-  ::selection { background: #c9dfff; color: #14243b; }
+  ::selection { background: #c9dfff; color: #17243a; }
 }
 
 /* Shared, transform-only loading motion; no artificial delay before showing data. */

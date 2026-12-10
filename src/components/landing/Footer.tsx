@@ -15,7 +15,7 @@ export default async function Footer() {
     // Admin-supplied images can use any validated HTTPS host.
     // eslint-disable-next-line @next/next/no-img-element
     <img src={footer.logoImage} alt={content.storeName} className="max-h-20 max-w-full object-contain" />
-  ) : <BrandLogo name={content.storeName} />;
+  ) : <BrandLogo name={content.storeName} inverse />;
   const trustImage = (
     // eNAMAD requires a direct image request with the site's origin.
     // eslint-disable-next-line @next/next/no-img-element
@@ -28,7 +28,7 @@ export default async function Footer() {
     />
   );
   return (
-    <footer className="relative mt-8 border-t sm:mt-12 border-border/70 bg-card before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-l before:from-transparent before:via-primary/40 before:to-transparent">
+    <footer className="shop-footer">
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-7 sm:gap-8 sm:py-12 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1.3fr_auto]">
         <div className="min-w-0">
           {footer.logoHref ? (

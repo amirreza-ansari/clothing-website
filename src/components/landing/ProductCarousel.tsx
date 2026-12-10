@@ -1,10 +1,10 @@
 "use client";
 
-import { useId, useRef } from "react";
-import { ChevronLeft } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import SectionHeading from "./SectionHeading";
 import ProductCard from "@/components/catalog/ProductCard";
 import type { Product } from "@/types/product";
-import Link from "next/link";
+
 import CarouselArrows from "@/components/landing/CarouselArrows";
 
 interface ProductCarouselProps {
@@ -20,6 +20,14 @@ export default function ProductCarousel({
 }: ProductCarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const railId = useId();
+  const [overflow, setOverflow] = useState(false);
+  useEffect(() => {
+    const rail = scrollRef.current;
+    if (!rail) return;
+    const observer = new ResizeObserver(() => setOverflow(rail.scrollWidth > rail.clientWidth + 1));
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [products.length]);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollRef.current) {
@@ -33,20 +41,11 @@ export default function ProductCarousel({
     }
   };
 
+  if (!products.length) return null;
   return (
     <section className="my-6 sm:my-10" aria-label={title}>
-      <div className="mb-3 flex items-center justify-between gap-3 sm:mb-4">
-        <h2 className="text-base font-extrabold sm:text-2xl">{title}</h2>
-        <Link href={`/products?section=${section}`} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline sm:text-sm">
-          مشاهده همه<ChevronLeft className="size-3.5" />
-        </Link>
-      </div>
+      <SectionHeading title={title} label={section === "bestsellers" ? "انتخاب خریداران" : "از کاتالوگ فروشگاه"} href={`/products?section=${section}`} />
 
-      {products.length === 0 ? (
-        <p className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground">
-          هنوز محصولی در این بخش موجود نیست.
-        </p>
-      ) : (
         <div className="relative">
           <div
             id={railId}
@@ -56,20 +55,19 @@ export default function ProductCarousel({
             className="flex snap-x snap-mandatory gap-2 sm:gap-4 overflow-x-auto overscroll-x-contain py-1 sm:py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {products.map((product) => (
-              <div key={product._id} className="w-[clamp(148px,43vw,180px)] shrink-0 snap-start sm:w-60">
+              <div key={product._id} className="w-[min(76vw,17rem)] shrink-0 snap-start sm:w-64 lg:w-[calc((100%-3rem)/4)]">
                 <ProductCard product={product} />
               </div>
             ))}
           </div>
-          <CarouselArrows
+          {overflow && <CarouselArrows
             onPrevious={() => scroll("right")}
             onNext={() => scroll("left")}
             previousLabel="محصول قبلی"
             nextLabel="محصول بعدی"
             controls={railId}
-          />
+          />}
         </div>
-      )}
 
     </section>
   );

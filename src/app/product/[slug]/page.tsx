@@ -1,3 +1,4 @@
+import { RememberView } from "@/components/landing/RecentlyViewed";
 import { decodePageSegment } from "@/lib/seo";
 import { cache } from "react";
 import { legacyProductGuides } from "@/lib/product-redirects";
@@ -96,6 +97,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   return (
     <div className="min-h-screen bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <JsonLd data={productSchema(product, reviewCount, reviewRating)} />
+      <RememberView id={product._id} />
       <JsonLd data={breadcrumbSchema(product.breadcrumbs, productPath(product.slug))} />
       <Navbar />
 

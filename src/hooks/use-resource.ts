@@ -7,12 +7,13 @@ type Resource<T> =
   | { key: string; status: "success"; data: T; error: null }
   | { key: string; status: "error"; data: null; error: string };
 
-export function useResource<T>(url: string, validate: (value: unknown) => value is T) {
+export function useResource<T>(url: string, validate: (value: unknown) => value is T, initial?: T) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Resource<T> | null>(null);
   const key = `${url}:${attempt}`;
 
   useEffect(() => {
+    if (initial !== undefined) return;
     const controller = new AbortController();
     void fetchJson(url, validate, controller.signal).then(
       (data) => {
@@ -23,14 +24,14 @@ export function useResource<T>(url: string, validate: (value: unknown) => value 
       },
     );
     return () => controller.abort();
-  }, [url, key, validate]);
+  }, [url, key, validate, initial]);
 
   // A changed URL immediately becomes pending; an old response can never replace it.
   const current = result?.key === key ? result : null;
   return {
-    data: current?.data ?? null,
+    data: initial ?? current?.data ?? null,
     error: current?.error ?? null,
-    loading: current === null,
+    loading: initial === undefined && current === null,
     retry: () => setAttempt((value) => value + 1),
   };
 }
