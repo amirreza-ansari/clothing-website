@@ -88,11 +88,20 @@
 .studio-results article{display:flex;gap:1rem;padding:1rem 0;border-top:1px solid var(--border)}.studio-photo{position:relative;width:clamp(5rem,15vw,9rem);height:7rem;flex:none}
 .studio-results h3{font-weight:750}.studio-results p{font-size:.83rem;color:var(--muted-foreground);margin-block:.35rem}.studio-results p svg{display:inline;color:#087350}.studio-results strong{display:block}
 .studio-check{display:flex;align-items:center;gap:.6rem;min-height:44px}.studio-check input{accent-color:var(--shop-blue)}
+.studio-budget{max-width:22rem}.studio-budget input{padding:.7rem;border:1px solid var(--input);border-radius:9px;background:var(--background);text-align:start}
+.studio-priority{margin-block:1.5rem}.studio-priority legend,.studio-recovery h3{font-weight:750;margin-block-end:.6rem}
+.studio-advanced{padding-block:.75rem;border-block:1px solid var(--border);margin-block:1rem}.studio-advanced summary{cursor:pointer;font-weight:650}
+.studio-summary{font-size:.85rem;color:var(--muted-foreground)}.studio-recovery,.studio-shortlist{margin-block:1rem;padding:1rem;border-radius:10px;background:var(--muted)}
+.studio-recovery p{margin-block:.5rem;line-height:1.8}.studio-results article>div{min-width:0;overflow-wrap:anywhere}.studio-results .studio-reason{color:var(--foreground);line-height:1.9}
+.studio-card-actions,.studio-shortlist{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}.studio-card-actions{margin-block-start:.6rem}
+.studio-card-actions button{padding:.4rem .65rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem;min-height:44px}
+.studio button:disabled{opacity:.55;cursor:default}.studio-shortlist{justify-content:space-between;font-size:.9rem}
 .studio-table{overflow-x:auto}.studio-table table{width:100%;border-collapse:collapse;font-size:.87rem}.studio-table :is(th,td){padding:.8rem .65rem;border:1px solid var(--border);min-width:8rem;text-align:start}
 .studio-table tr[data-different=true]{background:color-mix(in srgb,var(--shop-blue) 5%,var(--card))}
 .studio-table thead a{color:var(--primary);text-decoration:underline}
 :is(.shop-shell,.shop-masthead,.shop-footer) :is(a,button,summary,select,input,[tabindex="0"]):focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 @media(max-width:767px){
+  .studio-results article{gap:.65rem}.studio-photo{width:4.5rem;height:5rem}
   .shop-heading{align-items:center}.shop-benefits{padding:.95rem}.shop-category{flex:0 0 7.75rem}
   .shop-finder-entry{gap:1rem;flex-wrap:wrap}.finder-mark{width:3rem;height:3rem}.finder-actions{margin:0;flex-wrap:wrap}
   .shop-faq{grid-template-columns:1fr;gap:.75rem}.shop-hero-image{width:100%!important;object-position:12% 43%}

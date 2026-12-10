@@ -21,9 +21,9 @@ export async function availableLaptops(): Promise<Laptop[]> {
   if (!ids.length) return [];
   await ensureFreshDynamicProductPrices();
   const rows = await ProductModel.find({ categoryId: { $in: ids }, $expr: { $gt: [availableStockExpression, 0] } })
-    .select("name slug brand price discountPercent pricing.roundingZeros images specs warranty").sort({ name: 1 }).lean();
+    .select("name slug brand colors price discountPercent pricing.roundingZeros images specs warranty").sort({ name: 1 }).lean();
   return rows.map(row => {
-    const { slug, name, brand, images, finalPrice, specs, warranty } = serializeProduct(row as unknown as Record<string, unknown>);
-    return { slug, name, brand, image: images[0] ?? "", finalPrice, specs, warranty };
+    const { slug, name, brand, colors, images, finalPrice, specs, warranty } = serializeProduct(row as unknown as Record<string, unknown>);
+    return { slug, name, brand, colors, image: images[0] ?? "", finalPrice, specs, warranty };
   }).filter(item => item.finalPrice > 0);
 }
