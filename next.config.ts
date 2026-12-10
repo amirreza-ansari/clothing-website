@@ -9,6 +9,7 @@ if (process.env.LIARA_ENDPOINT && process.env.LIARA_BUCKET_NAME) {
   );
 }
 const nextConfig: NextConfig = {
+  experimental: { agentUpgrade: "security" },
   output: "standalone",
   // Resolve metadata before the response for every visitor; catalog data is shared
   // within the request, so this also avoids stale robots tags after navigation.
