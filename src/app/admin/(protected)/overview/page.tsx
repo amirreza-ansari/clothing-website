@@ -1,401 +1,51 @@
-import { getAdminNow } from "@/lib/admin-query";
 import Link from "next/link";
-import { connectDB } from "@/lib/db";
-import { ProductModel } from "@/models/Product";
-import { OrderModel } from "@/models/Order";
-import { UserModel } from "@/models/User";
-import { ReviewModel } from "@/models/Review";
-import { PageHeading, Badge, EmptyState } from "@/components/admin/AdminUI";
-import { formatToman } from "@/lib/format";
-import {
-  Wallet,
-  ShoppingBag,
-  Package,
-  Users,
-  ArrowUpLeft,
-  Plus,
-  ArrowLeft,
-  Layers3,
-  PanelsTopLeft,
-  CircleAlert,
-  Sparkles,
-} from "lucide-react";
+import { Activity, ArrowLeft, ArrowUpLeft, Boxes, CircleHelp, ClipboardList, ExternalLink, Layers3, MessageSquare, Package, Pencil, Plus, ShoppingBag, Store, TicketPercent, Users, Wallet, Zap } from "lucide-react";
+import { overview } from "@/lib/admin-overview";
+import { getAdminNow } from "@/lib/admin-query";
+import { change, faDate, stockLimit } from "@/lib/overview-metrics";
+import { formatNumber, formatToman } from "@/lib/format";
+import SalesChart from "@/components/admin/overview/SalesChart";
+import OrderStatusChart from "@/components/admin/overview/OrderStatusChart";
+import RecentOrders from "@/components/admin/overview/RecentOrders";
+import TopProducts from "@/components/admin/overview/TopProducts";
+import StoreIllustration from "@/components/admin/overview/StoreIllustration";
+import { Delta, Empty, pathFor, Thumbnail } from "@/components/admin/overview/ReportUI";
+import "./overview.css";
+
+const sum = (numbers: number[]) => numbers.reduce((total, value) => total + value, 0);
+const shortcuts = [
+  { href: "/admin/products/new", title: "افزودن محصول", icon: Plus }, { href: "/admin/products", title: "مدیریت محصولات", icon: Package },
+  { href: "/admin/categories", title: "دسته‌بندی‌ها", icon: Layers3 }, { href: "/admin/orders", title: "سفارش‌ها", icon: ShoppingBag },
+  { href: "/admin/users", title: "مشتریان", icon: Users }, { href: "/admin/reviews", title: "دیدگاه‌ها", icon: MessageSquare },
+  { href: "/admin/coupons", title: "تخفیف‌ها", icon: TicketPercent }, { href: "/admin/content", title: "ویرایش ویترین", icon: Store },
+];
+
 export default async function OverviewPage() {
-  await connectDB();
-  const now = await getAdminNow();
-  const firstDay = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Tehran",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(now.getTime() - 29 * 86400000));
-  const since = new Date(`${firstDay}T00:00:00+03:30`);
-  const [
-    products,
-    customers,
-    orderCount,
-    sales,
-    recent,
-    lowStock,
-    pendingReviews,
-    pendingOrders,
-    daily,
-    topProducts,
-  ] = await Promise.all([
-    ProductModel.countDocuments(),
-    UserModel.countDocuments(),
-    OrderModel.countDocuments(),
-    OrderModel.aggregate<{ total: number; count: number }>([
-      { $match: { paymentStatus: "paid", createdAt: { $gte: since } } },
-      {
-        $group: {
-          _id: null,
-          total: { $sum: "$totalAmount" },
-          count: { $sum: 1 },
-        },
-      },
-    ]),
-    OrderModel.find().sort({ createdAt: -1 }).limit(5).lean(),
-    ProductModel.find({
-      $expr: {
-        $lte: [
-          { $subtract: ["$stock", { $ifNull: ["$reservedStock", 0] }] },
-          3,
-        ],
-      },
-    })
-      .select("name stock reservedStock")
-      .sort({ stock: 1 })
-      .limit(5)
-      .lean(),
-    ReviewModel.countDocuments({ isApproved: false, isRejected: { $ne: true }, isDeleted: { $ne: true } }),
-    OrderModel.countDocuments({ paymentStatus: "paid", status: "processing" }),
-    OrderModel.aggregate<{ _id: string; total: number }>([
-      { $match: { paymentStatus: "paid", createdAt: { $gte: since } } },
-      {
-        $group: {
-          _id: {
-            $dateToString: {
-              format: "%Y-%m-%d",
-              date: "$createdAt",
-              timezone: "Asia/Tehran",
-            },
-          },
-          total: { $sum: "$totalAmount" },
-        },
-      },
-      { $sort: { _id: 1 } },
-    ]),
-    OrderModel.aggregate<{
-      _id: string;
-      name: string;
-      quantity: number;
-      total: number;
-    }>([
-      { $match: { paymentStatus: "paid", createdAt: { $gte: since } } },
-      { $unwind: "$items" },
-      {
-        $group: {
-          _id: "$items.productId",
-          name: { $first: "$items.name" },
-          quantity: { $sum: "$items.qty" },
-          total: { $sum: { $multiply: ["$items.price", "$items.qty"] } },
-        },
-      },
-      { $sort: { quantity: -1 } },
-      { $limit: 4 },
-    ]),
-  ]);
-  const buckets = Array.from({ length: 30 }, (_, i) => {
-    const date = new Date(now.getTime() - (29 - i) * 86400000);
-    const key = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Tehran",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(date);
-    return { date, total: daily.find((d) => d._id === key)?.total ?? 0 };
-  });
-  const max = Math.max(1, ...buckets.map((b) => b.total));
+  const data = await overview(await getAdminNow());
+  const { sales, today, trends } = data;
+  const daily = sales.map(point => point.sales);
   const stats = [
-    {
-      label: "فروش ۳۰ روز گذشته",
-      value: formatToman(sales[0]?.total ?? 0),
-      detail: `${(sales[0]?.count ?? 0).toLocaleString("fa-IR")} سفارش پرداخت‌شده`,
-      icon: Wallet,
-      color: "text-primary bg-primary/10",
-    },
-    {
-      label: "سفارش‌های فروشگاه",
-      value: orderCount.toLocaleString("fa-IR"),
-      detail: `${pendingOrders.toLocaleString("fa-IR")} سفارش آماده پردازش`,
-      icon: ShoppingBag,
-      color: "text-orange-600 bg-orange-500/10",
-    },
-    {
-      label: "محصولات",
-      value: products.toLocaleString("fa-IR"),
-      detail: "در کاتالوگ فروشگاه",
-      icon: Package,
-      color: "text-violet-600 bg-violet-500/10",
-    },
-    {
-      label: "مشتریان",
-      value: customers.toLocaleString("fa-IR"),
-      detail: "حساب ثبت‌شده",
-      icon: Users,
-      color: "text-emerald-600 bg-emerald-500/10",
-    },
+    { label: "فروش ۳۰ روز گذشته", value: sum(daily), unit: "تومان", detail: formatNumber(sum(sales.map(row => row.paid))) + " سفارش پرداخت‌شده", trend: daily, previous: sum(sales.map(point => point.previous)), icon: Wallet, color: "blue", help: "مبلغ نهایی سفارش‌های پرداخت‌شده، بر اساس تاریخ ثبت سفارش به وقت تهران." },
+    { label: "تعداد سفارش‌ها", value: data.orders.total, detail: formatNumber(data.awaiting) + " سفارش آماده پردازش", trend: trends[0].slice(30), previous: sum(trends[0].slice(0, 30)), icon: ShoppingBag, color: "purple", help: "تعداد کل سفارش‌ها؛ روند و درصد تغییر برای سفارش‌های جدید در دو دوره ۳۰ روزه است." },
+    { label: "محصولات فروشگاه", value: data.products, detail: formatNumber(sum(trends[1].slice(30))) + " محصول جدید در ۳۰ روز", trend: trends[1].slice(30), previous: sum(trends[1].slice(0, 30)), icon: Package, color: "amber", help: "تعداد محصولات فعلی کاتالوگ؛ روند و مقایسه بر اساس تاریخ ایجاد همین محصولات است." },
+    { label: "تعداد مشتریان", value: data.customers, detail: formatNumber(sum(trends[2].slice(30))) + " ثبت‌نام در ۳۰ روز", trend: trends[2].slice(30), previous: sum(trends[2].slice(0, 30)), icon: Users, color: "green", help: "تعداد حساب‌های مشتری؛ روند و درصد تغییر مربوط به ثبت‌نام مشتریان فعلی در دو دوره ۳۰ روزه است." },
   ];
-  return (
-    <>
-      <PageHeading
-        title="سلام، به مرکز مدیریت خوش آمدید"
-        description={new Intl.DateTimeFormat("fa-IR", {
-          dateStyle: "full",
-        }).format(new Date())}
-        action={
-          <Link href="/admin/products/new" className="admin-button">
-            <Plus className="size-4" />
-            محصول جدید
-          </Link>
-        }
-      />
-      <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-l from-[#0757da] via-[#0965e9] to-[#3185ff] p-6 text-white sm:p-8">
-        <div className="absolute -left-10 -top-20 size-72 rounded-full border-[40px] border-white/5" />
-        <div className="absolute left-32 top-20 size-48 rounded-full border-[30px] border-white/5" />
-        <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div>
-            <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px]">
-              <Sparkles className="size-3" />
-              همه چیز برای یک فروشگاه بهتر
-            </span>
-            <h2 className="text-xl font-extrabold sm:text-2xl xl:text-xl 2xl:text-2xl">
-              نبض فروشگاه، در دستان شما
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-blue-100">
-              محصول تازه اضافه کنید، ویترین را به‌روز نگه دارید و سفارش‌های
-              مشتریان را به مقصد برسانید.
-            </p>
-          </div>
-          <Link
-            href="/admin/content"
-            className="flex shrink-0 items-center justify-center gap-3 rounded-xl bg-white px-5 py-3 text-sm font-bold text-blue-700"
-          >
-            ویرایش ویترین
-            <ArrowUpLeft className="size-4" />
-          </Link>
-        </div>
-      </section>
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map(({ label, value, detail, icon: Icon, color }) => (
-          <div key={label} className="admin-panel">
-            <div className="mb-5 flex items-center justify-between">
-              <p className="text-xs font-medium text-muted-foreground">
-                {label}
-              </p>
-              <span className={`rounded-xl p-2.5 ${color}`}>
-                <Icon className="size-5" />
-              </span>
-            </div>
-            <p className="text-xl font-extrabold sm:text-2xl xl:text-xl 2xl:text-2xl">
-              {value}
-            </p>
-            <p className="mt-3 text-[11px] text-muted-foreground">{detail}</p>
-          </div>
-        ))}
-      </div>
-      <div className="mb-6 grid gap-5 xl:grid-cols-[1.7fr_1fr]">
-        <section data-mentor="overview-sales" className="admin-panel min-w-0">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="font-bold">روند فروش</h2>
-              <p className="mt-2 text-xs text-muted-foreground">
-                مبلغ سفارش‌های پرداخت‌شده · ۳۰ روز گذشته
-              </p>
-            </div>
-            <Badge>تومان</Badge>
-          </div>
-          <div
-            className="mt-7 flex h-44 items-end gap-1.5 border-b border-border pb-1"
-            aria-label="نمودار فروش روزانه"
-          >
-            {buckets.map((b, i) => (
-              <div
-                key={i}
-                className="group relative flex h-full min-w-0 flex-1 items-end"
-              >
-                <div
-                  className={`w-full rounded-t-md ${b.total ? "bg-primary/80 hover:bg-primary" : "bg-muted"}`}
-                  style={{ height: `${Math.max(2, (b.total / max) * 100)}%` }}
-                  title={`${b.date.toLocaleDateString("fa-IR")}: ${formatToman(b.total)}`}
-                />
-                <span className="sr-only">
-                  {b.date.toLocaleDateString("fa-IR")}: {formatToman(b.total)}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 flex justify-between text-[10px] text-muted-foreground">
-            <span>{buckets[0].date.toLocaleDateString("fa-IR")}</span>
-            <span>امروز</span>
-          </div>
-          {!sales.length && (
-            <p className="mt-4 text-center text-xs text-muted-foreground">
-              پس از اولین پرداخت موفق، نمودار فروش شما شکل می‌گیرد.
-            </p>
-          )}
-        </section>
-        <section className="admin-panel">
-          <h2 className="mb-5 font-bold">دسترسی سریع</h2>
-          <div className="space-y-3">
-            {[
-              {
-                href: "/admin/categories",
-                title: "دسته‌بندی‌های فروشگاه",
-                text: "تصویر، ترتیب و زیرمجموعه‌ها",
-                icon: Layers3,
-              },
-              {
-                href: "/admin/orders?status=processing",
-                title: "سفارش‌های آماده پردازش",
-                text: `${pendingOrders.toLocaleString("fa-IR")} سفارش پرداخت‌شده`,
-                icon: ShoppingBag,
-              },
-              {
-                href: "/admin/reviews?status=pending",
-                title: "دیدگاه‌های در انتظار تأیید",
-                text: `${pendingReviews.toLocaleString("fa-IR")} دیدگاه`,
-                icon: PanelsTopLeft,
-              },
-            ].map(({ href, title, text, icon: Icon }) => (
-              <Link
-                key={href}
-                data-mentor={href.startsWith("/admin/reviews") ? "overview-reviews" : undefined}
-                href={href}
-                className="flex items-center gap-3 rounded-2xl border border-border/70 p-3 transition-colors hover:bg-muted"
-              >
-                <span className="rounded-xl bg-primary/5 p-3 text-primary">
-                  <Icon className="size-5" />
-                </span>
-                <div className="flex-1">
-                  <p className="text-xs font-bold">{title}</p>
-                  <p className="mt-2 text-[11px] text-muted-foreground">
-                    {text}
-                  </p>
-                </div>
-                <ArrowLeft className="size-4 text-muted-foreground" />
-              </Link>
-            ))}
-          </div>
-        </section>
-      </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[1.7fr_1fr]">
-        <section data-mentor="overview-orders" className="admin-panel">
-          <div className="mb-5 flex justify-between">
-            <h2 className="font-bold">آخرین سفارش‌ها</h2>
-            <Link href="/admin/orders" className="text-xs text-primary">
-              مشاهده همه ←
-            </Link>
-          </div>
-          {!recent.length ? (
-            <EmptyState text="هنوز سفارشی ثبت نشده است." />
-          ) : (
-            <div className="divide-y divide-border">
-              {recent.map((order) => (
-                <Link
-                  href={`/admin/orders?q=${order._id}`}
-                  key={String(order._id)}
-                  className="flex flex-wrap items-center justify-between gap-3 py-4"
-                >
-                  <div>
-                    <p className="text-sm font-bold">
-                      {order.address.receiverName}
-                    </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      {new Date(order.createdAt).toLocaleDateString("fa-IR")}
-                    </p>
-                  </div>
-                  <Badge
-                    tone={order.paymentStatus === "paid" ? "green" : "orange"}
-                  >
-                    {order.paymentStatus === "paid"
-                      ? "پرداخت‌شده"
-                      : order.paymentStatus === "failed"
-                        ? "ناموفق"
-                        : "در انتظار پرداخت"}
-                  </Badge>
-                  <p className="text-xs font-bold">
-                    {formatToman(order.totalAmount)}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          )}
-          <h3 className="mb-3 mt-6 border-t border-border pt-5 text-sm font-bold">
-            پرفروش‌های ۳۰ روز گذشته
-          </h3>
-          {topProducts.length ? (
-            topProducts.map((p, i) => (
-              <div key={p._id} className="flex items-start gap-3 py-3">
-                <span className="rounded-lg bg-muted px-2 py-1 text-xs">
-                  {(i + 1).toLocaleString("fa-IR")}
-                </span>
-                <p className="flex-1 text-xs leading-6">{p.name}</p>
-                <span className="text-xs text-primary">
-                  {p.quantity.toLocaleString("fa-IR")} عدد
-                </span>
-              </div>
-            ))
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              هنوز فروش ثبت‌شده‌ای در این بازه وجود ندارد.
-            </p>
-          )}
-        </section>
-        <section data-mentor="overview-stock" className="admin-panel">
-          <h2 className="flex items-center gap-2 font-bold">
-            <CircleAlert className="size-5 text-orange-500" />
-            نیاز به توجه
-          </h2>
-          <p className="mb-5 mt-2 text-xs text-muted-foreground">
-            موجودی قابل فروش، ۳ عدد یا کمتر
-          </p>
-          {lowStock.length ? (
-            lowStock.map((p) => (
-              <Link
-                key={String(p._id)}
-                href={`/admin/products/${p._id}`}
-                className="mb-3 block rounded-xl bg-background p-3"
-              >
-                <p className="text-xs font-medium leading-7">{p.name}</p>
-                <div className="mt-2 flex justify-between">
-                  <Badge tone="orange">
-                    {Math.max(
-                      0,
-                      p.stock - (p.reservedStock ?? 0),
-                    ).toLocaleString("fa-IR")}{" "}
-                    عدد
-                  </Badge>
-                  <span className="text-[11px] text-primary">
-                    ویرایش موجودی ←
-                  </span>
-                </div>
-              </Link>
-            ))
-          ) : (
-            <p className="py-8 text-center text-xs text-muted-foreground">
-              محصولی با موجودی کم وجود ندارد.
-            </p>
-          )}
-          <Link
-            href="/admin/products?status=low"
-            className="mt-3 block text-center text-xs text-primary"
-          >
-            بررسی موجودی محصولات
-          </Link>
-        </section>
-      </div>
-    </>
-  );
+  return <div className="overview">
+    <div className="ov-heading"><div><div className="ov-eyebrow"><span/> مرکز مدیریت فروشگاه</div><h1>نمای کلی داشبورد</h1></div>
+      <div className="ov-actions"><Link className="ov-button secondary" href="/" target="_blank"><ExternalLink/>مشاهده فروشگاه</Link><Link className="ov-button primary" href="/admin/products/new"><Plus/>افزودن محصول جدید</Link></div></div>
+    <section className="ov-hero"><StoreIllustration/><div className="ov-brief"><p className="ov-hero-label"><Activity size={14}/> گزارش امروز<span/> <time dateTime={today}>{faDate(today, { dateStyle: "full" })}</time></p>
+      <h2>سلام، به مرکز مدیریت لب ایران خوش آمدید</h2><div className="ov-hero-facts"><div><small>فروش امروز</small><strong>{formatToman(sales.at(-1)!.sales)}</strong></div><div><small>سفارش‌های امروز</small><strong>{formatNumber(trends[0].at(-1)!)} سفارش</strong></div></div></div></section>
+    <div className="ov-kpis">{stats.map(({ label, value, unit, detail, trend, previous, icon: Icon, color, help }) => <section key={label} className={"ov-panel ov-kpi " + color}>
+      <div className="ov-kpi-head"><span className="ov-icon"><Icon size={18}/></span><h2>{label}</h2><span className="ov-info" tabIndex={0} aria-label={help}><CircleHelp size={14}/><span role="tooltip">{help}</span></span></div>
+      <div className="ov-kpi-value">{formatNumber(value)} {unit && <small>{unit}</small>}</div>
+      <div className="ov-spark"><Delta value={change(sum(trend), previous)} label="نسبت به ۳۰ روز قبل"/><svg viewBox="0 -2 92 29" preserveAspectRatio="none" role="img" aria-label={label + "؛ روند روزانه ۳۰ روز گذشته"}><path d={pathFor(trend, 92, 24, Math.max(1, ...trend))} fill="none" stroke="currentColor" strokeWidth="1.7" vectorEffect="non-scaling-stroke"/></svg></div><p>{detail}</p>
+    </section>)}</div>
+    <div className="ov-split"><SalesChart initial={sales} today={today}/><OrderStatusChart counts={data.counts}/></div>
+    <div className="ov-split"><TopProducts rankings={data.rankings}/><section className="ov-panel"><div className="ov-card-head"><div><h2><Zap/>دسترسی سریع</h2><p>ابزارهای روزمره مدیریت فروشگاه</p></div></div><div className="ov-shortcuts">{shortcuts.map(({ href, title, icon: Icon }) => <Link key={href} href={href}><Icon size={17}/>{title}<ArrowUpLeft size={12}/></Link>)}</div></section></div>
+    <RecentOrders initial={data.orders}/>
+    <section className="ov-panel" data-mentor="overview-stock"><div className="ov-card-head"><div><h2><Boxes/>هشدارهای موجودی</h2><p>پنج اولویت تأمین، پس از کسر تعداد رزروشده</p></div><Link className="ov-link" href="/admin/products">همه محصولات <ArrowLeft size={15}/></Link></div>
+      {data.stock.length ? <ul className="ov-stock">{data.stock.map(row => <li key={String(row._id)}><Thumbnail image={row.image} name={row.name}/><strong>{row.name}</strong><div className="ov-level" style={{ "--tone": !row.available ? "#8793A3" : row.available === 1 ? "#F04452" : "#F59E0B" } as React.CSSProperties}><span className="ov-badge">{!row.available ? "ناموجود" : row.available === 1 ? "بحرانی" : "موجودی کم"}</span><span>{formatNumber(row.available)} عدد · حد هشدار {formatNumber(stockLimit)}</span><div className="ov-track"><i style={{ width: row.available / (stockLimit + 1) * 100 + "%" }}/></div></div><Link href={`/admin/products/${row._id}`} className="ov-link"><Pencil size={14}/>ویرایش موجودی</Link></li>)}</ul> : <Empty>موجودی قابل فروش همه محصولات بالاتر از حد هشدار است یا هنوز محصولی ثبت نشده است.</Empty>}
+      <Link className="ov-link ov-stock-all" href="/admin/products?status=low">بررسی موجودی محصولات <ArrowLeft size={14}/></Link></section>
+    <section className="ov-panel ov-follow"><h2><ClipboardList/>نیاز به پیگیری</h2><Link href="/admin/orders?status=processing">{formatNumber(data.awaiting)} سفارش پرداخت‌شده در انتظار پردازش <ArrowLeft size={14}/></Link><Link data-mentor="overview-reviews" href="/admin/reviews?status=pending">{formatNumber(data.reviews)} دیدگاه در انتظار تأیید <ArrowLeft size={14}/></Link></section>
+  </div>;
 }

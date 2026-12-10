@@ -24,6 +24,8 @@ import {
   LogOut,
   ChevronLeft,
   Bell,
+  PanelRightClose,
+  PanelRightOpen,
   MessageCircle,
 } from "lucide-react";
 import { adminLogout } from "@/app/admin/actions";
@@ -63,6 +65,8 @@ export default function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const onOverview = pathname === "/admin/overview";
   const [notifications, setNotifications] = useState(initialNotifications);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
@@ -104,6 +108,7 @@ export default function AdminShell({
     <div className="flex min-h-full flex-col p-4">
       <Link
         href="/admin/overview"
+        aria-label={onOverview && compact ? "مرکز مدیریت فروشگاه" : undefined}
         onClick={() => setOpen(false)}
         className="mb-6 flex shrink-0 items-center gap-3 px-2"
       >
@@ -116,6 +121,8 @@ export default function AdminShell({
         {links.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
+            title={onOverview && compact ? label : undefined}
+            aria-label={onOverview && compact ? label : undefined}
             href={href}
             onClick={() => setOpen(false)}
             aria-current={pathname.startsWith(href) ? "page" : undefined}
@@ -140,7 +147,7 @@ export default function AdminShell({
           </Link>
         </div>
         <form action={adminLogout}>
-          <button className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm text-muted-foreground hover:bg-muted">
+          <button aria-label="خروج از مدیریت" title="خروج از مدیریت" className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm text-muted-foreground hover:bg-muted">
             <LogOut className="size-4" />
             خروج از مدیریت
           </button>
@@ -149,7 +156,7 @@ export default function AdminShell({
     </div>
   );
   return (
-    <MentorProvider><div className="admin-workspace min-h-screen bg-background" dir="rtl">
+    <MentorProvider><div className="admin-workspace min-h-screen bg-background" data-overview={onOverview || undefined} data-compact={onOverview && compact || undefined} dir="rtl">
       <a
         href="#admin-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:z-[100] focus:bg-card focus:p-3"
@@ -163,6 +170,7 @@ export default function AdminShell({
         <header className="sticky top-0 z-30 border-b border-border/70 bg-card/90 backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-[1500px] sm:h-20 items-center justify-between gap-3 px-4 sm:px-8">
             <div className="flex items-center gap-3">
+              {onOverview && <button type="button" aria-label={compact ? "گسترش منوی کناری" : "جمع کردن منوی کناری"} aria-expanded={!compact} onClick={() => setCompact(!compact)} className="hidden size-10 items-center justify-center rounded-xl border border-border hover:bg-muted lg:flex">{compact ? <PanelRightOpen size={18}/> : <PanelRightClose size={18}/>}</button>}
               <Dialog.Root open={open} onOpenChange={setOpen}>
                 <Dialog.Trigger
                   aria-label="باز کردن منوی مدیریت"
