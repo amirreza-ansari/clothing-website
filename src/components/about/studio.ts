@@ -24,7 +24,7 @@ function reflections() {
   return texture;
 }
 
-export function createStudio(context: WebGL2RenderingContext, image: HTMLImageElement) {
+export function createStudio(context: WebGL2RenderingContext, image: HTMLImageElement, fixedCamera = false) {
   const renderer = new THREE.WebGLRenderer({ canvas: context.canvas, context, alpha: true, antialias: true });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 30);
@@ -61,6 +61,10 @@ export function createStudio(context: WebGL2RenderingContext, image: HTMLImageEl
   function resize(width: number, height: number, pixelRatio: number) {
     renderer.setSize(Math.round(width * pixelRatio), Math.round(height * pixelRatio), false);
     camera.aspect = width / height;
+    if (fixedCamera) {
+      camera.zoom = 1.23;
+      camera.updateProjectionMatrix();
+    }
   }
 
   function render(view = openingView, horizontal = 0, vertical = 0) {
@@ -75,6 +79,11 @@ export function createStudio(context: WebGL2RenderingContext, image: HTMLImageEl
     rim.intensity = view.rim;
     sweep.position.set(view.sweep, 0.15, 1.4);
     sweep.intensity = view.beam;
+    if (!fixedCamera) frameModel(view.scale);
+    renderer.render(scene, camera);
+  }
+
+  function frameModel(scale: number) {
     rig.updateMatrixWorld();
     camera.zoom = 1;
     camera.updateProjectionMatrix();
@@ -89,11 +98,10 @@ export function createStudio(context: WebGL2RenderingContext, image: HTMLImageEl
     }
     bounds.getCenter(center);
     bounds.getSize(projected);
-    camera.zoom = 2 * view.scale / Math.max(projected.x, projected.y);
+    camera.zoom = 2 * scale / Math.max(projected.x, projected.y);
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8] = center.x * camera.zoom;
     camera.projectionMatrix.elements[9] = center.y * camera.zoom;
-    renderer.render(scene, camera);
   }
 
   function dispose() {

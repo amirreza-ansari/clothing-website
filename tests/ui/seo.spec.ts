@@ -205,6 +205,64 @@ test.describe("Persian SEO with an isolated catalog", () => {
     }
   });
 
+  test("Mobile About rotates only on horizontal drags and keeps the chosen angle", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    try {
+      const page = await context.newPage();
+      await page.goto("/about");
+      const laptop = page.getByRole("slider", { name: "زاویه چرخش لپ‌تاپ" });
+      const stage = page.locator("[data-about-stage]");
+      await expect(page.getByText("برای چرخاندن، به چپ یا راست بکشید")).toBeVisible();
+      await expect(stage.locator("[data-opening]")).toHaveCount(0);
+      const opening = (await page.locator('[data-chapter="opening"]').boundingBox())!;
+      const visual = (await stage.boundingBox())!;
+      expect(visual.y).toBeGreaterThanOrEqual(opening.y + opening.height);
+      expect(visual.y + visual.height).toBeLessThanOrEqual((await page.locator("#our-story").boundingBox())!.y);
+
+      const client = await context.newCDPSession(page);
+      async function swipe(horizontal: number, vertical: number) {
+        const box = (await laptop.boundingBox())!;
+        const start = { x: box.x + box.width * (0.5 - horizontal / 2), y: box.y + box.height * (0.5 - vertical / 2) };
+        await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+        await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [
+          { x: start.x + box.width * horizontal, y: start.y + box.height * vertical },
+        ] });
+        await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      }
+
+      const angle = async () => Number(await laptop.getAttribute("aria-valuenow"));
+      const initial = await angle();
+      const front = await laptop.screenshot();
+      await swipe(0.5, 0);
+      await expect.poll(angle).toBe((initial + 180) % 360);
+      expect(await laptop.screenshot()).not.toEqual(front);
+      await swipe(0.5, 0);
+      await expect.poll(angle).toBe(initial);
+      await swipe(-0.25, 0);
+      const chosen = (initial + 270) % 360;
+      await expect.poll(angle).toBe(chosen);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      const scrolled = page.evaluate(() => new Promise<void>(resolve => {
+        document.addEventListener("scrollend", () => resolve(), { once: true });
+      }));
+      await swipe(0, -0.45);
+      await scrolled;
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40);
+      await page.locator("#our-values").evaluate(section => section.scrollIntoView());
+      await expect(stage).not.toBeInViewport();
+      await page.setViewportSize({ width: 844, height: 390 });
+      await stage.evaluate(element => element.scrollIntoView());
+      await expect(laptop).toBeInViewport({ ratio: 0.98 });
+      await expect(laptop).toHaveAttribute("aria-valuenow", String(chosen));
+      await laptop.press("ArrowRight");
+      await expect.poll(angle).toBe((chosen + 15) % 360);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(stage.locator("canvas")).toHaveCount(0);
+      await expect(stage.locator("img")).toHaveCSS("opacity", "1");
+      await expect(page.getByText("برای چرخاندن، به چپ یا راست بکشید")).toBeHidden();
+    } finally { await context.close(); }
+  });
+
   test("Mobile About releases the scene on navigation and keeps the homepage static", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/about");

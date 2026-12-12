@@ -1,11 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import { Rotate3d } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { choreograph, openLaptop } from "./choreography";
 import { revealCopy } from "./reveals";
+import { enableRotation } from "./rotation";
 import { openingView } from "./view";
 import styles from "./about.module.css";
 
@@ -21,7 +23,7 @@ function animateStage(stage: HTMLElement, compact: boolean, playIntro: boolean) 
   let studio: Studio | undefined;
   let visible = false;
   let pending = 0;
-  let opening = playIntro;
+  let opening = !compact && playIntro;
 
   function requestDraw() {
     if (!pending && studio && visible && !document.hidden) pending = requestAnimationFrame(draw);
@@ -37,23 +39,30 @@ function animateStage(stage: HTMLElement, compact: boolean, playIntro: boolean) 
     }
   }
 
-  choreograph(stage, frame, aura, view, compact, requestDraw);
-  const intro = opening ? openLaptop(firstView, compact, requestDraw).pause() : null;
-  function finish() {
-    opening = false;
-    delete frame.dataset.opening;
-    intro?.pause();
-    requestDraw();
+  if (!compact) {
+    choreograph(stage, frame, aura, view, requestDraw);
   }
-  intro?.eventCallback("onComplete", finish);
-  window.addEventListener("scroll", finish, { passive: true, once: true, signal: events.signal });
+  const intro = opening ? openLaptop(firstView, requestDraw).pause() : null;
+  if (intro) {
+    function finish() {
+      opening = false;
+      delete frame.dataset.opening;
+      intro?.pause();
+      requestDraw();
+    }
+    intro.eventCallback("onComplete", finish);
+    window.addEventListener("scroll", finish, { passive: true, once: true, signal: events.signal });
+  }
 
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" });
   if (!context) return () => events.abort();
   if (opening) frame.dataset.opening = "";
+  if (!compact) canvas.setAttribute("aria-hidden", "true");
 
-  if (!compact && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  if (compact) {
+    enableRotation(canvas, view, requestDraw, events.signal);
+  } else if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     const options = { duration: 0.48, ease: "power3.out", onUpdate: requestDraw };
     const tiltX = gsap.quickTo(pointer, "x", options);
     const tiltY = gsap.quickTo(pointer, "y", options);
@@ -95,7 +104,7 @@ function animateStage(stage: HTMLElement, compact: boolean, playIntro: boolean) 
   image.src = "/images/about/screen.webp";
   Promise.all([import("./studio"), image.decode()]).then(([{ createStudio }]) => {
     if (events.signal.aborted) return;
-    studio = createStudio(context, image);
+    studio = createStudio(context, image, compact);
     frame.append(canvas);
     resize.observe(frame);
     visibility.observe(frame);
@@ -120,7 +129,7 @@ export default function AboutVisual() {
     });
     if (header) resize.observe(header);
     const motion = "(prefers-reduced-motion: no-preference)";
-    const compact = "(max-width: 767px)";
+    const compact = "(max-width: 767px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (max-width: 1023px)";
     const media = gsap.matchMedia(main);
     let playIntro = matchMedia(motion).matches && window.scrollY === 0 && !location.hash;
     media.add(motion, () => revealCopy(main, matchMedia(compact).matches, playIntro));
@@ -138,11 +147,15 @@ export default function AboutVisual() {
   }, []);
 
   return (
-    <div ref={container} className={styles.stage} data-about-stage="" aria-hidden="true">
+    <div ref={container} className={styles.stage} data-about-stage="">
       <div className={styles.aura} data-aura="" />
       <div className={styles.frame} data-frame="">
         <Image src="/images/about/laptop.webp" alt="" width={1440} height={1200} unoptimized loading="eager" />
       </div>
+      <span className={styles.rotateHint}>
+        <Rotate3d size={17} aria-hidden="true" />
+        برای چرخاندن، به چپ یا راست بکشید
+      </span>
     </div>
   );
 }
