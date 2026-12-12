@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import mongoose from "mongoose";
+import sharp from "sharp";
 import { createHmac } from "node:crypto";
 import { load } from "cheerio";
 import { execFile } from "node:child_process";
@@ -94,6 +95,8 @@ test.describe("Persian SEO with an isolated catalog", () => {
       await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.locator("h1")).toHaveText(defaultAboutPage.title);
       await expect(page.locator("#our-story")).toBeVisible();
+      await expect(page.locator("[data-about-stage] img")).toHaveJSProperty("complete", true);
+      await expect(page.locator("[data-about-stage] canvas")).toHaveCount(0);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://lapiran.com/about");
       await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /فناوری وقتی ارزشمند است/);
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://lapiran.com/images/about/social.png");
@@ -106,6 +109,7 @@ test.describe("Persian SEO with an isolated catalog", () => {
       await page.goto("/");
       await expect(page.locator("[data-about-preview]")).toBeVisible();
       await expect(page.locator('[data-about-preview] a')).toHaveAttribute("href", "/about");
+      await expect(page.locator("[data-about-preview] img")).toHaveAttribute("src", /laptop\.webp/);
     } finally { await context.close(); }
   });
 
@@ -125,16 +129,94 @@ test.describe("Persian SEO with an isolated catalog", () => {
         if (width === 390 || width === 1440) await page.screenshot({ path: testInfo.outputPath(`about-${width}-${theme}.png`), fullPage: true });
       }
     }
-    const scene = page.locator("[data-about-tilt]");
-    await scene.hover({ position: { x: 30, y: 30 } });
-    await expect(scene).toHaveCSS("transform", "none");
+    const scene = page.locator("[data-about-stage]");
+    await expect(scene.locator("img")).toHaveCSS("opacity", "1");
+    await expect(scene.locator("canvas")).toHaveCount(0);
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await expect.poll(() => page.locator("main").evaluate(el => el.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
-    await scene.hover({ position: { x: 70, y: 70 } });
-    await expect.poll(() => scene.evaluate(el => el.style.transform)).toContain("perspective");
+    const canvas = scene.locator("canvas");
+    await expect(canvas).toHaveCSS("opacity", "1");
+    const frame = async () => sharp(await canvas.screenshot()).resize(96, 80).removeAlpha().raw().toBuffer();
+    const opening = await frame();
+    const difference = async () => {
+      const pixels = await frame();
+      return pixels.reduce((sum, pixel, index) => sum + Math.abs(opening[index] - pixel), 0) / pixels.length;
+    };
+    await page.locator('main a[href="#our-story"]').click();
+    await expect(page.locator("#our-story")).toBeInViewport();
+    await expect.poll(difference).toBeGreaterThan(10);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(difference).toBeLessThan(1);
+    await canvas.hover({ position: { x: 70, y: 70 } });
+    await expect.poll(difference).toBeGreaterThan(3);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(scene).toHaveCSS("transform", "none");
+    await expect(canvas).toHaveCount(0);
+    await expect(scene.locator("img")).toHaveCSS("opacity", "1");
     expect(errors).toEqual([]);
+  });
+
+  test("About hands the opening to native scroll and keeps revealed text visible", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/about", { waitUntil: "domcontentloaded" });
+    const frame = page.locator("[data-about-stage] [data-frame]");
+    await expect(frame.locator("canvas")).toBeAttached();
+    await expect(frame).toHaveAttribute("data-opening", "");
+    await page.locator("#our-story").evaluate(story => {
+      const opening = story.previousElementSibling!.getBoundingClientRect();
+      const header = document.querySelector("header")!.getBoundingClientRect();
+      window.scrollBy(0, (opening.bottom + story.getBoundingClientRect().top - innerHeight - header.height) / 2);
+    });
+    await expect(frame).not.toHaveAttribute("data-opening", "");
+    await expect.poll(async () => {
+      const box = (await frame.boundingBox())!;
+      return Math.abs(box.x + box.width / 2 - 720);
+    }).toBeLessThan(55);
+    await expect(page.locator("#about-title [data-line]")).toHaveCSS("opacity", "1");
+    await page.locator("#our-values").evaluate(values => values.scrollIntoView());
+    const lastValue = page.locator("#our-values li:last-child div");
+    await expect(lastValue).toHaveCSS("opacity", "1");
+    await page.locator("#closing-title").evaluate(title => title.scrollIntoView({ block: "center" }));
+    const products = page.locator('main a[href="/products"]');
+    await expect(products).toHaveCSS("opacity", "1");
+    await products.hover();
+    await expect(products.locator("svg")).toHaveCSS("translate", "-3px -3px");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(lastValue).toHaveCSS("opacity", "1");
+    await expect(products).toHaveCSS("opacity", "1");
+    await expect(frame).not.toHaveAttribute("data-opening", "");
+  });
+
+  test("About stays readable without WebGL and links to the store", async ({ page }) => {
+    await page.addInitScript(() => {
+      const nativeContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = new Proxy(nativeContext, {
+        apply(target, canvas, args) {
+          return args[0] === "webgl2" ? null : Reflect.apply(target, canvas, args);
+        },
+      });
+    });
+    await page.goto("/about");
+    await expect(page.locator("[data-about-stage] canvas")).toHaveCount(0);
+    await expect(page.locator("[data-about-stage] img")).toHaveJSProperty("naturalWidth", 1440);
+    await page.locator('main a[href="#our-story"]').click();
+    await expect(page.locator("#our-story p").first()).toHaveCSS("opacity", "1");
+    await page.locator('main a[href="/products"]').focus();
+    for (const path of ["/products", "/blog", "/support"]) {
+      await expect(page.locator(`main a[href="${path}"]`)).toHaveCSS("opacity", "1");
+    }
+  });
+
+  test("Mobile About releases the scene on navigation and keeps the homepage static", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/about");
+    await expect(page.locator("[data-about-stage] canvas")).toHaveCSS("opacity", "1");
+    await page.locator('main a[href="#our-story"]').click();
+    await expect(page.locator("#story-title")).toBeInViewport();
+    const stage = await page.locator("[data-about-stage]").boundingBox();
+    const title = await page.locator("#story-title").boundingBox();
+    expect(title!.y).toBeGreaterThanOrEqual(stage!.y + stage!.height);
+    await page.locator('header a[href="/"]').first().click();
+    await expect(page.locator("[data-about-preview] img")).toBeVisible();
+    await expect(page.locator("main canvas")).toHaveCount(0);
   });
 
   test("About publishing and homepage visibility remain independent", async ({ page, request }) => {
